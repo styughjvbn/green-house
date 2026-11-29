@@ -50,6 +50,10 @@ patches:
           spec:
             containers:
               - name: backend
+                resources:
+                  limits:
+                    cpu: "1"
+                    memory: 1Gi
                 env:
                   - name: AI_RUNTIME_SECRET
                     $patch: delete

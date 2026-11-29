@@ -81,6 +81,8 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 
 운영 `ai-runtime`은 k3s의 `green-house-ai-runtime` Deployment로 실행한다. backend는 `http://green-house-ai-runtime:8091`, runtime의 조회 도구·진행 알림은 `http://green-house-backend:8080`을 사용한다. Service는 ClusterIP이며 Ingress·NodePort로 공개하지 않는다. 개발 PC 주소나 host의 별도 Node 프로세스에 의존하지 않는다.
 
+`ai-runtime` 컨테이너의 리소스 한도는 CPU 1코어, 메모리 2 GiB다. Node.js 프로세스와 Codex 실행기가 이 한도를 공유한다.
+
 설정은 기존 `k8s/base/configmap.yaml`에서 관리한다. `AI_PROVIDER=codex`, 양쪽 실행 시간은 600초, 요청당 도구 한도는 300회, 기본 경매장 거래처 ID는 3이다. runtime은 공유 ConfigMap 전체와 DB Secret을 읽지 않고 필요한 키만 주입받는다. backend는 `green-house-ai-secret`의 `AI_RUNTIME_SECRET`만 읽는다. OpenAI 실행기로 전환하면 `AI_PROVIDER=openai`로 바꾸고 같은 Secret에 `OPENAI_API_KEY`를 추가한다. API 키는 runtime에만 주입하며 모델은 선택적으로 `AI_OPENAI_MODEL`을 설정한다.
 
 최초 배포 시 `green-house` namespace와 실제 DB·로그인 Secret을 준비한다. base의 `secret.yaml`은 템플릿이므로 실제 비밀번호를 반영한 뒤 적용한다. 공유 인증키는 운영 PC에서 한 번 생성해 Kubernetes Secret으로 등록한다. 아래 로컬 파일은 Secret 재생성을 위한 관리자 보관본이며 Pod가 읽는 환경 파일이 아니다. 기존 키가 있으면 교체하지 않는다.
@@ -167,6 +169,8 @@ PostgreSQL
 ```
 
 도메인은 `https://green-house.sjw-project.site/`를 사용한다. DB는 k3s 내부 Pod로 띄우지 않고 host PostgreSQL을 `Service`/`Endpoints`로 참조한다.
+
+운영 백엔드 컨테이너의 리소스 한도는 CPU 2코어, 메모리 2 GiB다. 전표 사진 전처리는 백엔드 JVM에서 실행되며 일반 API와 이 한도를 공유한다.
 
 적용 전 확인:
 
