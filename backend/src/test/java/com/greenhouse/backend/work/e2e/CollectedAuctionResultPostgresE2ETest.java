@@ -35,6 +35,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -286,8 +288,10 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         .isEqualTo("COMMON_OPTIMAL_BATCH");
   }
 
-  @Test
-  void prefersThePrintedVarietyColumnAndRequiresReviewWhenUnreadable() throws Exception {
+  @ParameterizedTest
+  @ValueSource(strings = {"other", "variety"})
+  void prefersThePrintedVarietyColumnAndRequiresReviewWhenUnreadable(String varietyField)
+      throws Exception {
     var partner =
         partners.saveAndFlush(
             new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
@@ -302,7 +306,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                 """
         {"schemaVersion":3,"auctionDate":"2026-06-21","market":"음성",
          "pages":[{"page":1,"tables":[{"table":1,
-           "columns":[{"field":"itemName"},{"field":"other","label":"품종"},
+           "columns":[{"field":"itemName"},{"field":"%s","label":"품종"},
              {"field":"auctionNumber"},{"field":"quantity"},{"field":"unitPrice"},{"field":"saleAmount"}],
            "rows":[
              {"row":1,"cells":[{"state":"value","raw":"카틀레야"},{"state":"value","raw":"미니퍼플"},
@@ -311,7 +315,8 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
              {"row":2,"cells":[{"state":"value","raw":"카틀레야"},{"state":"unreadable","raw":"퍼"},
                {"state":"value","raw":"241-20"},{"state":"value","raw":"15"},
                {"state":"value","raw":"3000"},{"state":"value","raw":"45000"}]}]}]}]}
-        """);
+        """
+                    .formatted(varietyField));
     imports.store(
         new Document(
             "cultivar", "cultivar/fax.tif", 3, Instant.parse("2026-06-21T01:00:00Z"), payload));
@@ -322,6 +327,13 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(result.suggested())
         .containsExactly(new CollectedAuctionAllocation(expected.lot(), 15));
     assertThat(review.detail(unclearId).confirmable()).isFalse();
+    assertThat(results.matchingRows("음성", 2))
+        .filteredOn(row -> row.current().id() == unclearId)
+        .singleElement()
+        .satisfies(row -> {
+          assertThat(row.varietyUnreadable()).isTrue();
+          assertThat(row.printedVariety()).isNull();
+        });
   }
 
   private long id(String number) {

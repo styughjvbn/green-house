@@ -269,7 +269,8 @@ public class CollectedAuctionResultRepository {
                 + """
         SELECT c.*, revision.id AS correction_id, revision.reason AS correction_reason,
                revision.corrected::text AS corrected,
-               coalesce(NULLIF(o.original_row ->> 'variety', ''), cultivar.reading) AS printed_variety,
+               CASE WHEN jsonb_exists(o.original_row, 'table') THEN cultivar.reading
+                    ELSE NULLIF(o.original_row ->> 'variety', '') END AS printed_variety,
                cultivar.unreadable AS variety_unreadable,
                coalesce(o.original_row ->> 'table', '1') AS section,
                coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line,
