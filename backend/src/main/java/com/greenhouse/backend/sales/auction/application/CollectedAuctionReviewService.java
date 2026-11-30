@@ -409,7 +409,8 @@ public class CollectedAuctionReviewService {
       Current current, CollectedAuctionRow row, FaxContext context, boolean useOriginalContext) {
     String memo = row.memo();
     if (context.ordered()) {
-      if (memo == null && useOriginalContext) memo = context.inheritedMemo();
+      if (memo == null && useOriginalContext && "음성".equals(row.market()))
+        memo = context.inheritedMemo();
       return CollectedAuctionNormalization.compare(row, memo);
     }
     if (memo == null

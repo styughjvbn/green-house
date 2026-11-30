@@ -52,6 +52,46 @@ class FaxOcrRowsTest {
   }
 
   @Test
+  void carriesEumseongMemoUsingSourceOrderWhenPrintedSequenceIsMissing() throws Exception {
+    String payload = """
+        {"schemaVersion":3,"market":"%s","pages":[{"page":1,"tables":[
+          {"table":1,"columns":[{"field":"sequenceNumber"},{"field":"itemName"},{"field":"memo"}],
+           "rows":[
+             {"row":1,"cells":[{"state":"blank"},{"state":"value","raw":"미니퍼플"},
+               {"state":"value","raw":"CA15"}]},
+             {"row":2,"cells":[{"state":"value","raw":"2"},{"state":"value","raw":"미니퍼플"},
+               {"state":"blank"}]},
+             {"row":3,"cells":[{"state":"value","raw":"4"},{"state":"value","raw":"미니퍼플"},
+               {"state":"blank"}]}]}]}]}
+        """;
+    var mapper = new ObjectMapper();
+    var eumseong = FaxOcrRows.project(mapper.readTree(payload.formatted("음성")));
+    assertThat(eumseong.get(1).path("inheritedMemo").asText()).isEqualTo("CA15");
+    assertThat(eumseong.get(1).path("memoSource").path("row").asInt()).isEqualTo(1);
+    assertThat(eumseong.get(2).has("inheritedMemo")).isFalse();
+
+    var yangjae = FaxOcrRows.project(mapper.readTree(payload.formatted("유통(양재)")));
+    assertThat(yangjae.getFirst().path("memo").asText()).isEqualTo("CA15");
+    assertThat(yangjae.get(1).has("inheritedMemo")).isFalse();
+  }
+
+  @Test
+  void keepsUncertainHeaderShipmentForReviewUnlessRowHasItsOwnDate() throws Exception {
+    var payload = new ObjectMapper().readTree("""
+        {"schemaVersion":3,"pages":[{"page":1,
+          "shipmentDate":{"state":"unreadable","raw":"?일"},
+          "tables":[{"table":1,"columns":[{"field":"shipmentDate"}],"rows":[
+            {"row":1,"cells":[{"state":"value","raw":"2026.10.24"}]},
+            {"row":2,"cells":[{"state":"blank"}]}]}]}]}
+        """);
+    var rows = FaxOcrRows.project(payload);
+    assertThat(rows.getFirst().path("shipmentDate").asText()).isEqualTo("2026-10-24");
+    assertThat(rows.getFirst().path("reviewFields").isEmpty()).isTrue();
+    assertThat(rows.getLast().path("shipmentDate").isNull()).isTrue();
+    assertThat(rows.getLast().path("reviewFields").get(0).asText()).isEqualTo("shipmentDate");
+  }
+
+  @Test
   void restoresOnlyTheSupportedMissingHorizontalStrokes() {
     assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("카들레아", "카틀레야"))
         .isTrue();

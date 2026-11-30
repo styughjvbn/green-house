@@ -35,6 +35,9 @@ final class FaxOcrRows {
     var rows = new ArrayList<JsonNode>();
     for (var page : payload.path("pages")) {
       int position = 0;
+      String pageMarket = value(page.path("market"));
+      boolean inheritMemos = "음성".equals(CollectedAuctionNormalization.market(
+          pageMarket == null ? text(payload.path("market")) : pageMarket));
       for (var table : page.path("tables")) {
         var projected = new ArrayList<ObjectNode>();
         for (var source : table.path("rows")) {
@@ -58,13 +61,14 @@ final class FaxOcrRows {
               checks.add(issue);
             }
           }
-          var pageShipment = date(value(page.path("shipmentDate")));
-          if (!page.path("shipmentDateEvidence").isEmpty()) pageShipment = null;
+          var headerShipment = page.path("shipmentDate");
+          var pageShipment = date(value(headerShipment));
           String commonShipment =
               pageShipment == null ? text(payload.path("shipmentDate")) : pageShipment.toString();
           boolean uncertainPageShipment =
               !page.path("shipmentDateEvidence").isEmpty()
-                  || "unreadable".equals(page.path("shipmentDate").path("state").asText());
+                  || (pageShipment == null && !headerShipment.isMissingNode()
+                      && !"blank".equals(headerShipment.path("state").asText()));
           row.put("shipmentDate", uncertainPageShipment ? null : commonShipment);
           for (int index = 0; index < table.path("columns").size(); index++) {
             String field = table.path("columns").path(index).path("field").asText();
@@ -83,23 +87,26 @@ final class FaxOcrRows {
               row.put(field, raw);
             }
           }
+          if (uncertainPageShipment && row.path("shipmentDate").isNull() && !flagged(row, "shipmentDate")) {
+            review.add("shipmentDate");
+          }
           projected.add(row);
         }
-        addContext(projected);
+        addContext(projected, inheritMemos);
         rows.addAll(projected);
       }
     }
     return rows;
   }
 
-  private static void addContext(List<ObjectNode> rows) {
+  private static void addContext(List<ObjectNode> rows, boolean inheritMemos) {
     var nameEvidence = new HashMap<String, List<ObjectNode>>();
     for (var row : rows) {
       String name = name(row);
       if (!name.isEmpty()) nameEvidence.computeIfAbsent(name, ignored -> new ArrayList<>()).add(row);
     }
     String previousName = "";
-    Long previousSequence = null;
+    ObjectNode previous = null;
     ObjectNode memoSource = null;
     for (int index = 0; index < rows.size(); index++) {
       var row = rows.get(index);
@@ -128,16 +135,26 @@ final class FaxOcrRows {
           evidence.forEach(source -> sources.add(location(source)));
         }
       }
-      if (name.isEmpty() || !name.equals(previousName) || sequence == null || previousSequence == null
-          || sequence != previousSequence + 1 || flagged(row, "memo")) memoSource = null;
-      if (text(row.path("memo")) != null && !flagged(row, "memo")) memoSource = row;
-      if (memoSource != null && memoSource != row && "blank".equals(memoState(row))) {
-        row.put("inheritedMemo", text(memoSource.path("memo")));
-        row.set("memoSource", location(memoSource));
+      if (inheritMemos) {
+        if (name.isEmpty() || !name.equals(previousName) || !followsInTable(previous, row)
+            || flagged(row, "memo")) memoSource = null;
+        if (!flagged(row, "memo") && text(row.path("memo")) != null) memoSource = row;
+        if (memoSource != null && memoSource != row && "blank".equals(memoState(row))) {
+          row.put("inheritedMemo", text(memoSource.path("memo")));
+          row.set("memoSource", location(memoSource));
+        }
       }
       previousName = name;
-      previousSequence = sequence;
+      previous = row;
     }
+  }
+
+  private static boolean followsInTable(JsonNode previous, JsonNode row) {
+    if (previous == null || previous.path("rowInTable").asInt() + 1 != row.path("rowInTable").asInt())
+      return false;
+    Long before = sequence(previous);
+    Long after = sequence(row);
+    return before == null || after == null || after == before + 1;
   }
 
   private static ObjectNode location(JsonNode row) {
