@@ -174,6 +174,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
     suggested: [],
     allocations: [],
     status: "MATCH_PENDING",
+    matchingReason: "INSUFFICIENT_QUANTITY",
     correctable: true,
     confirmable: true,
   };
@@ -207,6 +208,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
           ? {
               ...review,
               status: "CONFIRMED",
+              matchingReason: null,
               allocations,
               correctable: false,
               confirmable: false,
@@ -238,6 +240,11 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await page.getByRole("button", { name: /233-10.*상세 보기/ }).click();
   const detail = page.getByRole("region", { name: "lot 연결" });
   await expect(detail.getByText("비교용 품종 퍼플 · 2송이")).toBeVisible();
+  await expect(
+    detail.getByText(
+      "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
+    ),
+  ).toBeVisible();
   const button = detail.getByRole("button", { name: "연결 확정" });
   await expect(button).toBeDisabled();
   await detail

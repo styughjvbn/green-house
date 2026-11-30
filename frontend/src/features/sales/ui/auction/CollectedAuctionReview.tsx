@@ -13,6 +13,29 @@ type Review = components["schemas"]["CollectedAuctionResultDetail"];
 type Correction = components["schemas"]["CorrectCollectedAuctionResult"];
 type Confirm = components["schemas"]["ConfirmCollectedAuctionResult"];
 
+const matchingReasonLabels: Record<
+  NonNullable<Review["matchingReason"]>,
+  string
+> = {
+  UNIQUE_EXACT_FILL:
+    "이 결과와 같은 lot의 결과를 합치면 잔량을 채우는 배분이 하나입니다.",
+  COMMON_OPTIMAL_BATCH:
+    "잔량을 모두 채우는 lot가 가장 많은 배분에서 이 연결이 일치합니다.",
+  COMMON_FEASIBLE_BATCH:
+    "같은 lot를 후보로 둔 결과를 함께 비교했을 때 이 연결이 일치합니다.",
+  UNIQUE_FAILED_CANDIDATE:
+    "경매일 당시 잔량과 품종·등급이 맞는 유찰 후보입니다.",
+  NO_CANDIDATES: "경매 회차와 품종·등급 조건에 맞는 lot가 없습니다.",
+  INSUFFICIENT_QUANTITY:
+    "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
+  MULTIPLE_ALLOCATIONS:
+    "가능한 배분이 여러 가지입니다. 연결할 lot를 확인해주세요.",
+  QUANTITY_CONFLICT: "같은 lot를 후보로 둔 결과의 수량이 충돌합니다.",
+  SEARCH_LIMIT: "함께 계산할 후보가 많아 수동 검토가 필요합니다.",
+  HISTORICAL_REVIEW: "당시 잔량으로 찾은 lot에 이후 경매 이력이 있습니다.",
+  REVIEW_REQUIRED: "원문이나 정정값을 확인해주세요.",
+};
+
 const field = "min-w-0 rounded-md border border-[#dbe3d9] px-2 py-1.5 text-sm";
 const action =
   "rounded-md border border-[#dbe3d9] px-3 py-1.5 text-sm font-semibold disabled:opacity-50";
@@ -90,17 +113,29 @@ function ReviewForm({
   onCorrect: (value: Correction) => void;
   onConfirm: (value: Confirm) => void;
 }) {
-  const [allocated, setAllocated] = useState<Record<number, number>>(() =>
-    Object.fromEntries(
-      (review.suggested ?? []).flatMap(({ lotId, quantity }) =>
-        lotId && quantity ? [[lotId, quantity]] : [],
-      ),
-    ),
-  );
+  const [draftAllocations, setDraftAllocations] = useState<Record<
+    number,
+    number
+  > | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const lotRows = review.candidates ?? [];
   const existing = review.allocations ?? [];
   const values = review.values;
+  const suggested = Object.fromEntries(
+    (review.suggested ?? []).flatMap(({ lotId, quantity }) =>
+      lotId && quantity ? [[lotId, quantity]] : [],
+    ),
+  );
+  const requested = draftAllocations ?? suggested;
+  const allocated = Object.fromEntries(
+    lotRows.flatMap(({ lotId, availableQuantity }) => {
+      if (!lotId) return [];
+      const quantity = requested[lotId];
+      return quantity > 0 && quantity <= (availableQuantity ?? 0)
+        ? [[lotId, quantity]]
+        : [];
+    }),
+  );
   const total = Object.values(allocated).reduce((sum, value) => sum + value, 0);
 
   function submitCorrection(event: FormEvent<HTMLFormElement>) {
@@ -177,6 +212,32 @@ function ReviewForm({
             {" · "}판매금액 {values?.saleAmount?.toLocaleString("ko-KR")}원
           </p>
         </div>
+      )}
+      {review.appliedMemoSource?.inherited && (
+        <p className="text-sm text-gray-600">
+          메모 출처 · {review.appliedMemoSource.page}쪽{" "}
+          {review.appliedMemoSource.table}번 표 {review.appliedMemoSource.row}행
+        </p>
+      )}
+      {review.matchingReason && (
+        <p role="status" className="text-sm text-gray-700">
+          {matchingReasonLabels[review.matchingReason]}
+          {review.historicalLotId && (
+            <>
+              {" "}
+              <Link
+                className="underline"
+                href={
+                  salesHref("auction", {
+                    lotId: review.historicalLotId,
+                  }) as Route
+                }
+              >
+                LOT #{review.historicalLotId}
+              </Link>
+            </>
+          )}
+        </p>
       )}
       {review.status === "CORRECTION_REQUIRED" && (
         <p role="status" className="text-sm text-amber-900">
@@ -323,6 +384,9 @@ function ReviewForm({
                         </Link>{" "}
                         · {lot.varietyName} · {lot.shipmentDate} · 가능{" "}
                         {lot.availableQuantity}분
+                        {lot.auctionRound
+                          ? ` · 출하 후 ${lot.auctionRound}회차`
+                          : ""}
                         {lot.gradeMatches ? " · 등급 일치" : ""}
                       </span>
                       <label className="flex items-center gap-1">
@@ -342,8 +406,8 @@ function ReviewForm({
                               quantity >= 0 &&
                               quantity <= (lot.availableQuantity ?? 0)
                             ) {
-                              setAllocated((old) => ({
-                                ...old,
+                              setDraftAllocations((old) => ({
+                                ...(old ?? suggested),
                                 [lot.lotId!]: quantity,
                               }));
                             }
