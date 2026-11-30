@@ -1,0 +1,243 @@
+package com.greenhouse.backend.work.e2e;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.greenhouse.backend.common.exception.ConflictException;
+import com.greenhouse.backend.farm.variety.domain.Variety;
+import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
+import com.greenhouse.backend.sales.api.document.SalesType;
+import com.greenhouse.backend.sales.api.partner.PartnerType;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CollectedAuctionAllocation;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmCollectedAuctionResult;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
+import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
+import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
+import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
+import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
+import com.greenhouse.backend.sales.auction.repository.AuctionShipmentRepository;
+import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
+import com.greenhouse.backend.sales.document.application.SalesQueryService;
+import com.greenhouse.backend.sales.document.domain.SalesSlip;
+import com.greenhouse.backend.sales.document.domain.SalesSlipItem;
+import com.greenhouse.backend.sales.document.repository.SalesSlipRepository;
+import com.greenhouse.backend.sales.partner.domain.BusinessPartner;
+import com.greenhouse.backend.sales.partner.repository.BusinessPartnerRepository;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Tag("work-e2e")
+class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
+  private static final LocalDate AUCTION = LocalDate.of(2026, 6, 21);
+  private static final LocalDate SHIPMENT = AUCTION.minusDays(1);
+  @Autowired CollectedAuctionImportService imports;
+  @Autowired CollectedAuctionReviewService review;
+  @Autowired CollectedAuctionResultRepository results;
+  @Autowired AuctionShipmentRepository shipments;
+  @Autowired AuctionShipmentLotRepository lots;
+  @Autowired SalesSlipRepository slips;
+  @Autowired SalesQueryService sales;
+  @Autowired BusinessPartnerRepository partners;
+  @Autowired JdbcTemplate jdbc;
+  @Autowired VarietyRepository varieties;
+  @Autowired PostgresE2eReset reset;
+
+  @BeforeEach
+  void clearFixture() {
+    reset.reset();
+  }
+
+  @Test
+  void preservesEarlyResultsAndAtomicallyConfirmsSplitThenKeepsCorrectionsSeparate()
+      throws Exception {
+    var raw = source(1, 150000);
+    imports.store(raw);
+    imports.store(raw);
+    assertThat(results.groups(null, null, null, null, false, 0, 20))
+        .singleElement()
+        .satisfies(group -> assertThat(group.resultCount()).isEqualTo(2));
+    var soldId = id("233-10");
+    var failedId = id("233-11");
+    assertThat(get("/api/auction-results/" + soldId).status()).isEqualTo(404);
+    assertThat(review.detail(soldId).candidates()).isEmpty();
+
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("유통(양재)", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var left = shipment(partner.getId(), 20);
+    var right = shipment(partner.getId(), 20);
+    var detail = review.detail(soldId);
+    assertThat(detail.comparison().flowers().count()).isEqualTo(2);
+    assertThat(detail.candidates()).hasSize(2);
+    assertThat(detail.suggested()).isEmpty();
+    var invalid =
+        new ConfirmCollectedAuctionResult(
+            detail.observationId(),
+            null,
+            List.of(
+                new CollectedAuctionAllocation(left.lot(), 9),
+                new CollectedAuctionAllocation(right.lot(), 21)));
+    assertThatThrownBy(() -> review.confirm(soldId, invalid, "reviewer"))
+        .isInstanceOf(ConflictException.class);
+    assertThat(lots.findById(left.lot()).orElseThrow().getSoldQuantity()).isZero();
+
+    var confirm =
+        new ConfirmCollectedAuctionResult(
+            detail.observationId(),
+            null,
+            List.of(
+                new CollectedAuctionAllocation(left.lot(), 15),
+                new CollectedAuctionAllocation(right.lot(), 15)));
+    var start = new CountDownLatch(1);
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      var first =
+          pool.submit(
+              () -> {
+                start.await();
+                return review.confirm(soldId, confirm, "reviewer");
+              });
+      var second =
+          pool.submit(
+              () -> {
+                start.await();
+                return review.confirm(soldId, confirm, "reviewer");
+              });
+      start.countDown();
+      assertThat(first.get(15, TimeUnit.SECONDS).status()).isEqualTo("CONFIRMED");
+      assertThat(second.get(15, TimeUnit.SECONDS).allocations()).hasSize(2);
+    }
+    assertThat(sales.getSalesSlip(left.slip()).totalAmount()).isEqualTo(75000);
+    assertThat(sales.getSalesSlip(right.slip()).totalAmount()).isEqualTo(75000);
+
+    var failed = review.detail(failedId);
+    review.confirm(
+        failedId,
+        new ConfirmCollectedAuctionResult(
+            failed.observationId(), null, List.of(new CollectedAuctionAllocation(left.lot(), 2))),
+        "reviewer");
+    assertThat(lots.findById(left.lot()).orElseThrow().getWaitingQuantity()).isEqualTo(5);
+    assertThat(
+            jdbc.queryForObject(
+                """
+        SELECT line.quantity FROM auction_collected_allocations allocation
+        JOIN auction_result_lines line ON line.id = allocation.line_id
+        WHERE allocation.result_id = ?
+        """,
+                Integer.class,
+                failedId))
+        .isEqualTo(2);
+
+    imports.store(source(2, 151000));
+    var correction = review.detail(soldId);
+    assertThat(correction.status()).isEqualTo("CORRECTION_REQUIRED");
+    assertThat(correction.allocations()).hasSize(2);
+    assertThat(sales.getSalesSlip(left.slip()).totalAmount()).isEqualTo(75000);
+  }
+
+  @Test
+  void unconfirmedCorrectionPreservesSourceValues() throws Exception {
+    imports.store(source(1, 151000));
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("유통(양재)", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    shipment(partner.getId(), 35);
+    long id = id("233-10");
+    var before = review.detail(id);
+    assertThat(before.confirmable()).isFalse();
+    var corrected =
+        review.correct(
+            id,
+            new CorrectCollectedAuctionResult(
+                before.observationId(),
+                "결과지 확인",
+                SHIPMENT,
+                "퍼플/02",
+                null,
+                "2송이",
+                null,
+                30,
+                5000,
+                150000),
+            "reviewer");
+    assertThat(corrected.source().saleAmount()).isEqualTo(151000);
+    assertThat(corrected.values().saleAmount()).isEqualTo(150000);
+    assertThat(corrected.confirmable()).isTrue();
+    assertThat(corrected.suggested()).hasSize(1);
+    assertThatThrownBy(
+            () ->
+                review.confirm(
+                    id,
+                    new ConfirmCollectedAuctionResult(
+                        before.observationId(), null, corrected.suggested()),
+                    "reviewer"))
+        .isInstanceOf(ConflictException.class);
+  }
+
+  private long id(String number) {
+    return results.rows(AUCTION, "유통(양재)", number, null, 0, 1).getFirst().id();
+  }
+
+  private Document source(int version, int amount) throws Exception {
+    var id = "a".repeat(64);
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","shipmentDate":"2026-06-20","market":"양재",
+         "rows":[
+           {"page":1,"row":1,"auctionNumber":"233-10","itemName":"퍼플/02","quantity":30,"unitPrice":5000,"saleAmount":%d},
+           {"page":1,"row":2,"auctionNumber":"233-11","itemName":"퍼플","quality":"2송이","quantity":2,"saleAmount":0}
+         ]}
+        """
+                    .formatted(amount));
+    return new Document(
+        id,
+        id + "/fax.tif",
+        version,
+        Instant.parse("2026-06-21T01:00:00Z").plusSeconds(version),
+        payload);
+  }
+
+  private record Shipment(long lot, long slip) {}
+
+  private Shipment shipment(long partner, int quantity) {
+    var shipment = new AuctionShipment(SHIPMENT, partner, PartnerType.AUCTION_HOUSE);
+    var lot = new AuctionShipmentLot("카틀레야", "미니퍼플", "2송이", null, quantity);
+    shipment.addLot(lot);
+    shipments.saveAndFlush(shipment);
+    var slip =
+        new SalesSlip(
+            SHIPMENT,
+            SalesType.AUCTION,
+            shipment.getId(),
+            partner,
+            "정산 대기",
+            SalesSlip.STATUS_AUCTION_SHIPMENT_COMPLETED,
+            null,
+            null);
+    var variety =
+        varieties
+            .findByGenusAndName("카틀레야", "미니퍼플")
+            .orElseGet(
+                () ->
+                    varieties.saveAndFlush(
+                        new Variety("FAX-TEST", "카틀레야", "미니퍼플", null, "3치", true, null, null)));
+    var item = new SalesSlipItem(lot.getId(), "미니퍼플", "카틀레야", "2송이", quantity, 0, null);
+    item.assignVariety(variety.getId());
+    slip.addItem(item);
+    slips.saveAndFlush(slip);
+    return new Shipment(lot.getId(), slip.getId());
+  }
+}

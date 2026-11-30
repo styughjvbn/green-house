@@ -27,6 +27,13 @@ BEGIN
     RAISE EXCEPTION 'Production photo references must not be exported to demo';
   END IF;
 
+  IF EXISTS (SELECT 1 FROM auction_collected_results)
+    OR EXISTS (SELECT 1 FROM auction_collected_observations)
+    OR EXISTS (SELECT 1 FROM auction_collected_corrections)
+    OR EXISTS (SELECT 1 FROM auction_collected_allocations) THEN
+    RAISE EXCEPTION 'Production fax result data must not be exported to demo';
+  END IF;
+
   FOR target IN
     SELECT table_name, column_name, data_type
     FROM information_schema.columns

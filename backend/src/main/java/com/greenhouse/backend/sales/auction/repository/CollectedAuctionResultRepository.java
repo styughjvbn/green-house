@@ -1,0 +1,363 @@
+package com.greenhouse.backend.sales.auction.repository;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.greenhouse.backend.common.exception.NotFoundException;
+import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class CollectedAuctionResultRepository {
+
+  private static final String CURRENT =
+      """
+      WITH current_rows AS (
+        SELECT r.id, r.auction_date, r.market, r.auction_number, r.confirmed_observation_id,
+               source.id AS observation_id, source.document_id, source.source_version,
+               source.page_number, source.row_number, source.original_path, source.raw::text AS raw,
+               (r.auction_date IS DISTINCT FROM CAST(source.raw ->> 'auctionDate' AS date)
+                OR r.market IS DISTINCT FROM source.raw ->> 'market'
+                OR r.auction_number IS DISTINCT FROM source.raw ->> 'auctionNumber') AS identity_changed,
+               CASE
+                 WHEN r.confirmed_observation_id IS NOT NULL AND source.fingerprint <> confirmed.fingerprint
+                   THEN 'CORRECTION_REQUIRED'
+                 WHEN r.confirmed_observation_id IS NOT NULL THEN 'CONFIRMED'
+                 WHEN (source.raw ->> 'needsReview')::boolean OR EXISTS (
+                   SELECT 1 FROM auction_collected_observations history
+                   WHERE history.result_id = r.id AND history.fingerprint <> source.fingerprint
+                 ) THEN 'REVIEW_REQUIRED'
+                 ELSE 'MATCH_PENDING'
+               END AS status
+          FROM auction_collected_results r
+          CROSS JOIN LATERAL (
+            SELECT * FROM auction_collected_observations o WHERE o.result_id = r.id
+            ORDER BY o.observed_at DESC, o.id DESC LIMIT 1
+          ) source
+          LEFT JOIN auction_collected_observations confirmed ON confirmed.id = r.confirmed_observation_id
+      )
+      """;
+
+  private final JdbcClient jdbc;
+  private final ObjectMapper mapper =
+      new ObjectMapper()
+          .findAndRegisterModules()
+          .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+  public CollectedAuctionResultRepository(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  public record Source(
+      String documentId, String path, int version, int page, int row, Instant observedAt) {}
+
+  public record Group(
+      LocalDate auctionDate,
+      String market,
+      long resultCount,
+      long pendingCount,
+      long reviewCount,
+      long confirmedCount) {}
+
+  public record Current(
+      long id,
+      long observationId,
+      Long confirmedObservationId,
+      String documentId,
+      String path,
+      int version,
+      int page,
+      int row,
+      CollectedAuctionRow raw,
+      String status,
+      boolean identityChanged) {}
+
+  public record Allocation(long lotId, int quantity) {}
+
+  public void importRow(String key, Source source, CollectedAuctionRow row, JsonNode original) {
+    if (jdbc.sql(
+            """
+        SELECT 1 FROM auction_collected_observations WHERE document_id = :document
+            AND source_version = :version AND page_number = :page AND row_number = :row
+        """)
+        .param("document", source.documentId())
+        .param("version", source.version())
+        .param("page", source.page())
+        .param("row", source.row())
+        .query(Integer.class)
+        .optional()
+        .isPresent()) return;
+
+    var samePosition =
+        jdbc.sql(
+                """
+        SELECT r.identity_key FROM auction_collected_observations o
+        JOIN auction_collected_results r ON r.id = o.result_id
+        WHERE o.document_id = :document AND o.page_number = :page AND o.row_number = :row
+        ORDER BY o.source_version DESC LIMIT 1
+        """)
+            .param("document", source.documentId())
+            .param("page", source.page())
+            .param("row", source.row())
+            .query(String.class)
+            .optional();
+    if (samePosition.isPresent() && !samePosition.get().equals(key)) {
+      if (samePosition.get().startsWith("source:") && row.hasBusinessIdentity()) {
+        jdbc.sql(
+                """
+            UPDATE auction_collected_results r SET identity_key = :key, auction_date = :date,
+                market = :market, auction_number = :number
+            WHERE identity_key = :old AND NOT EXISTS (
+                SELECT 1 FROM auction_collected_results WHERE identity_key = :key)
+            """)
+            .param("key", key)
+            .param("old", samePosition.get())
+            .param("date", row.auctionDate())
+            .param("market", row.market())
+            .param("number", row.auctionNumber())
+            .update();
+      } else {
+        key = samePosition.get();
+      }
+    }
+
+    jdbc.sql(
+            """
+        INSERT INTO auction_collected_results(identity_key, auction_date, market, auction_number)
+        VALUES (:key, :date, :market, :number) ON CONFLICT (identity_key) DO NOTHING
+        """)
+        .param("key", key)
+        .param("date", row.auctionDate())
+        .param("market", row.market())
+        .param("number", row.auctionNumber())
+        .update();
+    String json = encode(row);
+    var raw = mapper.valueToTree(row);
+    ((ObjectNode) raw).put("needsReview", row.needsReview());
+    jdbc.sql(
+            """
+        INSERT INTO auction_collected_observations
+           (result_id, document_id, source_version, page_number, row_number, original_path, observed_at, raw, original_row, fingerprint)
+        SELECT r.id, :document, :version, :page, :row, :path, :at, CAST(:raw AS jsonb), CAST(:original AS jsonb), :fingerprint
+        FROM auction_collected_results r WHERE r.identity_key = :key
+        ON CONFLICT (document_id, source_version, page_number, row_number) DO NOTHING
+        """)
+        .param("key", key)
+        .param("document", source.documentId())
+        .param("version", source.version())
+        .param("page", source.page())
+        .param("row", source.row())
+        .param("path", source.path())
+        .param("at", OffsetDateTime.ofInstant(source.observedAt(), ZoneOffset.UTC))
+        .param("raw", raw.toString())
+        .param("original", original.toString())
+        .param("fingerprint", json)
+        .update();
+  }
+
+  public List<Group> groups(
+      LocalDate from,
+      LocalDate to,
+      String market,
+      String number,
+      boolean review,
+      long offset,
+      int limit) {
+    return jdbc.sql(
+            CURRENT
+                + """
+        SELECT auction_date, market, count(*) AS total,
+             count(*) FILTER (WHERE status = 'MATCH_PENDING') AS pending,
+             count(*) FILTER (WHERE status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
+             count(*) FILTER (WHERE status = 'CONFIRMED') AS confirmed
+        FROM current_rows
+        WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
+          AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
+          AND (CAST(:market AS text) IS NULL OR market = :market)
+        GROUP BY auction_date, market
+        HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
+          AND (NOT :review OR bool_or(status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
+        ORDER BY auction_date DESC NULLS LAST, market NULLS LAST LIMIT :limit OFFSET :offset
+        """)
+        .param("from", from)
+        .param("to", to)
+        .param("market", market)
+        .param("number", number)
+        .param("review", review)
+        .param("limit", limit)
+        .param("offset", offset)
+        .query(
+            (rs, index) ->
+                new Group(
+                    rs.getObject("auction_date", LocalDate.class),
+                    rs.getString("market"),
+                    rs.getLong("total"),
+                    rs.getLong("pending"),
+                    rs.getLong("review"),
+                    rs.getLong("confirmed")))
+        .list();
+  }
+
+  public List<Current> rows(
+      LocalDate date, String market, String number, String status, long offset, int limit) {
+    return jdbc.sql(
+            CURRENT
+                + """
+        SELECT * FROM current_rows WHERE auction_date IS NOT DISTINCT FROM CAST(:date AS date)
+          AND market IS NOT DISTINCT FROM CAST(:market AS text)
+          AND (CAST(:number AS text) IS NULL OR auction_number = :number)
+          AND (CAST(:status AS text) IS NULL OR status = :status
+            OR (:status = 'REVIEW_REQUIRED' AND status = 'CORRECTION_REQUIRED'))
+        ORDER BY document_id, page_number, row_number, id LIMIT :limit OFFSET :offset
+        """)
+        .param("date", date)
+        .param("market", market)
+        .param("number", number)
+        .param("status", status)
+        .param("limit", limit)
+        .param("offset", offset)
+        .query(this::read)
+        .list();
+  }
+
+  public Current get(long id) {
+    return jdbc.sql(CURRENT + "SELECT * FROM current_rows WHERE id = :id")
+        .param("id", id)
+        .query(this::read)
+        .optional()
+        .orElseThrow(() -> new NotFoundException("수집 경매 결과를 찾을 수 없습니다."));
+  }
+
+  public boolean lock(long id) {
+    return jdbc.sql("SELECT id FROM auction_collected_results WHERE id = :id FOR UPDATE")
+        .param("id", id)
+        .query(Long.class)
+        .optional()
+        .isPresent();
+  }
+
+  public List<CollectedAuctionRow> preceding(Current current) {
+    return jdbc.sql(
+            """
+        SELECT raw::text FROM auction_collected_observations
+        WHERE document_id = :document AND source_version = :version AND page_number = :page
+          AND row_number < :row ORDER BY row_number DESC LIMIT 100
+        """)
+        .param("document", current.documentId())
+        .param("version", current.version())
+        .param("page", current.page())
+        .param("row", current.row())
+        .query((rs, index) -> decode(rs.getString(1)))
+        .list();
+  }
+
+  public List<Allocation> allocations(long id) {
+    return jdbc.sql(
+            "SELECT lot_id, quantity FROM auction_collected_allocations WHERE result_id = :id ORDER BY lot_id")
+        .param("id", id)
+        .query((rs, index) -> new Allocation(rs.getLong(1), rs.getInt(2)))
+        .list();
+  }
+
+  public Corrected latestCorrection(long observationId) {
+    return jdbc.sql(
+            """
+        SELECT id, reason, corrected::text FROM auction_collected_corrections
+        WHERE observation_id = :id ORDER BY id DESC LIMIT 1
+        """)
+        .param("id", observationId)
+        .query(
+            (rs, index) -> new Corrected(rs.getLong(1), rs.getString(2), decode(rs.getString(3))))
+        .optional()
+        .orElse(null);
+  }
+
+  public record Corrected(long id, String reason, CollectedAuctionRow values) {}
+
+  public void correct(
+      Current current, LocalDateTime at, String actor, String reason, CollectedAuctionRow values) {
+    jdbc.sql(
+            """
+        INSERT INTO auction_collected_corrections(result_id, observation_id, corrected_at, corrected_by, reason, corrected)
+        VALUES (:result, :observation, :at, :actor, :reason, CAST(:values AS jsonb))
+        """)
+        .param("result", current.id())
+        .param("observation", current.observationId())
+        .param("at", at)
+        .param("actor", actor)
+        .param("reason", reason)
+        .param("values", encode(values))
+        .update();
+  }
+
+  public void allocate(long resultId, long lotId, long lineId, int quantity) {
+    jdbc.sql(
+            """
+        INSERT INTO auction_collected_allocations(result_id, lot_id, line_id, quantity)
+        VALUES (:result, :lot, :line, :quantity)
+        """)
+        .param("result", resultId)
+        .param("lot", lotId)
+        .param("line", lineId)
+        .param("quantity", quantity)
+        .update();
+  }
+
+  public void confirm(Current current, LocalDateTime at, String actor, Object values) {
+    jdbc.sql(
+            """
+        UPDATE auction_collected_results SET confirmed_observation_id = :observation, confirmed_at = :at,
+            confirmed_by = :actor, confirmation = CAST(:confirmation AS jsonb) WHERE id = :id
+        """)
+        .param("observation", current.observationId())
+        .param("at", at)
+        .param("actor", actor)
+        .param("confirmation", encode(values))
+        .param("id", current.id())
+        .update();
+  }
+
+  private Current read(ResultSet rs, int index) throws SQLException {
+    return new Current(
+        rs.getLong("id"),
+        rs.getLong("observation_id"),
+        rs.getObject("confirmed_observation_id", Long.class),
+        rs.getString("document_id"),
+        rs.getString("original_path"),
+        rs.getInt("source_version"),
+        rs.getInt("page_number"),
+        rs.getInt("row_number"),
+        decode(rs.getString("raw")),
+        rs.getString("status"),
+        rs.getBoolean("identity_changed"));
+  }
+
+  private String encode(Object value) {
+    try {
+      return mapper.writeValueAsString(value);
+    } catch (JsonProcessingException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
+  private CollectedAuctionRow decode(String json) {
+    try {
+      var node = (ObjectNode) mapper.readTree(json);
+      node.remove("needsReview");
+      return mapper.treeToValue(node, CollectedAuctionRow.class);
+    } catch (JsonProcessingException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+}

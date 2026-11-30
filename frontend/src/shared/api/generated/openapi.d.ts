@@ -957,6 +957,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-results/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-proceeds/{id}/confirm-payment": {
         parameters: {
             query?: never;
@@ -2269,6 +2301,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getSummary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-results/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-results/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-results/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["groups"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3867,6 +3947,103 @@ export interface components {
             /** @enum {string} */
             role?: "ADMIN" | "WORKER" | "DEMO";
             username?: string;
+        };
+        CorrectCollectedAuctionResult: {
+            grade?: string;
+            itemName: string;
+            memo?: string;
+            /** Format: int64 */
+            observationId?: number;
+            quality?: string;
+            /** Format: int32 */
+            quantity?: number;
+            reason: string;
+            /** Format: int32 */
+            saleAmount?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            /** Format: int32 */
+            unitPrice?: number;
+        };
+        ApiResponseCollectedAuctionResultDetail: {
+            data?: components["schemas"]["CollectedAuctionResultDetail"];
+            message?: string;
+        };
+        CollectedAuctionAllocation: {
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        CollectedAuctionCandidate: {
+            /** Format: int32 */
+            availableQuantity?: number;
+            grade?: string;
+            gradeMatches?: boolean;
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            varietyName?: string;
+        };
+        CollectedAuctionResultDetail: {
+            allocations?: components["schemas"]["CollectedAuctionAllocation"][];
+            candidates?: components["schemas"]["CollectedAuctionCandidate"][];
+            comparison?: components["schemas"]["Comparison"];
+            confirmable?: boolean;
+            correctable?: boolean;
+            /** Format: int64 */
+            correctionId?: number;
+            correctionReason?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            observationId?: number;
+            source?: components["schemas"]["CollectedAuctionRow"];
+            status?: string;
+            suggested?: components["schemas"]["CollectedAuctionAllocation"][];
+            values?: components["schemas"]["CollectedAuctionRow"];
+        };
+        CollectedAuctionRow: {
+            /** Format: date */
+            auctionDate?: string;
+            auctionNumber?: string;
+            checks?: string[];
+            grade?: string;
+            itemName?: string;
+            market?: string;
+            marketOriginal?: string;
+            memo?: string;
+            quality?: string;
+            /** Format: int64 */
+            quantity?: number;
+            reviewFields?: string[];
+            /** Format: int64 */
+            saleAmount?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            /** Format: int64 */
+            unitPrice?: number;
+        };
+        Comparison: {
+            conflictingGrade?: boolean;
+            flowers?: components["schemas"]["Grade"];
+            memo?: string;
+            name?: string;
+            stems?: components["schemas"]["Grade"];
+        };
+        Grade: {
+            /** Format: int32 */
+            count?: number;
+            minimum?: boolean;
+            unit?: string;
+        };
+        ConfirmCollectedAuctionResult: {
+            allocations: components["schemas"]["CollectedAuctionAllocation"][];
+            /** Format: int64 */
+            correctionId?: number;
+            /** Format: int64 */
+            observationId?: number;
         };
         ApiResponseAuctionProceedsResponse: {
             data?: components["schemas"]["AuctionProceedsResponse"];
@@ -5793,6 +5970,69 @@ export interface components {
             totalAmount?: number;
             /** Format: int32 */
             waitingQuantity?: number;
+        };
+        ApiResponseFaxResultPageFaxAuctionResultRow: {
+            data?: components["schemas"]["FaxResultPageFaxAuctionResultRow"];
+            message?: string;
+        };
+        FaxAuctionResultRow: {
+            auctionNumber?: string;
+            checks?: string[];
+            documentId?: string;
+            effectiveItemName?: string;
+            effectiveMemo?: string;
+            grade?: string;
+            itemName?: string;
+            marketOriginal?: string;
+            memo?: string;
+            originalPath?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            quality?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: int64 */
+            resultId?: number;
+            reviewFields?: string[];
+            /** Format: int32 */
+            rowNumber?: number;
+            /** Format: int64 */
+            saleAmount?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            /** @enum {string} */
+            status?: "MATCH_PENDING" | "REVIEW_REQUIRED" | "CONFIRMED" | "CORRECTION_REQUIRED";
+            /** Format: int64 */
+            unitPrice?: number;
+            /** Format: int32 */
+            version?: number;
+        };
+        FaxResultPageFaxAuctionResultRow: {
+            hasNext?: boolean;
+            items?: components["schemas"]["FaxAuctionResultRow"][];
+            sourceConfigured?: boolean;
+        };
+        ApiResponseFaxResultPageFaxAuctionResultGroup: {
+            data?: components["schemas"]["FaxResultPageFaxAuctionResultGroup"];
+            message?: string;
+        };
+        FaxAuctionResultGroup: {
+            /** Format: date */
+            auctionDate?: string;
+            /** Format: int64 */
+            confirmedCount?: number;
+            market?: string;
+            /** Format: int64 */
+            pendingCount?: number;
+            /** Format: int64 */
+            resultCount?: number;
+            /** Format: int64 */
+            reviewCount?: number;
+        };
+        FaxResultPageFaxAuctionResultGroup: {
+            hasNext?: boolean;
+            items?: components["schemas"]["FaxAuctionResultGroup"][];
+            sourceConfigured?: boolean;
         };
         ApiResponsePageResponseAuctionProceedsResponse: {
             data?: components["schemas"]["PageResponseAuctionProceedsResponse"];
@@ -7889,6 +8129,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAuthenticatedUserResponse"];
+                };
+            };
+        };
+    };
+    correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectCollectedAuctionResult"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmCollectedAuctionResult"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
                 };
             };
         };
@@ -10072,6 +10364,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAuctionTrackingSummaryResponse"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
+                };
+            };
+        };
+    };
+    rows: {
+        parameters: {
+            query?: {
+                auctionDate?: string;
+                market?: string;
+                auctionNumber?: string;
+                status?: "MATCH_PENDING" | "REVIEW_REQUIRED" | "CONFIRMED" | "CORRECTION_REQUIRED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseFaxResultPageFaxAuctionResultRow"];
+                };
+            };
+        };
+    };
+    groups: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                market?: string;
+                auctionNumber?: string;
+                reviewOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseFaxResultPageFaxAuctionResultGroup"];
                 };
             };
         };

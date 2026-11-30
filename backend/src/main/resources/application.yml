@@ -93,6 +93,11 @@ logging:
 
 # Immutable document attachments; this path must be a persistent volume in production.
 sales:
+  auction:
+    fax:
+      jdbc-url: ${SALES_AUCTION_FAX_JDBC_URL:}
+      username: ${SALES_AUCTION_FAX_USERNAME:}
+      password: ${SALES_AUCTION_FAX_PASSWORD:}
   document:
     photos:
       storage:

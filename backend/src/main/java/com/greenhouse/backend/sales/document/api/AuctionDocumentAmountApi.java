@@ -7,6 +7,8 @@ import java.util.Optional;
 public interface AuctionDocumentAmountApi {
   Optional<Target> lockForLot(Long lotId);
 
+  List<Target> lockForLots(List<Long> lotIds);
+
   void updateGrossAmount(Long documentId, long grossAmount);
 
   record Target(Long documentId, List<Long> lotIds) {
