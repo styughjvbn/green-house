@@ -46,7 +46,11 @@ class FaxAuctionResultSourcePostgresE2ETest {
               '{"schemaVersion":2,"auctionDate":null,"market":null,"rows":[
                 {"page":1,"row":1,"auctionNumber":null,"itemName":"미니퍼플",
                  "quantity":15,"unitPrice":0,"saleAmount":0,"reviewFields":["auctionNumber"],"checks":[]}
-              ]}');
+              ]}'),
+            ('fax-v3', 'fax-v3/fax.tif', 3, '2026-06-21T03:00:00Z',
+              '{"schemaVersion":3,"pages":[{"page":1,"tables":[{"table":1,"rows":[]}]}]}'),
+            ('other-format', 'other-format/fax.tif', 1, '2026-06-21T03:00:00Z',
+              '{"schemaVersion":4,"pages":[]}');
             """);
       }
 
@@ -55,7 +59,9 @@ class FaxAuctionResultSourcePostgresE2ETest {
               postgres.getJdbcUrl(), "fax_result_test_reader", "reader-test-password", false);
       assertThat(source.configured()).isTrue();
       var docs = source.documentsAfter("", 20);
-      assertThat(docs).hasSize(3);
+      assertThat(docs).hasSize(4);
+      assertThat(docs.getLast().id()).isEqualTo("fax-v3");
+      assertThat(docs.getLast().payload().path("schemaVersion").asInt()).isEqualTo(3);
       assertThat(source.documentsAfter("fax-header-unreadable", 1)).containsExactly(docs.get(2));
       var first = docs.get(0);
       assertThat(first.id()).isEqualTo("fax-first");

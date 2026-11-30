@@ -185,6 +185,43 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         .isInstanceOf(ConflictException.class);
   }
 
+  @Test
+  void usesAdjacentV3NameOnlyWhenTheShipmentListSupportsIt() throws Exception {
+    var payload = new ObjectMapper().readTree("""
+        {"schemaVersion":3,"auctionDate":"2026-06-21","shipmentDate":"2026-06-20","market":"음성",
+         "pages":[{"page":1,"tables":[{"table":1,
+           "columns":[{"field":"sequenceNumber"},{"field":"itemName"},{"field":"auctionNumber"},
+             {"field":"quantity"},{"field":"unitPrice"},{"field":"saleAmount"}],
+           "rows":[
+             {"row":1,"checks":[],"cells":[{"state":"value","raw":"9"},{"state":"value","raw":"카들레아"},
+               {"state":"value","raw":"241-90"},{"state":"value","raw":"15"},
+               {"state":"value","raw":"7,100"},{"state":"value","raw":"106,500원"}]},
+             {"row":2,"checks":[],"cells":[{"state":"value","raw":"10"},{"state":"value","raw":"카틀레야"},
+               {"state":"value","raw":"241-100"},{"state":"value","raw":"15"},
+               {"state":"value","raw":"7,100"},{"state":"value","raw":"106,500원"}]}]}]}]}
+        """);
+    var id = "b".repeat(64);
+    imports.store(new Document(id, id + "/fax.tif", 3, Instant.parse("2026-06-21T01:00:00Z"), payload));
+    long resultId = results.rows(AUCTION, "음성", "241-90", null, 0, 1).getFirst().id();
+    assertThat(review.detail(resultId).candidates()).isEmpty();
+    var partner = partners.saveAndFlush(
+        new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var expectedLot = shipment(partner.getId(), 15);
+
+    var matched = review.detail(resultId);
+    assertThat(matched.source().itemName()).isEqualTo("카들레아");
+    assertThat(matched.comparison().name()).isEqualTo("카틀레야");
+    assertThat(matched.suggested()).containsExactly(new CollectedAuctionAllocation(expectedLot.lot(), 15));
+
+    var originalShipment = new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
+    var originalLot = new AuctionShipmentLot("카들레아", "카들레아", "2송이", null, 15);
+    originalShipment.addLot(originalLot);
+    shipments.saveAndFlush(originalShipment);
+    var preferred = review.detail(resultId);
+    assertThat(preferred.comparison().name()).isEqualTo("카들레아");
+    assertThat(preferred.suggested()).containsExactly(new CollectedAuctionAllocation(originalLot.getId(), 15));
+  }
+
   private long id(String number) {
     return results.rows(AUCTION, "유통(양재)", number, null, 0, 1).getFirst().id();
   }

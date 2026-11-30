@@ -16,6 +16,7 @@ import com.greenhouse.backend.sales.auction.repository.AuctionResultLineReposito
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.Current;
+import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.FaxContext;
 import com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -103,7 +104,8 @@ public class CollectedAuctionReviewService {
   private CollectedAuctionResultDetail detail(Current result) {
     var correction = collected.latestCorrection(result.observationId());
     var values = correction == null ? result.raw() : correction.values();
-    var comparison = comparison(result, values);
+    var context = collected.faxContext(result.observationId());
+    var comparison = comparison(result, values, context, correction == null);
     var allocations =
         collected.allocations(result.id()).stream()
             .map(
@@ -116,16 +118,18 @@ public class CollectedAuctionReviewService {
             && result.confirmedObservationId() == null
             && values.hasBusinessIdentity()
             && !result.identityChanged();
+    var candidateName = correction == null ? context.itemNameCandidate() : null;
+    var found = correctable
+        ? findCandidates(values, market, comparison, candidateName, context.repeatedName())
+        : new CandidateSearch(comparison, List.of());
+    comparison = found.comparison();
+    var matches = found.lots();
     boolean confirmable =
         correctable
             && values.hasUsableQuantityAndAmount()
             && !comparison.conflictingGrade()
             && comparison.name() != null
             && (correction != null || result.status().equals("MATCH_PENDING"));
-    var matches =
-        correctable
-            ? findCandidates(values, market, comparison)
-            : List.<CollectedAuctionCandidate>of();
     var full =
         confirmable
                 && matches.size() == 1
@@ -256,34 +260,47 @@ public class CollectedAuctionReviewService {
     return houses.size() == 1 ? houses.getFirst().id() : null;
   }
 
-  private List<CollectedAuctionCandidate> findCandidates(
-      CollectedAuctionRow values, long market, Comparison comparison) {
-    if (comparison.name() == null) return List.of();
+  private record CandidateSearch(Comparison comparison, List<CollectedAuctionCandidate> lots) {}
+
+  private CandidateSearch findCandidates(CollectedAuctionRow values, long market,
+      Comparison comparison, String candidateName, boolean repeatedName) {
+    if (comparison.name() == null) return new CandidateSearch(comparison, List.of());
     var end = values.shipmentDate() == null ? values.auctionDate() : values.shipmentDate();
     var start = values.shipmentDate() == null ? end.minusDays(LOOKBACK_DAYS) : end;
-    if (end.isAfter(values.auctionDate())) return List.of();
+    if (end.isAfter(values.auctionDate())) return new CandidateSearch(comparison, List.of());
     var rows =
         lots.findCollectedCandidates(
             List.of(market), start, end, PageRequest.ofSize(CANDIDATE_LIMIT + 1));
     // An incomplete candidate set must not present a misleading unique suggestion.
-    if (rows.size() > CANDIDATE_LIMIT) return List.of();
+    if (rows.size() > CANDIDATE_LIMIT) return new CandidateSearch(comparison, List.of());
+    var originalName = comparison.name();
     var matchingLots =
-        rows.stream().filter(lot -> matchesName(values.market(), comparison.name(), lot)).toList();
-    if (matchingLots.isEmpty()) return List.of();
+        rows.stream().filter(lot -> matchesName(values.market(), originalName, lot)).toList();
+    if (matchingLots.isEmpty() && candidateName != null) {
+      var corrected = CollectedAuctionNormalization.compare(values, comparison.memo(), candidateName);
+      var correctedLots =
+          rows.stream().filter(lot -> matchesName(values.market(), corrected.name(), lot)).toList();
+      if (!correctedLots.isEmpty() || repeatedName) {
+        comparison = corrected;
+        matchingLots = correctedLots;
+      }
+    }
+    if (matchingLots.isEmpty()) return new CandidateSearch(comparison, List.of());
+    var selected = comparison;
     var history =
         attempts
             .findAllWithResultLinesByLotIdIn(
                 matchingLots.stream().map(AuctionShipmentLot::getId).toList())
             .stream()
             .collect(Collectors.groupingBy(attempt -> attempt.getShipmentLot().getId()));
-    return matchingLots.stream()
+    var candidates = matchingLots.stream()
         .map(
             lot -> {
               var lotGrade = CollectedAuctionNormalization.grade(lot.getShipmentGrade());
               var comparisonGrade =
                   lotGrade == null
                       ? null
-                      : "송이".equals(lotGrade.unit()) ? comparison.flowers() : comparison.stems();
+                      : "송이".equals(lotGrade.unit()) ? selected.flowers() : selected.stems();
               boolean gradeMatches = comparisonGrade != null && comparisonGrade.accepts(lotGrade);
               return new CollectedAuctionCandidate(
                   lot.getId(),
@@ -301,6 +318,7 @@ public class CollectedAuctionReviewService {
                 .thenComparing(CollectedAuctionCandidate::shipmentDate, Comparator.reverseOrder())
                 .thenComparing(CollectedAuctionCandidate::lotId))
         .toList();
+    return new CandidateSearch(selected, candidates);
   }
 
   private boolean matchesName(String market, String name, AuctionShipmentLot lot) {
@@ -312,8 +330,13 @@ public class CollectedAuctionReviewService {
             || ("유통(양재)".equals(market) && "퍼플".equals(key) && "미니퍼플".equals(variety)));
   }
 
-  private Comparison comparison(Current current, CollectedAuctionRow row) {
+  private Comparison comparison(Current current, CollectedAuctionRow row, FaxContext context,
+      boolean useOriginalContext) {
     String memo = row.memo();
+    if (context.ordered()) {
+      if (memo == null && useOriginalContext) memo = context.inheritedMemo();
+      return CollectedAuctionNormalization.compare(row, memo);
+    }
     if (memo == null
         && "음성".equals(row.market())
         && row.itemName() != null

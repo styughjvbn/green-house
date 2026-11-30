@@ -247,6 +247,24 @@ public class CollectedAuctionResultRepository {
         .isPresent();
   }
 
+  public record FaxContext(boolean ordered, String inheritedMemo, String itemNameCandidate,
+      boolean repeatedName) {}
+
+  public FaxContext faxContext(long observationId) {
+    return jdbc.sql(
+            """
+            SELECT original_row -> 'table' IS NOT NULL AS ordered,
+                   original_row ->> 'inheritedMemo' AS memo,
+                   original_row ->> 'itemNameCandidate' AS candidate,
+                   original_row -> 'itemNameCandidateRepeated' = 'true'::jsonb AS repeated
+            FROM auction_collected_observations WHERE id = :id
+            """)
+        .param("id", observationId)
+        .query((rs, index) -> new FaxContext(
+            rs.getBoolean("ordered"), rs.getString("memo"), rs.getString("candidate"), rs.getBoolean("repeated")))
+        .single();
+  }
+
   public List<CollectedAuctionRow> preceding(Current current) {
     return jdbc.sql(
             """

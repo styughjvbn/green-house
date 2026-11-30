@@ -24,8 +24,8 @@ public class CollectedAuctionImportService {
   @Transactional
   public void store(Document document) {
     JsonNode payload = document.payload();
-    var rows = payload.path("rows");
-    if (!rows.isArray()) return;
+    var rows = FaxOcrRows.project(payload);
+    boolean structured = payload.path("schemaVersion").asInt() == 3;
     String marketOriginal = text(payload, "market");
     String market = CollectedAuctionNormalization.market(marketOriginal);
     LocalDate auctionDate = date(payload, "auctionDate");
@@ -44,9 +44,9 @@ public class CollectedAuctionImportService {
       var row =
           new CollectedAuctionRow(
               auctionDate,
-              date(sourceRow, "shipmentDate") == null
-                  ? shipmentDate
-                  : date(sourceRow, "shipmentDate"),
+              structured || date(sourceRow, "shipmentDate") != null
+                  ? date(sourceRow, "shipmentDate")
+                  : shipmentDate,
               market,
               marketOriginal,
               auctionNumber,

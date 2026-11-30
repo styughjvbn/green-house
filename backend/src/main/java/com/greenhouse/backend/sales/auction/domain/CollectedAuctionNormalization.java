@@ -42,6 +42,36 @@ public final class CollectedAuctionNormalization {
             .replaceAll("\\s+", "");
   }
 
+  public static boolean missingHorizontalStrokes(String reading, String candidate) {
+    if (reading.length() != candidate.length()) return false;
+    int strokes = 0;
+    int syllablesPerInitial = 21 * 28;
+    for (int index = 0; index < reading.length(); index++) {
+      char before = reading.charAt(index);
+      char after = candidate.charAt(index);
+      if (before == after) continue;
+      if (before < 0xac00 || before > 0xd7a3 || after < 0xac00 || after > 0xd7a3) return false;
+      int read = before - 0xac00;
+      int expected = after - 0xac00;
+      if (read % 28 != expected % 28) return false;
+      int readInitial = read / syllablesPerInitial;
+      int expectedInitial = expected / syllablesPerInitial;
+      if (readInitial != expectedInitial) {
+        if (readInitial != 3 || expectedInitial != 16) return false; // ㄷ to ㅌ
+        strokes++;
+      }
+      int readVowel = (read % syllablesPerInitial) / 28;
+      int expectedVowel = (expected % syllablesPerInitial) / 28;
+      if (readVowel != expectedVowel) {
+        if (!(readVowel == 0 && expectedVowel == 2 || readVowel == 20 && expectedVowel == 0))
+          return false; // ㅏ to ㅑ or ㅣ to ㅏ
+        strokes++;
+      }
+      if (strokes > 2) return false;
+    }
+    return strokes > 0;
+  }
+
   public static Grade grade(String value) {
     if (value == null) return null;
     var parsed = GRADE.matcher(value.trim());
@@ -54,7 +84,11 @@ public final class CollectedAuctionNormalization {
   }
 
   public static Comparison compare(CollectedAuctionRow row, String effectiveMemo) {
-    String name = row.itemName();
+    return compare(row, effectiveMemo, row.itemName());
+  }
+
+  public static Comparison compare(CollectedAuctionRow row, String effectiveMemo, String itemName) {
+    String name = itemName;
     var grades = new ArrayList<Grade>();
     if ("유통(양재)".equals(row.market()) && name != null) {
       var code = YANGJAE.matcher(name);

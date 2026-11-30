@@ -52,7 +52,7 @@ public class PostgresFaxAuctionResultSource implements FaxAuctionResultSource {
           """
           SELECT document_id, original_path, version, finished_at, result
             FROM fax_ingest.fax_ocr_latest
-           WHERE document_id > :cursor AND result ->> 'schemaVersion' = '2'
+           WHERE document_id > :cursor AND result ->> 'schemaVersion' IN ('2', '3')
            ORDER BY document_id LIMIT :limit
           """,
           new MapSqlParameterSource("cursor", cursor).addValue("limit", limit),
