@@ -36,8 +36,11 @@ final class FaxOcrRows {
     for (var page : payload.path("pages")) {
       int position = 0;
       String pageMarket = value(page.path("market"));
-      boolean inheritMemos = "음성".equals(CollectedAuctionNormalization.market(
-          pageMarket == null ? text(payload.path("market")) : pageMarket));
+      boolean inheritMemos =
+          "음성"
+              .equals(
+                  CollectedAuctionNormalization.market(
+                      pageMarket == null ? text(payload.path("market")) : pageMarket));
       for (var table : page.path("tables")) {
         var projected = new ArrayList<ObjectNode>();
         for (var source : table.path("rows")) {
@@ -50,14 +53,16 @@ final class FaxOcrRows {
           row.set("cells", source.path("cells"));
           row.set("receivedAt", payload.path("receivedAt"));
           var documentFields = row.putObject("documentReadings");
-          for (var field : List.of("auctionDate", "market", "shipmentDate", "shipmentDateEvidence")) {
+          for (var field :
+              List.of("auctionDate", "market", "shipmentDate", "shipmentDateEvidence")) {
             documentFields.set(field, page.path(field));
           }
           var review = row.putArray("reviewFields");
           var checks = row.putArray("checks");
           source.path("checks").forEach(checks::add);
           for (var issue : payload.path("issues")) {
-            if (List.of("auction_date_unconfirmed", "market_unconfirmed").contains(issue.asText())) {
+            if (List.of("auction_date_unconfirmed", "market_unconfirmed")
+                .contains(issue.asText())) {
               checks.add(issue);
             }
           }
@@ -67,7 +72,8 @@ final class FaxOcrRows {
               pageShipment == null ? text(payload.path("shipmentDate")) : pageShipment.toString();
           boolean uncertainPageShipment =
               !page.path("shipmentDateEvidence").isEmpty()
-                  || (pageShipment == null && !headerShipment.isMissingNode()
+                  || (pageShipment == null
+                      && !headerShipment.isMissingNode()
                       && !"blank".equals(headerShipment.path("state").asText()));
           row.put("shipmentDate", uncertainPageShipment ? null : commonShipment);
           for (int index = 0; index < table.path("columns").size(); index++) {
@@ -87,7 +93,9 @@ final class FaxOcrRows {
               row.put(field, raw);
             }
           }
-          if (uncertainPageShipment && row.path("shipmentDate").isNull() && !flagged(row, "shipmentDate")) {
+          if (uncertainPageShipment
+              && row.path("shipmentDate").isNull()
+              && !flagged(row, "shipmentDate")) {
             review.add("shipmentDate");
           }
           projected.add(row);
@@ -103,7 +111,8 @@ final class FaxOcrRows {
     var nameEvidence = new HashMap<String, List<ObjectNode>>();
     for (var row : rows) {
       String name = name(row);
-      if (!name.isEmpty()) nameEvidence.computeIfAbsent(name, ignored -> new ArrayList<>()).add(row);
+      if (!name.isEmpty())
+        nameEvidence.computeIfAbsent(name, ignored -> new ArrayList<>()).add(row);
     }
     String previousName = "";
     ObjectNode previous = null;
@@ -113,7 +122,8 @@ final class FaxOcrRows {
       Long sequence = sequence(row);
       String name = name(row);
       String reading = CollectedAuctionNormalization.nameKey(text(row.path("itemName")));
-      if (sequence != null && !reading.isEmpty()
+      if (sequence != null
+          && !reading.isEmpty()
           && nameEvidence.getOrDefault(reading, List.of()).size() <= 1) {
         var candidates = new HashMap<String, ObjectNode>();
         for (int step : new int[] {-1, 1}) {
@@ -136,7 +146,9 @@ final class FaxOcrRows {
         }
       }
       if (inheritMemos) {
-        if (name.isEmpty() || !name.equals(previousName) || !followsInTable(previous, row)
+        if (name.isEmpty()
+            || !name.equals(previousName)
+            || !followsInTable(previous, row)
             || flagged(row, "memo")) memoSource = null;
         if (!flagged(row, "memo") && text(row.path("memo")) != null) memoSource = row;
         if (memoSource != null && memoSource != row && "blank".equals(memoState(row))) {
@@ -150,16 +162,23 @@ final class FaxOcrRows {
   }
 
   private static boolean followsInTable(JsonNode previous, JsonNode row) {
-    if (previous == null || previous.path("rowInTable").asInt() + 1 != row.path("rowInTable").asInt())
-      return false;
+    if (previous == null
+        || previous.path("rowInTable").asInt() + 1 != row.path("rowInTable").asInt()) return false;
     Long before = sequence(previous);
     Long after = sequence(row);
     return before == null || after == null || after == before + 1;
   }
 
   private static ObjectNode location(JsonNode row) {
-    return JSON.objectNode().setAll(
-        Map.of("page", row.path("page"), "table", row.path("table"), "row", row.path("rowInTable")));
+    return JSON.objectNode()
+        .setAll(
+            Map.of(
+                "page",
+                row.path("page"),
+                "table",
+                row.path("table"),
+                "row",
+                row.path("rowInTable")));
   }
 
   private static String memoState(JsonNode row) {
@@ -172,12 +191,15 @@ final class FaxOcrRows {
   }
 
   private static String name(JsonNode row) {
-    return flagged(row, "itemName") ? "" : CollectedAuctionNormalization.nameKey(text(row.path("itemName")));
+    return flagged(row, "itemName")
+        ? ""
+        : CollectedAuctionNormalization.nameKey(text(row.path("itemName")));
   }
 
   private static Long sequence(JsonNode row) {
     return flagged(row, "sequenceNumber") || !row.path("sequenceNumber").isIntegralNumber()
-        ? null : row.path("sequenceNumber").longValue();
+        ? null
+        : row.path("sequenceNumber").longValue();
   }
 
   private static boolean flagged(JsonNode row, String field) {
@@ -213,8 +235,12 @@ final class FaxOcrRows {
     var parts = DATE.matcher(normalized(raw));
     if (!parts.matches()) return null;
     try {
-      return LocalDate.parse("%s-%02d-%02d".formatted(parts.group(1),
-          Integer.parseInt(parts.group(2)), Integer.parseInt(parts.group(3))));
+      return LocalDate.parse(
+          "%s-%02d-%02d"
+              .formatted(
+                  parts.group(1),
+                  Integer.parseInt(parts.group(2)),
+                  Integer.parseInt(parts.group(3))));
     } catch (DateTimeParseException ignored) {
       return null;
     }

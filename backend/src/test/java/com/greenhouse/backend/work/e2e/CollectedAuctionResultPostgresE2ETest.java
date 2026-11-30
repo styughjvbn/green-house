@@ -330,10 +330,11 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(results.matchingRows("음성", 2))
         .filteredOn(row -> row.current().id() == unclearId)
         .singleElement()
-        .satisfies(row -> {
-          assertThat(row.varietyUnreadable()).isTrue();
-          assertThat(row.printedVariety()).isNull();
-        });
+        .satisfies(
+            row -> {
+              assertThat(row.varietyUnreadable()).isTrue();
+              assertThat(row.printedVariety()).isNull();
+            });
   }
 
   private long id(String number) {

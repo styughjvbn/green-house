@@ -9,7 +9,10 @@ import org.junit.jupiter.api.Test;
 class FaxOcrRowsTest {
   @Test
   void projectsV3InTableOrderAndKeepsOriginalCells() throws Exception {
-    var input = new ObjectMapper().readTree("""
+    var input =
+        new ObjectMapper()
+            .readTree(
+                """
         {"schemaVersion":3,"receivedAt":"2026-10-26T01:00:00Z","shipmentDate":"2026-10-25",
          "issues":["market_unconfirmed"],"pages":[
           {"page":1,"market":{"state":"value","raw":"음성"},"tables":[
@@ -53,7 +56,8 @@ class FaxOcrRowsTest {
 
   @Test
   void carriesEumseongMemoUsingSourceOrderWhenPrintedSequenceIsMissing() throws Exception {
-    String payload = """
+    String payload =
+        """
         {"schemaVersion":3,"market":"%s","pages":[{"page":1,"tables":[
           {"table":1,"columns":[{"field":"sequenceNumber"},{"field":"itemName"},{"field":"memo"}],
            "rows":[
@@ -77,7 +81,10 @@ class FaxOcrRowsTest {
 
   @Test
   void keepsUncertainHeaderShipmentForReviewUnlessRowHasItsOwnDate() throws Exception {
-    var payload = new ObjectMapper().readTree("""
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
         {"schemaVersion":3,"pages":[{"page":1,
           "shipmentDate":{"state":"unreadable","raw":"?일"},
           "tables":[{"table":1,"columns":[{"field":"shipmentDate"}],"rows":[
@@ -93,13 +100,9 @@ class FaxOcrRowsTest {
 
   @Test
   void restoresOnlyTheSupportedMissingHorizontalStrokes() {
-    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("카들레아", "카틀레야"))
-        .isTrue();
-    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("딘정힉", "단정학"))
-        .isTrue();
-    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("딘정희", "단정학"))
-        .isFalse();
-    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("카틀레야", "카틀레아"))
-        .isFalse();
+    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("카들레아", "카틀레야")).isTrue();
+    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("딘정힉", "단정학")).isTrue();
+    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("딘정희", "단정학")).isFalse();
+    assertThat(CollectedAuctionNormalization.missingHorizontalStrokes("카틀레야", "카틀레아")).isFalse();
   }
 }
