@@ -147,6 +147,7 @@ METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerInfo.id()
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerInfo.name()
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerInfo.partnerType()
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi$Identity.name()
+METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi$Identity.id()
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi$Identity.partnerType()
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi.findMatchingIds(com.greenhouse.backend.sales.api.partner.PartnerTextMatch, java.lang.String)
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi.findMatchingIds(java.util.Collection)
@@ -549,6 +550,7 @@ METHOD	com.greenhouse.backend.sales.document.spi.DirectDocumentAccountingPort$Fi
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.documentId()
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.lotIds()
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLot(java.lang.Long)
+METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLots(java.util.List)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.updateGrossAmount(java.lang.Long, long)
 TYPE	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi
 TYPE	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target

@@ -336,6 +336,18 @@ class SanitizationPostgresTest(unittest.TestCase):
                 VALUES (9301,9301,now(),now(),1,'COMPLETED','2026-09-03');
                 INSERT INTO auction_result_lines (id,auction_attempt_id,created_at,updated_at,amount,auction_date,inspection_status,quantity,unit_price)
                 VALUES (9301,9301,now(),now(),1199,'2026-09-03','AUTO_MATCHED',6,200);
+                INSERT INTO auction_collected_results (id,identity_key,auction_date,market,auction_number)
+                VALUES (9401,'fax-private-identity','2026-09-03','운영경매장','233-10');
+                INSERT INTO auction_collected_observations
+                    (id,result_id,document_id,source_version,page_number,row_number,original_path,observed_at,raw,original_row,fingerprint)
+                VALUES (9401,9401,'private-fax',1,1,1,'private-fax/fax.tif',now(),
+                        '{"memo":"팩스원문"}','{"memo":"팩스원문"}','private-fingerprint');
+                UPDATE auction_collected_results SET confirmed_observation_id=9401,confirmed_at=now(),
+                    confirmed_by='개인작업자',confirmation='{"memo":"팩스원문"}' WHERE id=9401;
+                INSERT INTO auction_collected_corrections
+                    (result_id,observation_id,corrected_at,corrected_by,reason,corrected)
+                VALUES (9401,9401,now(),'개인작업자','팩스정정사유','{"memo":"팩스원문"}');
+                INSERT INTO auction_collected_allocations(result_id,lot_id,line_id,quantity) VALUES (9401,9301,9301,6);
                 INSERT INTO sales_slips (id,created_at,updated_at,sale_date,sales_type,sales_status,payment_status,total_amount,paid_amount,remaining_amount,partner_id,auction_shipment_id)
                 VALUES (9301,now(),now(),'2026-09-02','AUCTION','출하 완료','정산 대기',1199,0,0,9002,9301);
                 INSERT INTO sales_slip_items (id,sales_slip_id,item_name,genus,quantity,unit_price,amount,auction_shipment_lot_id,boxes)

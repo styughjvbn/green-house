@@ -126,6 +126,8 @@
 
 ### 경매 결과 가져오기
 
+수집된 팩스 경매 결과의 묶음·행 조회는 별도 조회 API에서 제공한다. 아래 등록·가져오기 명령은 미구현이다.
+
 - `POST /api/auction-imports`
 - `GET /api/auction-imports/{importBatchId}`
 - `GET /api/auction-imports/{importBatchId}/rows`
