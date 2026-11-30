@@ -715,6 +715,19 @@ components:
           $ref: '#/components/schemas/PageResponseAuctionProceedsResponse'
         message:
           type: string
+    AppliedMemoSource:
+      type: object
+      properties:
+        inherited:
+          type: boolean
+        page:
+          type: integer
+          format: int32
+        row:
+          type: integer
+          format: int32
+        table:
+          type: string
     AuctionArrivalCommand:
       type: object
       properties:
@@ -1415,7 +1428,13 @@ components:
     CollectedAuctionCandidate:
       type: object
       properties:
+        auctionRound:
+          type: integer
+          format: int32
         availableQuantity:
+          type: integer
+          format: int32
+        evidenceRank:
           type: integer
           format: int32
         grade:
@@ -1437,6 +1456,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CollectedAuctionAllocation'
+        appliedMemoSource:
+          $ref: '#/components/schemas/AppliedMemoSource'
         candidates:
           type: array
           items:
@@ -1452,9 +1473,26 @@ components:
           format: int64
         correctionReason:
           type: string
+        historicalLotId:
+          type: integer
+          format: int64
         id:
           type: integer
           format: int64
+        matchingReason:
+          type: string
+          enum:
+          - UNIQUE_EXACT_FILL
+          - COMMON_OPTIMAL_BATCH
+          - COMMON_FEASIBLE_BATCH
+          - UNIQUE_FAILED_CANDIDATE
+          - NO_CANDIDATES
+          - INSUFFICIENT_QUANTITY
+          - MULTIPLE_ALLOCATIONS
+          - QUANTITY_CONFLICT
+          - SEARCH_LIMIT
+          - HISTORICAL_REVIEW
+          - REVIEW_REQUIRED
         observationId:
           type: integer
           format: int64

@@ -6,11 +6,13 @@ import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi;
 import com.greenhouse.backend.sales.api.partner.PartnerTextMatch;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionMatchingService.AppliedMemoSource;
 import com.greenhouse.backend.sales.auction.domain.AuctionResultLine;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization.Comparison;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Reason;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionResultLineRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
@@ -53,6 +55,7 @@ public class CollectedAuctionReviewService {
   private final AuctionDocumentAmountApi documents;
   private final AuctionAttemptRepository attempts;
   private final Clock clock;
+  private final CollectedAuctionMatchingService matching;
   private final EntityManager entityManager;
 
   public record CollectedAuctionCandidate(
@@ -61,7 +64,9 @@ public class CollectedAuctionReviewService {
       String varietyName,
       String grade,
       int availableQuantity,
-      boolean gradeMatches) {}
+      boolean gradeMatches,
+      Integer auctionRound,
+      Integer evidenceRank) {}
 
   public record CollectedAuctionAllocation(@Positive long lotId, @Min(1) int quantity) {}
 
@@ -95,7 +100,10 @@ public class CollectedAuctionReviewService {
       List<CollectedAuctionAllocation> suggested,
       List<CollectedAuctionAllocation> allocations,
       boolean confirmable,
-      boolean correctable) {}
+      boolean correctable,
+      Reason matchingReason,
+      Long historicalLotId,
+      AppliedMemoSource appliedMemoSource) {}
 
   public CollectedAuctionResultDetail detail(long id) {
     return detail(collected.get(id));
@@ -119,24 +127,55 @@ public class CollectedAuctionReviewService {
             && values.hasBusinessIdentity()
             && !result.identityChanged();
     var candidateName = correction == null ? context.itemNameCandidate() : null;
-    var found = correctable
-        ? findCandidates(values, market, comparison, candidateName, context.repeatedName())
-        : new CandidateSearch(comparison, List.of());
-    comparison = found.comparison();
-    var matches = found.lots();
+    boolean v4 = correctable && ("음성".equals(values.market()) || "유통(양재)".equals(values.market()));
+    var ranked =
+        v4 ? matching.recommend(result, correction == null ? null : correction.id(), market) : null;
+    List<CollectedAuctionCandidate> matches;
+    Long suggestedLot = null;
+    if (ranked != null && !ranked.incomplete()) {
+      matches =
+          ranked.options().stream()
+              .map(
+                  option ->
+                      new CollectedAuctionCandidate(
+                          option.lot().getId(),
+                          option.lot().getShipment().getShipmentDate(),
+                          option.lot().getVarietyName(),
+                          option.lot().getShipmentGrade(),
+                          option.capacity(),
+                          option.evidence().gradeMatches(),
+                          option.evidence().round(),
+                          option.evidence().strength()))
+              .toList();
+      suggestedLot = ranked.suggestedLotId();
+      comparison =
+          CollectedAuctionNormalization.compare(
+              values,
+              ranked.appliedMemo(),
+              ranked.correctedName() == null ? values.itemName() : ranked.correctedName());
+    } else if (correctable) {
+      var found = findCandidates(values, market, comparison, candidateName, context.repeatedName());
+      comparison = found.comparison();
+      matches = found.lots();
+    } else {
+      matches = List.of();
+    }
     boolean confirmable =
         correctable
             && values.hasUsableQuantityAndAmount()
             && !comparison.conflictingGrade()
-            && comparison.name() != null
+            && (comparison.name() != null || !matches.isEmpty())
+            && (ranked == null || ranked.reason() != Reason.REVIEW_REQUIRED)
             && (correction != null || result.status().equals("MATCH_PENDING"));
+    if (!v4
+        && confirmable
+        && matches.size() == 1
+        && matches.getFirst().availableQuantity() >= values.quantity()) {
+      suggestedLot = matches.getFirst().lotId();
+    }
     var full =
-        confirmable
-                && matches.size() == 1
-                && matches.getFirst().availableQuantity() >= values.quantity()
-            ? List.of(
-                new CollectedAuctionAllocation(
-                    matches.getFirst().lotId(), values.quantity().intValue()))
+        suggestedLot != null && confirmable
+            ? List.of(new CollectedAuctionAllocation(suggestedLot, values.quantity().intValue()))
             : List.<CollectedAuctionAllocation>of();
     return new CollectedAuctionResultDetail(
         result.id(),
@@ -151,7 +190,10 @@ public class CollectedAuctionReviewService {
         full,
         allocations,
         confirmable && !matches.isEmpty(),
-        correctable);
+        correctable,
+        ranked == null ? null : ranked.reason(),
+        ranked == null ? null : ranked.historicalLotId(),
+        ranked == null ? null : ranked.memoSource());
   }
 
   @Transactional
@@ -241,9 +283,32 @@ public class CollectedAuctionReviewService {
       documents.updateGrossAmount(
           target.documentId(), lines.sumGrossAmountByLotIds(target.lotIds()));
     }
-    collected.confirm(current, at, actor, values);
+    var chosen =
+        detail.candidates().stream()
+            .filter(candidate -> lotIds.contains(candidate.lotId()))
+            .toList();
+    var recommendationFollowed = detail.suggested().equals(allocations);
+    collected.confirm(
+        current,
+        at,
+        actor,
+        new ConfirmationSnapshot(
+            values,
+            detail.comparison(),
+            recommendationFollowed ? detail.matchingReason() : null,
+            detail.appliedMemoSource(),
+            chosen,
+            allocations));
     return detail(collected.get(id));
   }
+
+  private record ConfirmationSnapshot(
+      CollectedAuctionRow values,
+      Comparison comparison,
+      Reason recommendationReason,
+      AppliedMemoSource appliedMemoSource,
+      List<CollectedAuctionCandidate> candidates,
+      List<CollectedAuctionAllocation> allocations) {}
 
   private Current lock(long id) {
     if (!collected.lock(id)) throw new NotFoundException("수집 경매 결과를 찾을 수 없습니다.");
@@ -262,8 +327,12 @@ public class CollectedAuctionReviewService {
 
   private record CandidateSearch(Comparison comparison, List<CollectedAuctionCandidate> lots) {}
 
-  private CandidateSearch findCandidates(CollectedAuctionRow values, long market,
-      Comparison comparison, String candidateName, boolean repeatedName) {
+  private CandidateSearch findCandidates(
+      CollectedAuctionRow values,
+      long market,
+      Comparison comparison,
+      String candidateName,
+      boolean repeatedName) {
     if (comparison.name() == null) return new CandidateSearch(comparison, List.of());
     var end = values.shipmentDate() == null ? values.auctionDate() : values.shipmentDate();
     var start = values.shipmentDate() == null ? end.minusDays(LOOKBACK_DAYS) : end;
@@ -277,7 +346,8 @@ public class CollectedAuctionReviewService {
     var matchingLots =
         rows.stream().filter(lot -> matchesName(values.market(), originalName, lot)).toList();
     if (matchingLots.isEmpty() && candidateName != null) {
-      var corrected = CollectedAuctionNormalization.compare(values, comparison.memo(), candidateName);
+      var corrected =
+          CollectedAuctionNormalization.compare(values, comparison.memo(), candidateName);
       var correctedLots =
           rows.stream().filter(lot -> matchesName(values.market(), corrected.name(), lot)).toList();
       if (!correctedLots.isEmpty() || repeatedName) {
@@ -293,31 +363,36 @@ public class CollectedAuctionReviewService {
                 matchingLots.stream().map(AuctionShipmentLot::getId).toList())
             .stream()
             .collect(Collectors.groupingBy(attempt -> attempt.getShipmentLot().getId()));
-    var candidates = matchingLots.stream()
-        .map(
-            lot -> {
-              var lotGrade = CollectedAuctionNormalization.grade(lot.getShipmentGrade());
-              var comparisonGrade =
-                  lotGrade == null
-                      ? null
-                      : "송이".equals(lotGrade.unit()) ? selected.flowers() : selected.stems();
-              boolean gradeMatches = comparisonGrade != null && comparisonGrade.accepts(lotGrade);
-              return new CollectedAuctionCandidate(
-                  lot.getId(),
-                  lot.getShipment().getShipmentDate(),
-                  lot.getVarietyName(),
-                  lot.getShipmentGrade(),
-                  lot.collectedResultCapacity(
-                      values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
-                  gradeMatches);
-            })
-        .filter(candidate -> candidate.availableQuantity() > 0)
-        .sorted(
-            Comparator.comparing(CollectedAuctionCandidate::gradeMatches)
-                .reversed()
-                .thenComparing(CollectedAuctionCandidate::shipmentDate, Comparator.reverseOrder())
-                .thenComparing(CollectedAuctionCandidate::lotId))
-        .toList();
+    var candidates =
+        matchingLots.stream()
+            .map(
+                lot -> {
+                  var lotGrade = CollectedAuctionNormalization.grade(lot.getShipmentGrade());
+                  var comparisonGrade =
+                      lotGrade == null
+                          ? null
+                          : "송이".equals(lotGrade.unit()) ? selected.flowers() : selected.stems();
+                  boolean gradeMatches =
+                      comparisonGrade != null && comparisonGrade.accepts(lotGrade);
+                  return new CollectedAuctionCandidate(
+                      lot.getId(),
+                      lot.getShipment().getShipmentDate(),
+                      lot.getVarietyName(),
+                      lot.getShipmentGrade(),
+                      lot.collectedResultCapacity(
+                          values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
+                      gradeMatches,
+                      null,
+                      null);
+                })
+            .filter(candidate -> candidate.availableQuantity() > 0)
+            .sorted(
+                Comparator.comparing(CollectedAuctionCandidate::gradeMatches)
+                    .reversed()
+                    .thenComparing(
+                        CollectedAuctionCandidate::shipmentDate, Comparator.reverseOrder())
+                    .thenComparing(CollectedAuctionCandidate::lotId))
+            .toList();
     return new CandidateSearch(selected, candidates);
   }
 
@@ -330,8 +405,8 @@ public class CollectedAuctionReviewService {
             || ("유통(양재)".equals(market) && "퍼플".equals(key) && "미니퍼플".equals(variety)));
   }
 
-  private Comparison comparison(Current current, CollectedAuctionRow row, FaxContext context,
-      boolean useOriginalContext) {
+  private Comparison comparison(
+      Current current, CollectedAuctionRow row, FaxContext context, boolean useOriginalContext) {
     String memo = row.memo();
     if (context.ordered()) {
       if (memo == null && useOriginalContext) memo = context.inheritedMemo();

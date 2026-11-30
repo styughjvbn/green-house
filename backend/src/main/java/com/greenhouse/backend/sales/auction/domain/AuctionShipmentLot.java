@@ -242,11 +242,15 @@ public class AuctionShipmentLot extends BaseEntity {
     return collectedResultCapacity(date, attempts);
   }
 
+  public boolean isCollectedMatchingAvailable() {
+    return followUpMethod != AuctionFollowUpMethod.FARM_RETURN
+        && followUpMethod != AuctionFollowUpMethod.AUCTION_DISPOSAL
+        && disposedQuantity == 0
+        && isQuantityBalanced();
+  }
+
   public int collectedResultCapacity(LocalDate date, List<AuctionAttempt> results) {
-    if (followUpMethod == AuctionFollowUpMethod.FARM_RETURN
-        || followUpMethod == AuctionFollowUpMethod.AUCTION_DISPOSAL
-        || disposedQuantity > 0
-        || !isQuantityBalanced()
+    if (!isCollectedMatchingAvailable()
         || results.stream()
             .anyMatch(
                 attempt ->

@@ -3969,6 +3969,14 @@ export interface components {
             data?: components["schemas"]["CollectedAuctionResultDetail"];
             message?: string;
         };
+        AppliedMemoSource: {
+            inherited?: boolean;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            row?: number;
+            table?: string;
+        };
         CollectedAuctionAllocation: {
             /** Format: int64 */
             lotId?: number;
@@ -3977,7 +3985,11 @@ export interface components {
         };
         CollectedAuctionCandidate: {
             /** Format: int32 */
+            auctionRound?: number;
+            /** Format: int32 */
             availableQuantity?: number;
+            /** Format: int32 */
+            evidenceRank?: number;
             grade?: string;
             gradeMatches?: boolean;
             /** Format: int64 */
@@ -3988,6 +4000,7 @@ export interface components {
         };
         CollectedAuctionResultDetail: {
             allocations?: components["schemas"]["CollectedAuctionAllocation"][];
+            appliedMemoSource?: components["schemas"]["AppliedMemoSource"];
             candidates?: components["schemas"]["CollectedAuctionCandidate"][];
             comparison?: components["schemas"]["Comparison"];
             confirmable?: boolean;
@@ -3996,7 +4009,11 @@ export interface components {
             correctionId?: number;
             correctionReason?: string;
             /** Format: int64 */
+            historicalLotId?: number;
+            /** Format: int64 */
             id?: number;
+            /** @enum {string} */
+            matchingReason?: "UNIQUE_EXACT_FILL" | "COMMON_OPTIMAL_BATCH" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "QUANTITY_CONFLICT" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
             /** Format: int64 */
             observationId?: number;
             source?: components["schemas"]["CollectedAuctionRow"];

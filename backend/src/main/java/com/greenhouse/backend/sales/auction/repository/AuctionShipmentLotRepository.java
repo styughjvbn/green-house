@@ -86,6 +86,20 @@ public interface AuctionShipmentLotRepository
       Pageable page);
 
   @EntityGraph(attributePaths = {"shipment"})
+  @Query(
+      """
+      select lot from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.auctionHouseId = :partner
+        and shipment.shipmentDate >= :from and shipment.shipmentDate < :before
+      order by lot.id
+      """)
+  List<AuctionShipmentLot> findMatchingLots(
+      @Param("partner") long partner,
+      @Param("from") LocalDate from,
+      @Param("before") LocalDate before,
+      Pageable page);
+
+  @EntityGraph(attributePaths = {"shipment"})
   List<AuctionShipmentLot> findAllByOrderByIdDesc();
 
   @EntityGraph(attributePaths = {"shipment"})

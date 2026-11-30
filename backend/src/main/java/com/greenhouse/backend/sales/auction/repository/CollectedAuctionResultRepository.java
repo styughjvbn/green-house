@@ -239,6 +239,109 @@ public class CollectedAuctionResultRepository {
         .orElseThrow(() -> new NotFoundException("수집 경매 결과를 찾을 수 없습니다."));
   }
 
+  public record MatchingRow(
+      Current current,
+      Corrected correction,
+      String printedVariety,
+      boolean varietyUnreadable,
+      String section,
+      int sourceLine,
+      String inheritedMemo,
+      String ocrNameCandidate,
+      Integer memoPage,
+      Integer memoTable,
+      Integer memoRow) {}
+
+  public List<LocalDate> matchingDates(String market) {
+    return jdbc.sql(
+            """
+        SELECT DISTINCT auction_date FROM auction_collected_results
+        WHERE market = :market AND auction_date IS NOT NULL ORDER BY auction_date
+        """)
+        .param("market", market)
+        .query(LocalDate.class)
+        .list();
+  }
+
+  public List<MatchingRow> matchingRows(String market, int limit) {
+    return jdbc.sql(
+            CURRENT
+                + """
+        SELECT c.*, revision.id AS correction_id, revision.reason AS correction_reason,
+               revision.corrected::text AS corrected,
+               coalesce(NULLIF(o.original_row ->> 'variety', ''), cultivar.reading) AS printed_variety,
+               cultivar.unreadable AS variety_unreadable,
+               coalesce(o.original_row ->> 'table', '1') AS section,
+               coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line,
+               CASE WHEN jsonb_exists(o.original_row, 'table') THEN o.original_row ->> 'inheritedMemo'
+                    ELSE legacy.memo END AS inherited_memo,
+               o.original_row ->> 'itemNameCandidate' AS ocr_candidate,
+               CAST(o.original_row #>> '{memoSource,page}' AS integer) AS memo_page,
+               CAST(o.original_row #>> '{memoSource,table}' AS integer) AS memo_table,
+               coalesce(CAST(o.original_row #>> '{memoSource,row}' AS integer), legacy.memo_row) AS memo_row
+        FROM current_rows c
+        JOIN auction_collected_observations o ON o.id = c.observation_id
+        LEFT JOIN LATERAL (
+          SELECT CASE WHEN count(*) = 1 THEN
+                   min(cell ->> 'raw') FILTER (WHERE cell ->> 'state' = 'value')
+                 END AS reading,
+                 count(*) > 1 OR coalesce(bool_or(cell ->> 'state' = 'unreadable'), false) AS unreadable
+          FROM jsonb_array_elements(coalesce(o.original_row -> 'columns', '[]'::jsonb))
+               WITH ORDINALITY AS raw_column(definition, column_number)
+          CROSS JOIN LATERAL (
+            SELECT o.original_row -> 'cells' -> CAST(raw_column.column_number - 1 AS integer) AS cell
+          ) reading
+          WHERE raw_column.definition ->> 'field' = 'variety'
+             OR regexp_replace(raw_column.definition ->> 'label', '[[:space:]]+', '', 'g') IN ('품종','품종명')
+        ) cultivar ON true
+        LEFT JOIN LATERAL (
+          SELECT id, reason, corrected FROM auction_collected_corrections
+          WHERE observation_id = o.id ORDER BY id DESC LIMIT 1
+        ) revision ON true
+        LEFT JOIN LATERAL (
+          SELECT CASE WHEN comparison.same_item AND NOT comparison.unreadable
+                      THEN prior.raw ->> 'memo' END AS memo, prior.row_number AS memo_row
+          FROM auction_collected_observations prior
+          CROSS JOIN LATERAL (
+            SELECT regexp_replace(lower(prior.raw ->> 'itemName'), '[[:space:]]+', '', 'g')
+                = regexp_replace(lower(o.raw ->> 'itemName'), '[[:space:]]+', '', 'g') AS same_item,
+                coalesce(jsonb_exists_any(prior.raw -> 'reviewFields', ARRAY['memo','itemName']), false) AS unreadable
+          ) comparison
+          WHERE prior.document_id = o.document_id AND prior.source_version = o.source_version
+            AND prior.page_number = o.page_number AND prior.row_number < o.row_number
+            AND (comparison.same_item IS NOT TRUE OR comparison.unreadable OR prior.raw ->> 'memo' IS NOT NULL)
+          ORDER BY prior.row_number DESC LIMIT 1
+        ) legacy ON NOT (jsonb_exists(o.original_row, 'table')) AND c.market = '음성'
+        WHERE c.market = :market AND c.auction_date IS NOT NULL
+          AND c.confirmed_observation_id IS NULL
+        ORDER BY c.auction_date, c.id LIMIT :limit
+        """)
+        .param("market", market)
+        .param("limit", limit)
+        .query(
+            (rs, index) -> {
+              var id = rs.getObject("correction_id", Long.class);
+              var corrected =
+                  id == null
+                      ? null
+                      : new Corrected(
+                          id, rs.getString("correction_reason"), decode(rs.getString("corrected")));
+              return new MatchingRow(
+                  read(rs, index),
+                  corrected,
+                  rs.getString("printed_variety"),
+                  rs.getBoolean("variety_unreadable"),
+                  rs.getString("section"),
+                  rs.getInt("source_line"),
+                  rs.getString("inherited_memo"),
+                  rs.getString("ocr_candidate"),
+                  rs.getObject("memo_page", Integer.class),
+                  rs.getObject("memo_table", Integer.class),
+                  rs.getObject("memo_row", Integer.class));
+            })
+        .list();
+  }
+
   public boolean lock(long id) {
     return jdbc.sql("SELECT id FROM auction_collected_results WHERE id = :id FOR UPDATE")
         .param("id", id)
@@ -247,8 +350,8 @@ public class CollectedAuctionResultRepository {
         .isPresent();
   }
 
-  public record FaxContext(boolean ordered, String inheritedMemo, String itemNameCandidate,
-      boolean repeatedName) {}
+  public record FaxContext(
+      boolean ordered, String inheritedMemo, String itemNameCandidate, boolean repeatedName) {}
 
   public FaxContext faxContext(long observationId) {
     return jdbc.sql(
@@ -260,8 +363,13 @@ public class CollectedAuctionResultRepository {
             FROM auction_collected_observations WHERE id = :id
             """)
         .param("id", observationId)
-        .query((rs, index) -> new FaxContext(
-            rs.getBoolean("ordered"), rs.getString("memo"), rs.getString("candidate"), rs.getBoolean("repeated")))
+        .query(
+            (rs, index) ->
+                new FaxContext(
+                    rs.getBoolean("ordered"),
+                    rs.getString("memo"),
+                    rs.getString("candidate"),
+                    rs.getBoolean("repeated")))
         .single();
   }
 

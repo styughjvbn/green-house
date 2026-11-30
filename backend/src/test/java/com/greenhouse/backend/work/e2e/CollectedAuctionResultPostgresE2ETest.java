@@ -187,7 +187,10 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
 
   @Test
   void usesAdjacentV3NameOnlyWhenTheShipmentListSupportsIt() throws Exception {
-    var payload = new ObjectMapper().readTree("""
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
         {"schemaVersion":3,"auctionDate":"2026-06-21","shipmentDate":"2026-06-20","market":"음성",
          "pages":[{"page":1,"tables":[{"table":1,
            "columns":[{"field":"sequenceNumber"},{"field":"itemName"},{"field":"auctionNumber"},
@@ -201,25 +204,124 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                {"state":"value","raw":"7,100"},{"state":"value","raw":"106,500원"}]}]}]}]}
         """);
     var id = "b".repeat(64);
-    imports.store(new Document(id, id + "/fax.tif", 3, Instant.parse("2026-06-21T01:00:00Z"), payload));
+    imports.store(
+        new Document(id, id + "/fax.tif", 3, Instant.parse("2026-06-21T01:00:00Z"), payload));
     long resultId = results.rows(AUCTION, "음성", "241-90", null, 0, 1).getFirst().id();
     assertThat(review.detail(resultId).candidates()).isEmpty();
-    var partner = partners.saveAndFlush(
-        new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
     var expectedLot = shipment(partner.getId(), 15);
 
     var matched = review.detail(resultId);
     assertThat(matched.source().itemName()).isEqualTo("카들레아");
     assertThat(matched.comparison().name()).isEqualTo("카틀레야");
-    assertThat(matched.suggested()).containsExactly(new CollectedAuctionAllocation(expectedLot.lot(), 15));
+    assertThat(matched.candidates())
+        .extracting(candidate -> candidate.lotId())
+        .containsExactly(expectedLot.lot());
+    assertThat(matched.suggested()).isEmpty();
 
-    var originalShipment = new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
+    var originalShipment =
+        new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
     var originalLot = new AuctionShipmentLot("카들레아", "카들레아", "2송이", null, 15);
     originalShipment.addLot(originalLot);
     shipments.saveAndFlush(originalShipment);
     var preferred = review.detail(resultId);
     assertThat(preferred.comparison().name()).isEqualTo("카들레아");
-    assertThat(preferred.suggested()).containsExactly(new CollectedAuctionAllocation(originalLot.getId(), 15));
+    assertThat(preferred.suggested())
+        .containsExactly(new CollectedAuctionAllocation(originalLot.getId(), 15));
+  }
+
+  @Test
+  void recommendsCompetingRowsTogetherWhenLateShipmentBecomesAvailable() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var lower = shipment(partner.getId(), 60);
+    var reader = new ObjectMapper();
+    var first =
+        reader.readTree(
+            """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"233-10","itemName":"미니퍼플",
+           "grade":"특상","quantity":30,"unitPrice":6500,"saleAmount":195000}]}
+        """);
+    var next =
+        reader.readTree(
+            """
+        {"schemaVersion":2,"auctionDate":"2026-06-28","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"244-10","itemName":"미니퍼플",
+           "grade":"특상","quantity":15,"unitPrice":4000,"saleAmount":60000},
+          {"page":1,"row":2,"auctionNumber":"244-20","itemName":"미니퍼플",
+           "grade":"특상","quantity":15,"unitPrice":4000,"saleAmount":60000},
+          {"page":1,"row":3,"auctionNumber":"244-30","itemName":"미니퍼플",
+           "grade":"특상","quantity":15,"unitPrice":4000,"saleAmount":60000}]}
+        """);
+    imports.store(
+        new Document("first", "first/fax.tif", 1, Instant.parse("2026-06-21T00:00:00Z"), first));
+    imports.store(
+        new Document("next", "next/fax.tif", 1, Instant.parse("2026-06-28T00:00:00Z"), next));
+    long firstId = results.rows(AUCTION, "음성", "233-10", null, 0, 1).getFirst().id();
+    long nextId = results.rows(AUCTION.plusDays(7), "음성", "244-10", null, 0, 1).getFirst().id();
+    assertThat(review.detail(firstId).suggested()).isEmpty();
+
+    var higher = shipment(partner.getId(), 30, "3송이~");
+
+    var beforeConfirm = review.detail(firstId);
+    assertThat(beforeConfirm.suggested())
+        .containsExactly(new CollectedAuctionAllocation(higher.lot(), 30));
+    assertThat(review.detail(nextId).suggested())
+        .containsExactly(new CollectedAuctionAllocation(lower.lot(), 15));
+    assertThat(review.detail(nextId).candidates().getFirst().auctionRound()).isEqualTo(2);
+    review.confirm(
+        firstId,
+        new ConfirmCollectedAuctionResult(
+            beforeConfirm.observationId(), null, beforeConfirm.suggested()),
+        "reviewer");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT confirmation ->> 'recommendationReason' FROM auction_collected_results WHERE id = ?",
+                String.class,
+                firstId))
+        .isEqualTo("COMMON_OPTIMAL_BATCH");
+  }
+
+  @Test
+  void prefersThePrintedVarietyColumnAndRequiresReviewWhenUnreadable() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var expected = shipment(partner.getId(), 15);
+    var other = new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
+    other.addLot(new AuctionShipmentLot("카틀레야", "핑크러브", "2송이", null, 15));
+    shipments.saveAndFlush(other);
+
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":3,"auctionDate":"2026-06-21","market":"음성",
+         "pages":[{"page":1,"tables":[{"table":1,
+           "columns":[{"field":"itemName"},{"field":"other","label":"품종"},
+             {"field":"auctionNumber"},{"field":"quantity"},{"field":"unitPrice"},{"field":"saleAmount"}],
+           "rows":[
+             {"row":1,"cells":[{"state":"value","raw":"카틀레야"},{"state":"value","raw":"미니퍼플"},
+               {"state":"value","raw":"241-10"},{"state":"value","raw":"15"},
+               {"state":"value","raw":"3000"},{"state":"value","raw":"45000"}]},
+             {"row":2,"cells":[{"state":"value","raw":"카틀레야"},{"state":"unreadable","raw":"퍼"},
+               {"state":"value","raw":"241-20"},{"state":"value","raw":"15"},
+               {"state":"value","raw":"3000"},{"state":"value","raw":"45000"}]}]}]}]}
+        """);
+    imports.store(
+        new Document(
+            "cultivar", "cultivar/fax.tif", 3, Instant.parse("2026-06-21T01:00:00Z"), payload));
+    long resultId = results.rows(AUCTION, "음성", "241-10", null, 0, 1).getFirst().id();
+    long unclearId = results.rows(AUCTION, "음성", "241-20", null, 0, 1).getFirst().id();
+    var result = review.detail(resultId);
+    assertThat(result.comparison().name()).isEqualTo("미니퍼플");
+    assertThat(result.suggested())
+        .containsExactly(new CollectedAuctionAllocation(expected.lot(), 15));
+    assertThat(review.detail(unclearId).confirmable()).isFalse();
   }
 
   private long id(String number) {
@@ -250,8 +352,12 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   private record Shipment(long lot, long slip) {}
 
   private Shipment shipment(long partner, int quantity) {
+    return shipment(partner, quantity, "2송이");
+  }
+
+  private Shipment shipment(long partner, int quantity, String grade) {
     var shipment = new AuctionShipment(SHIPMENT, partner, PartnerType.AUCTION_HOUSE);
-    var lot = new AuctionShipmentLot("카틀레야", "미니퍼플", "2송이", null, quantity);
+    var lot = new AuctionShipmentLot("카틀레야", "미니퍼플", grade, null, quantity);
     shipment.addLot(lot);
     shipments.saveAndFlush(shipment);
     var slip =
@@ -271,7 +377,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                 () ->
                     varieties.saveAndFlush(
                         new Variety("FAX-TEST", "카틀레야", "미니퍼플", null, "3치", true, null, null)));
-    var item = new SalesSlipItem(lot.getId(), "미니퍼플", "카틀레야", "2송이", quantity, 0, null);
+    var item = new SalesSlipItem(lot.getId(), "미니퍼플", "카틀레야", grade, quantity, 0, null);
     item.assignVariety(variety.getId());
     slip.addItem(item);
     slips.saveAndFlush(slip);
