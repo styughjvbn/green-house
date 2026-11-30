@@ -5,6 +5,9 @@ export const SALES_TABS = {
   auction: {
     label: "경매 관리",
   },
+  "auction-results": {
+    label: "경매 결과",
+  },
   // TODO: 수납 비활성화 — 전표 등록 마무리 후 연결 예정.
   settlement: {
     enabled: false,

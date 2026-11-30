@@ -10,9 +10,14 @@ import { readSelectedBusinessPartnerId } from "../src/features/sales/lib/salesRo
 test("sales exposes only supported menus and rejects paused routes", () => {
   assert.deepEqual(
     SALES_NAV_ITEMS.map((item) => item.href),
-    ["/sales/slips", "/sales/auction", "/sales/partners"],
+    [
+      "/sales/slips",
+      "/sales/auction",
+      "/sales/auction-results",
+      "/sales/partners",
+    ],
   );
-  for (const tab of ["slips", "auction", "partners"])
+  for (const tab of ["slips", "auction", "auction-results", "partners"])
     assert.equal(isSalesTab(tab), true);
   for (const tab of ["payments", "settlement", "constructor", "unknown"])
     assert.equal(isSalesTab(tab), false);

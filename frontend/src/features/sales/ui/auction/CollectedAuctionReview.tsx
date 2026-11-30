@@ -1,0 +1,377 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { requestApi } from "@/shared/api/client";
+import type { components } from "@/shared/api/generated/openapi";
+import { salesHref } from "@/shared/config/routes";
+import { salesQueryKeys } from "../../model/salesQueryKeys";
+
+type Review = components["schemas"]["CollectedAuctionResultDetail"];
+type Correction = components["schemas"]["CorrectCollectedAuctionResult"];
+type Confirm = components["schemas"]["ConfirmCollectedAuctionResult"];
+
+const field = "min-w-0 rounded-md border border-[#dbe3d9] px-2 py-1.5 text-sm";
+const action =
+  "rounded-md border border-[#dbe3d9] px-3 py-1.5 text-sm font-semibold disabled:opacity-50";
+
+export function CollectedAuctionReview({ resultId }: { resultId: number }) {
+  const client = useQueryClient();
+  const path = `/auction-results/${resultId}`;
+  const queryKey = ["sales", "collected-auction-review", resultId];
+  const review = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => requestApi<Review>(path, { signal }),
+    refetchInterval: 30_000,
+  });
+
+  function changed(value: Review) {
+    client.setQueryData(queryKey, value);
+    void client.invalidateQueries({
+      queryKey: ["sales", "fax-auction-result-groups"],
+    });
+    void client.invalidateQueries({
+      queryKey: ["sales", "fax-auction-result-rows"],
+    });
+    void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
+    void client.invalidateQueries({ queryKey: salesQueryKeys.slips.all });
+  }
+
+  const correction = useMutation({
+    mutationFn: (data: Correction) =>
+      requestApi<Review>(`${path}/corrections`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      }),
+    onSuccess: changed,
+  });
+  const confirmation = useMutation({
+    mutationFn: (data: Confirm) =>
+      requestApi<Review>(`${path}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      }),
+    onSuccess: changed,
+  });
+
+  if (!review.data)
+    return (
+      <p role="status" className="mt-3 text-sm text-gray-600">
+        {review.error?.message ?? "매칭 후보를 불러오는 중입니다."}
+      </p>
+    );
+
+  return (
+    <ReviewForm
+      key={`${review.data.observationId}/${review.data.correctionId}/${review.data.status}`}
+      review={review.data}
+      error={correction.error?.message ?? confirmation.error?.message}
+      pending={correction.isPending || confirmation.isPending}
+      onCorrect={correction.mutate}
+      onConfirm={confirmation.mutate}
+    />
+  );
+}
+
+function ReviewForm({
+  review,
+  error,
+  pending,
+  onCorrect,
+  onConfirm,
+}: {
+  review: Review;
+  error?: string;
+  pending: boolean;
+  onCorrect: (value: Correction) => void;
+  onConfirm: (value: Confirm) => void;
+}) {
+  const [allocated, setAllocated] = useState<Record<number, number>>(() =>
+    Object.fromEntries(
+      (review.suggested ?? []).flatMap(({ lotId, quantity }) =>
+        lotId && quantity ? [[lotId, quantity]] : [],
+      ),
+    ),
+  );
+  const [correcting, setCorrecting] = useState(false);
+  const lotRows = review.candidates ?? [];
+  const existing = review.allocations ?? [];
+  const values = review.values;
+  const total = Object.values(allocated).reduce((sum, value) => sum + value, 0);
+
+  function submitCorrection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const read = (key: string) => String(fields.get(key) ?? "").trim();
+    const unitPrice = read("unitPrice");
+    if (!review.observationId) return;
+    onCorrect({
+      observationId: review.observationId,
+      reason: read("reason"),
+      shipmentDate: read("shipmentDate") || undefined,
+      itemName: read("itemName"),
+      grade: read("grade"),
+      quality: read("quality"),
+      memo: read("memo"),
+      quantity: Number(read("quantity")),
+      unitPrice: unitPrice ? Number(unitPrice) : undefined,
+      saleAmount: Number(read("saleAmount")),
+    });
+  }
+
+  function confirm() {
+    if (!review.observationId) return;
+    onConfirm({
+      observationId: review.observationId,
+      correctionId: review.correctionId,
+      allocations: Object.entries(allocated)
+        .filter(([, quantity]) => quantity > 0)
+        .map(([lotId, quantity]) => ({ lotId: Number(lotId), quantity })),
+    });
+  }
+
+  return (
+    <section
+      className="mt-4 space-y-3 border-t border-[#dbe3d9] pt-3"
+      aria-label="lot 연결"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-semibold">lot 연결</h4>
+        {review.correctable && (
+          <button
+            type="button"
+            className={action}
+            onClick={() => setCorrecting(!correcting)}
+          >
+            {correcting ? "정정 닫기" : "판독값 정정"}
+          </button>
+        )}
+      </div>
+      {review.comparison?.name && (
+        <p className="text-sm text-gray-700">
+          비교용 품종 {review.comparison.name}
+          {review.comparison.flowers &&
+            ` · ${review.comparison.flowers.count}송이${review.comparison.flowers.minimum ? " 이상" : ""}`}
+          {review.comparison.stems &&
+            ` · ${review.comparison.stems.count}대${review.comparison.stems.minimum ? " 이상" : ""}`}
+          {review.comparison.memo && ` · 비교용 메모 ${review.comparison.memo}`}
+        </p>
+      )}
+      {review.comparison?.conflictingGrade && (
+        <p className="text-sm text-amber-900">
+          품명 코드와 등급·품질 표기를 확인해주세요.
+        </p>
+      )}
+      {review.correctionReason && (
+        <div className="space-y-1 text-sm text-gray-700">
+          <p>최근 정정 · {review.correctionReason}</p>
+          <p>
+            정정값 {values?.quantity?.toLocaleString("ko-KR")}분{" · "}단가{" "}
+            {values?.unitPrice == null
+              ? "미확인"
+              : `${values.unitPrice.toLocaleString("ko-KR")}원`}
+            {" · "}판매금액 {values?.saleAmount?.toLocaleString("ko-KR")}원
+          </p>
+        </div>
+      )}
+      {review.status === "CORRECTION_REQUIRED" && (
+        <p role="status" className="text-sm text-amber-900">
+          확정 뒤 새 팩스 값이 들어왔습니다. 기존 배분과 최신 원문을
+          확인해주세요.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      {correcting && (
+        <form onSubmit={submitCorrection} className="grid gap-2 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            품명
+            <input
+              className={field}
+              name="itemName"
+              required
+              maxLength={150}
+              defaultValue={values?.itemName}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            출하일
+            <input
+              className={field}
+              name="shipmentDate"
+              type="date"
+              defaultValue={values?.shipmentDate}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            등급
+            <input
+              className={field}
+              name="grade"
+              maxLength={100}
+              defaultValue={values?.grade}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            품질
+            <input
+              className={field}
+              name="quality"
+              maxLength={100}
+              defaultValue={values?.quality}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            수량
+            <input
+              className={field}
+              name="quantity"
+              type="number"
+              min={1}
+              required
+              defaultValue={values?.quantity}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            분당 단가
+            <input
+              className={field}
+              name="unitPrice"
+              type="number"
+              min={0}
+              defaultValue={values?.unitPrice}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            판매금액
+            <input
+              className={field}
+              name="saleAmount"
+              type="number"
+              min={0}
+              required
+              defaultValue={values?.saleAmount}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            메모
+            <input
+              className={field}
+              name="memo"
+              maxLength={1000}
+              defaultValue={values?.memo}
+            />
+          </label>
+          <label className="grid gap-1 text-sm sm:col-span-2">
+            정정 사유
+            <input className={field} name="reason" required maxLength={500} />
+          </label>
+          <button type="submit" className={action} disabled={pending}>
+            정정 저장
+          </button>
+        </form>
+      )}
+      {existing.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {existing.map(
+            ({ lotId, quantity }) =>
+              lotId && (
+                <li key={lotId}>
+                  <Link
+                    className="underline"
+                    href={salesHref("auction", { lotId }) as Route}
+                  >
+                    LOT #{lotId}
+                  </Link>{" "}
+                  · {quantity}분
+                </li>
+              ),
+          )}
+        </ul>
+      )}
+      {review.correctable &&
+        !correcting &&
+        (lotRows.length === 0 ? (
+          <p role="status" className="text-sm text-gray-600">
+            연결할 출하 lot 후보가 없습니다.
+          </p>
+        ) : (
+          <>
+            <ul className="divide-y divide-[#e7ebe5] text-sm">
+              {lotRows.map(
+                (lot) =>
+                  lot.lotId && (
+                    <li
+                      key={lot.lotId}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <span>
+                        <Link
+                          className="underline"
+                          href={
+                            salesHref("auction", { lotId: lot.lotId }) as Route
+                          }
+                        >
+                          LOT #{lot.lotId}
+                        </Link>{" "}
+                        · {lot.varietyName} · {lot.shipmentDate} · 가능{" "}
+                        {lot.availableQuantity}분
+                        {lot.gradeMatches ? " · 등급 일치" : ""}
+                      </span>
+                      <label className="flex items-center gap-1">
+                        배분
+                        <input
+                          aria-label={`LOT #${lot.lotId} 배분 수량`}
+                          className={`${field} w-20`}
+                          type="number"
+                          min={0}
+                          max={lot.availableQuantity}
+                          value={allocated[lot.lotId] || ""}
+                          onChange={(event) => {
+                            const quantity = Number(event.target.value);
+                            if (
+                              lot.lotId &&
+                              Number.isInteger(quantity) &&
+                              quantity >= 0 &&
+                              quantity <= (lot.availableQuantity ?? 0)
+                            ) {
+                              setAllocated((old) => ({
+                                ...old,
+                                [lot.lotId!]: quantity,
+                              }));
+                            }
+                          }}
+                        />
+                        분
+                      </label>
+                    </li>
+                  ),
+              )}
+            </ul>
+            <div className="flex items-center justify-end gap-3 text-sm">
+              <span>
+                배분 {total} / {values?.quantity ?? "미확인"}분
+              </span>
+              <button
+                type="button"
+                className={`${action} bg-[#159447] text-white`}
+                onClick={confirm}
+                disabled={
+                  pending || !review.confirmable || total !== values?.quantity
+                }
+              >
+                연결 확정
+              </button>
+            </div>
+          </>
+        ))}
+    </section>
+  );
+}
