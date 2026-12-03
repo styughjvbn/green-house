@@ -154,11 +154,27 @@ const resultColumns: ColumnDef<Result>[] = [
     meta: { align: "right" },
   },
   {
+    accessorKey: "unitPrice",
+    header: "단가",
+    size: 90,
+    cell: ({ row }) => numberLabel(row.original.unitPrice, "원"),
+    meta: { align: "right" },
+  },
+  {
     accessorKey: "saleAmount",
     header: "판매금액",
     size: 100,
     cell: ({ row }) => numberLabel(row.original.saleAmount, "원"),
     meta: { align: "right" },
+  },
+  {
+    accessorKey: "memo",
+    header: "메모",
+    size: 135,
+    cell: ({ row }) => {
+      const value = memoLabel(row.original);
+      return <span title={value}>{value}</span>;
+    },
   },
   {
     accessorKey: "status",
@@ -200,6 +216,12 @@ function numberLabel(value: number | null | undefined, unit: string) {
   return value == null
     ? "판독 불가"
     : `${value.toLocaleString("ko-KR")}${unit}`;
+}
+
+function memoLabel(row: Result) {
+  return (
+    row.memo ?? (row.reviewFields?.includes("memo") ? "판독 불가" : "빈칸")
+  );
 }
 
 function groupQueryString(values: Record<string, string | number>) {
@@ -610,10 +632,7 @@ function ResultDetail({ row }: { row: Result }) {
         </div>
         <div>
           <dt className="text-gray-600">메모 원문</dt>
-          <dd>
-            {row.memo ??
-              (row.reviewFields?.includes("memo") ? "판독 불가" : "빈칸")}
-          </dd>
+          <dd className="break-words whitespace-pre-wrap">{memoLabel(row)}</dd>
         </div>
         {row.effectiveItemName && row.effectiveItemName !== row.itemName && (
           <div>

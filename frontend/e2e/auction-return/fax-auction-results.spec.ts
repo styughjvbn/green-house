@@ -38,6 +38,7 @@ test("collected results are visible without any lot and zero is distinct from un
       rowNumber: 1,
       unitPrice: 0,
       saleAmount: 0,
+      memo: "3송이~",
       status: "MATCH_PENDING",
     },
     {
@@ -46,7 +47,7 @@ test("collected results are visible without any lot and zero is distinct from un
       rowNumber: 2,
       saleAmount: null,
       status: "REVIEW_REQUIRED",
-      reviewFields: ["saleAmount"],
+      reviewFields: ["saleAmount", "memo"],
     },
   ];
   const response = (items: object[]) => ({
@@ -97,15 +98,29 @@ test("collected results are visible without any lot and zero is distinct from un
   await expect(page).not.toHaveURL(/reviewOnly=true/);
 
   const zeroRow = page.getByRole("row").filter({ hasText: "233-10" });
-  await expect(zeroRow.getByText("0원", { exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /^단가/ })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /^메모/ })).toBeVisible();
+  await expect(zeroRow.locator('[data-column-id="unitPrice"]')).toHaveText(
+    "0원",
+  );
+  await expect(zeroRow.locator('[data-column-id="saleAmount"]')).toHaveText(
+    "0원",
+  );
+  await expect(zeroRow.locator('[data-column-id="memo"]')).toHaveText("3송이~");
   await expect(zeroRow.getByText("매칭 대기", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "검토 필요 1" }).click();
   await expect(zeroRow).toHaveCount(0);
   const unreadableRow = page.getByRole("row").filter({ hasText: "233-11" });
   await expect(
-    unreadableRow.getByText("판독 불가", { exact: true }),
-  ).toBeVisible();
+    unreadableRow.locator('[data-column-id="unitPrice"]'),
+  ).toHaveText("판독 불가");
+  await expect(
+    unreadableRow.locator('[data-column-id="saleAmount"]'),
+  ).toHaveText("판독 불가");
+  await expect(unreadableRow.locator('[data-column-id="memo"]')).toHaveText(
+    "판독 불가",
+  );
   await unreadableRow.getByRole("button").click();
   await expect(
     page.getByRole("heading", { name: "233-11 결과 상세" }),
@@ -239,6 +254,13 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await page.goto("/sales/auction-results");
   await page.getByRole("button", { name: /233-10.*상세 보기/ }).click();
   const detail = page.getByRole("region", { name: "lot 연결" });
+  const collectedRow = page.getByRole("row").filter({ hasText: "233-10" });
+  await expect(collectedRow.locator('[data-column-id="unitPrice"]')).toHaveText(
+    "5,000원",
+  );
+  await expect(collectedRow.locator('[data-column-id="memo"]')).toHaveText(
+    "빈칸",
+  );
   await expect(detail.getByText("비교용 품종 퍼플 · 2송이")).toBeVisible();
   await expect(
     detail.getByText(
