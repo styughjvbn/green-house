@@ -29,7 +29,6 @@ import org.springframework.stereotype.Service;
 class CollectedAuctionMatchingService {
   private static final int SNAPSHOT_LIMIT = 2_000;
   private static final int HISTORY_LOAD_BATCH = 500;
-  private static final LocalDate EARLIEST = LocalDate.of(1, 1, 1);
   private final CollectedAuctionResultRepository collected;
   private final AuctionShipmentLotRepository lots;
   private final AuctionAttemptRepository attempts;
@@ -90,10 +89,11 @@ class CollectedAuctionMatchingService {
         rows.stream().map(AuctionLotMatcher.Row::date).max(LocalDate::compareTo).orElseThrow();
     var previous = dates.stream().filter(date -> date.isBefore(first)).toList();
     // A lot older than the sixth previous auction cannot reach the earliest pending result.
-    LocalDate from =
-        previous.size() < AuctionLotMatcher.AUCTION_ROUNDS
-            ? EARLIEST
-            : previous.get(previous.size() - AuctionLotMatcher.AUCTION_ROUNDS);
+    LocalDate from = first.minusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS);
+    if (previous.size() >= AuctionLotMatcher.AUCTION_ROUNDS) {
+      var sixthPrevious = previous.get(previous.size() - AuctionLotMatcher.AUCTION_ROUNDS);
+      if (sixthPrevious.isAfter(from)) from = sixthPrevious;
+    }
     var candidates =
         lots.findMatchingLots(partnerId, from, last, PageRequest.ofSize(SNAPSHOT_LIMIT + 1));
     if (candidates.size() > SNAPSHOT_LIMIT) return null;

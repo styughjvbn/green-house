@@ -18,6 +18,33 @@ class AuctionLotMatcherTest {
   private static final LocalDate SECOND = SHIP.plusDays(10);
 
   @Test
+  void choosesCloserShipmentEvenWhenOlderLotWouldBeFilledExactly() {
+    var auction = LocalDate.of(2026, 9, 25);
+    var old = new Lot(1, auction.minusDays(15), "카틀레야", "미니퍼플", "2", 15, 15, Map.of(), Map.of());
+    var recent = new Lot(2, auction.minusDays(5), "카틀레야", "미니퍼플", "2", 30, 30, Map.of(), Map.of());
+    var sale = row(1, auction, "234-10", 1, "미니퍼플", "2송이", null, 15, 5000);
+    var plan = AuctionLotMatcher.plan(List.of(sale), List.of(old, recent), List.of(auction));
+    assertThat(plan.decisions().get(1L).lotId()).isEqualTo(2L);
+  }
+
+  @Test
+  void includesDayThirtyAndExcludesDayThirtyOneAcrossCandidateTypes() {
+    var auction = SHIP.plusDays(30);
+    var inside = lot(1, "미니퍼플", "2", 15);
+    var outside = new Lot(2, SHIP.minusDays(1), "카틀레야", "미니퍼플", "2", 15, 15, Map.of(), Map.of());
+    var rows =
+        List.of(
+            row(1, auction, "234-10", 1, "미니퍼플", "2", null, 15, 5000),
+            row(2, auction, "234-20", 2, "카틀레야", "2", null, 15, 5000),
+            row(3, auction, "234-30", 3, "미니퍼플", "2", null, 15, 0));
+    var plan = AuctionLotMatcher.plan(rows, List.of(inside, outside), List.of(auction));
+    for (var row : rows)
+      assertThat(plan.candidates().get(row.id()))
+          .extracting(AuctionLotMatcher.Candidate::lotId)
+          .containsExactly(1L);
+  }
+
+  @Test
   void reproducesPartialSaleAndRecalculatesWhenTheThirtyUnitLotArrives() {
     var low = lot(1, "미니퍼플", "2송이", 60);
     var high = lot(2, "미니퍼플", "3송이~", 30);

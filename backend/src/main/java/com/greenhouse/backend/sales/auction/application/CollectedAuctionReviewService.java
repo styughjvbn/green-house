@@ -14,6 +14,7 @@ import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization.Comparison;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Reason;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionResultLineRepository;
@@ -51,7 +52,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class CollectedAuctionReviewService {
 
-  private static final int LOOKBACK_DAYS = 30;
   private static final int CANDIDATE_LIMIT = 200;
   private static final List<String> V4_MARKETS = List.of("음성", "유통(양재)");
   private final CollectedAuctionResultRepository collected;
@@ -431,8 +431,10 @@ public class CollectedAuctionReviewService {
       boolean repeatedName) {
     if (comparison.name() == null) return new CandidateSearch(comparison, List.of());
     var end = values.shipmentDate() == null ? values.auctionDate() : values.shipmentDate();
-    var start = values.shipmentDate() == null ? end.minusDays(LOOKBACK_DAYS) : end;
-    if (end.isAfter(values.auctionDate())) return new CandidateSearch(comparison, List.of());
+    var start = values.auctionDate().minusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS);
+    if (end.isAfter(values.auctionDate()) || end.isBefore(start))
+      return new CandidateSearch(comparison, List.of());
+    if (values.shipmentDate() != null) start = end;
     var rows =
         lots.findCollectedCandidates(
             List.of(market), start, end, PageRequest.ofSize(CANDIDATE_LIMIT + 1));

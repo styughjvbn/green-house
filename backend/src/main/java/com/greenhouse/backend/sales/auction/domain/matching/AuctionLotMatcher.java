@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * Computes suggestions from a snapshot. The application confirms them against the current ledger.
  */
 public final class AuctionLotMatcher {
-  public static final int GENERAL_GAP_DAYS = 21;
+  public static final int MAX_SHIPMENT_AGE_DAYS = 30;
   public static final int AUCTION_ROUNDS = 6;
   private static final int SEARCH_LIMIT = 20_000;
 
@@ -94,9 +94,7 @@ public final class AuctionLotMatcher {
           .thenComparingInt(Row::line)
           .thenComparingLong(Row::id);
   private static final Comparator<Candidate> PRIORITY =
-      Comparator.comparing((Candidate candidate) -> candidate.gap() > 2)
-          .thenComparingInt(Candidate::strength)
-          .thenComparingLong(candidate -> candidate.gap() <= 2 ? candidate.gap() : 0);
+      Comparator.comparingLong(Candidate::gap).thenComparingInt(Candidate::strength);
 
   private record Group(List<Row> rows, List<Long> ids, long quantity, boolean named) {
     long key() {
@@ -167,7 +165,7 @@ public final class AuctionLotMatcher {
 
     fillUniqueLots(rows, candidates, capacity, decisions);
     var batches = batches(rows, readings, candidates);
-    var exact = pendingGroups(batches, readings, candidates, decisions, capacity, false);
+    var exact = pendingGroups(batches, readings, candidates, decisions, capacity, lotById, false);
     for (var scope : components(exact)) {
       var lotIds = lotIds(scope);
       boolean tooLarge =
@@ -179,7 +177,7 @@ public final class AuctionLotMatcher {
         defer(scope, decisions, Reason.SEARCH_LIMIT);
         continue;
       }
-      var result = new Search(scope, capacity, true).run();
+      var result = new Search(scope, capacity, lotById, true).run();
       if (result.limited) {
         defer(scope, decisions, Reason.SEARCH_LIMIT);
         continue;
@@ -187,19 +185,20 @@ public final class AuctionLotMatcher {
       applyCommon(scope, result.common, capacity, decisions, Reason.COMMON_OPTIMAL_BATCH);
     }
 
-    var remaining = pendingGroups(batches, readings, candidates, decisions, capacity, true);
+    var remaining =
+        pendingGroups(batches, readings, candidates, decisions, capacity, lotById, true);
     remaining = priceEvidence(remaining, lotById, readings);
     for (var scope : components(remaining)) {
       if (scope.size() > 40) {
         defer(scope, decisions, Reason.SEARCH_LIMIT);
         continue;
       }
-      var result = new Search(scope, capacity, false).run();
+      var result = new Search(scope, capacity, lotById, false).run();
       if (result.limited) {
         defer(scope, decisions, Reason.SEARCH_LIMIT);
       } else if (result.best < 0) {
         var named = scope.stream().filter(Group::named).toList();
-        var fallback = new Search(named, capacity, false).run();
+        var fallback = new Search(named, capacity, lotById, false).run();
         if (!fallback.limited)
           applyCommon(named, fallback.common, capacity, decisions, Reason.COMMON_FEASIBLE_BATCH);
         defer(scope, decisions, fallback.limited ? Reason.SEARCH_LIMIT : Reason.QUANTITY_CONFLICT);
@@ -223,7 +222,8 @@ public final class AuctionLotMatcher {
     if (row.dispatch() != null && row.dispatch().isAfter(row.date())) return List.of();
     var result = new ArrayList<Candidate>();
     for (Lot lot : lots) {
-      if (!lot.shipmentDate().isBefore(row.date())) continue;
+      long auctionGap = ChronoUnit.DAYS.between(lot.shipmentDate(), row.date());
+      if (auctionGap < 1 || auctionGap > MAX_SHIPMENT_AGE_DAYS) continue;
       int round = dates.getOrDefault(row.date(), -1) - firstRounds.get(lot.id()) + 1;
       if (round < 1 || round > AUCTION_ROUNDS) continue;
       LocalDate dispatch = row.dispatch() == null ? row.date() : row.dispatch();
@@ -265,9 +265,7 @@ public final class AuctionLotMatcher {
                   && (gradeMatches || reading.grade() == null || !incompatible);
       if (reading.mixed()) named = false;
       if (!named && !weak && !oncidium && !(broad && gradeMatches)) continue;
-      boolean general =
-          gap <= GENERAL_GAP_DAYS
-              && (named || oncidium || broad && gradeMatches && (gap <= 2 || round <= 2));
+      boolean general = named || oncidium || broad && gradeMatches && (gap <= 2 || round <= 2);
       if (!general && (!weak || row.failed())) continue;
       int strength =
           oncidium
@@ -275,7 +273,7 @@ public final class AuctionLotMatcher {
               : named
                   ? reading.inherited() || purpleAlias || grade != null && !gradeMatches ? 1 : 0
                   : 2;
-      result.add(new Candidate(lot.id(), round, gap, strength, gradeMatches, !general));
+      result.add(new Candidate(lot.id(), round, auctionGap, strength, gradeMatches, !general));
     }
     return result.stream().sorted(PRIORITY.thenComparingLong(Candidate::lotId)).toList();
   }
@@ -292,12 +290,14 @@ public final class AuctionLotMatcher {
       for (Row row : rows) {
         if (row.failed() || !row.eligible() || decisions.containsKey(row.id())) continue;
         var ranked =
-            candidates.get(row.id()).stream().filter(candidate -> !candidate.extended()).toList();
+            candidates.get(row.id()).stream()
+                .filter(candidate -> !candidate.extended())
+                .filter(candidate -> capacity.get(candidate.lotId()) >= row.quantity())
+                .toList();
         if (ranked.isEmpty()) continue;
         var top =
             ranked.stream()
                 .filter(candidate -> PRIORITY.compare(candidate, ranked.getFirst()) == 0)
-                .filter(candidate -> capacity.get(candidate.lotId()) >= row.quantity())
                 .toList();
         if (top.size() == 1)
           eligible.computeIfAbsent(top.getFirst().lotId(), unused -> new ArrayList<>()).add(row);
@@ -431,6 +431,7 @@ public final class AuctionLotMatcher {
       Map<Long, List<Candidate>> candidates,
       Map<Long, Decision> decisions,
       Map<Long, Integer> capacity,
+      Map<Long, Lot> lots,
       boolean extended) {
     var result = new ArrayList<Group>();
     for (var batch : batches) {
@@ -446,6 +447,14 @@ public final class AuctionLotMatcher {
           intersection(batch, candidates, extended).stream()
               .filter(id -> capacity.get(id) >= qty)
               .toList();
+      if (!extended && !ids.isEmpty()) {
+        var nearest =
+            ids.stream()
+                .map(id -> lots.get(id).shipmentDate())
+                .max(LocalDate::compareTo)
+                .orElseThrow();
+        ids = ids.stream().filter(id -> lots.get(id).shipmentDate().equals(nearest)).toList();
+      }
       if (!ids.isEmpty())
         result.add(
             new Group(
@@ -524,6 +533,7 @@ public final class AuctionLotMatcher {
               >= high.rows().stream().mapToLong(Row::unitPrice).min().orElseThrow()) continue;
       long first = low.ids().getFirst();
       long second = low.ids().getLast();
+      if (!lots.get(first).shipmentDate().equals(lots.get(second).shipmentDate())) continue;
       AuctionGrade left = grade(lots.get(first).grade());
       AuctionGrade right = grade(lots.get(second).grade());
       if (left == null
@@ -598,9 +608,7 @@ public final class AuctionLotMatcher {
             lots.get(id).shipped() - earlier - failed.getOrDefault(new LotDay(id, row.date()), 0L));
       }
       var rank =
-          Comparator.comparingInt(Candidate::strength)
-              .thenComparingLong(Candidate::gap)
-              .thenComparing(candidate -> available.get(candidate.lotId()) != row.quantity());
+          PRIORITY.thenComparing(candidate -> available.get(candidate.lotId()) != row.quantity());
       var ranked =
           candidates.get(row.id()).stream()
               .filter(candidate -> available.get(candidate.lotId()) >= row.quantity())
@@ -621,14 +629,17 @@ public final class AuctionLotMatcher {
     private final List<Group> groups;
     private final Map<Long, Integer> initial = new HashMap<>();
     private final Map<Long, Integer> free;
+    private final Map<Long, Lot> lots;
+    private final Map<Long, List<Long>> nearestFirst = new HashMap<>();
     private final boolean exact;
     private final Map<Long, Long> path = new HashMap<>();
     private final Map<Long, Long> common = new HashMap<>();
     private int calls;
     private int best = -1;
+    private long shortest = Long.MAX_VALUE;
     private boolean limited;
 
-    Search(List<Group> groups, Map<Long, Integer> capacity, boolean exact) {
+    Search(List<Group> groups, Map<Long, Integer> capacity, Map<Long, Lot> lots, boolean exact) {
       this.groups =
           groups.stream()
               .sorted(
@@ -637,16 +648,25 @@ public final class AuctionLotMatcher {
                       .thenComparingLong(Group::key))
               .toList();
       this.exact = exact;
+      this.lots = lots;
+      for (var group : this.groups) {
+        nearestFirst.put(
+            group.key(),
+            group.ids().stream()
+                .sorted(Comparator.comparing((Long id) -> lots.get(id).shipmentDate()).reversed())
+                .toList());
+      }
       for (long id : lotIds(groups)) initial.put(id, capacity.get(id));
       this.free = new HashMap<>(initial);
     }
 
     Search run() {
-      visit(0);
+      visit(0, 0);
       return this;
     }
 
-    private void visit(int index) {
+    private void visit(int index, long distance) {
+      if (!exact && distance > shortest) return;
       if (limited || ++calls > SEARCH_LIMIT) {
         limited = true;
         return;
@@ -659,27 +679,30 @@ public final class AuctionLotMatcher {
             if (remaining == 0) score++;
             else if (remaining != initial.get(entry.getKey())) return;
           }
-        if (score > best) {
+        if (score > best || !exact && score == best && distance < shortest) {
           best = score;
+          shortest = distance;
           common.clear();
           common.putAll(path);
-        } else if (score == best) {
+        } else if (score == best && (exact || distance == shortest)) {
           common.entrySet().removeIf(entry -> !entry.getValue().equals(path.get(entry.getKey())));
         }
         return;
       }
       var group = groups.get(index);
-      for (long id : group.ids()) {
+      for (long id : nearestFirst.get(group.key())) {
         int remaining = free.get(id);
         if (remaining < group.quantity()) continue;
         free.put(id, remaining - (int) group.quantity());
         path.put(group.key(), id);
-        visit(index + 1);
+        long gap =
+            ChronoUnit.DAYS.between(lots.get(id).shipmentDate(), group.rows().getFirst().date());
+        visit(index + 1, distance + group.quantity() * gap);
         path.remove(group.key());
         free.put(id, remaining);
         if (limited) return;
       }
-      if (exact) visit(index + 1);
+      if (exact) visit(index + 1, distance);
     }
   }
 }
