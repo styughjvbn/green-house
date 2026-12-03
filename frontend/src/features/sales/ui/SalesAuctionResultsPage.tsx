@@ -64,7 +64,7 @@ const reviewLabels: Record<string, string> = {
   grade: "등급",
   memo: "메모",
   quantity: "수량",
-  unitPrice: "분당 단가",
+  unitPrice: "단가",
   saleAmount: "판매금액",
   numeric_value_missing_or_invalid: "수량·금액 판독 확인",
   row_amount_mismatch: "수량 × 단가와 판매금액 불일치",

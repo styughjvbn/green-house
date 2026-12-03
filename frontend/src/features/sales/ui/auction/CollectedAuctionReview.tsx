@@ -301,7 +301,7 @@ function ReviewForm({
             />
           </label>
           <label className="grid gap-1 text-sm">
-            분당 단가
+            단가
             <input
               className={field}
               name="unitPrice"
