@@ -8125,6 +8125,8 @@ components:
         lotId:
           type: integer
           format: int64
+        normalizedGrade:
+          type: string
         shipmentDate:
           type: string
           format: date
@@ -8238,6 +8240,8 @@ components:
         memo:
           type: string
         name:
+          type: string
+        normalizedGrade:
           type: string
         stems:
           $ref: '#/components/schemas/Grade'

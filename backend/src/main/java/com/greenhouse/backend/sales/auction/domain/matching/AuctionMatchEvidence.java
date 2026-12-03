@@ -1,15 +1,12 @@
 package com.greenhouse.backend.sales.auction.domain.matching;
 
+import com.greenhouse.backend.sales.auction.domain.AuctionGrade;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 final class AuctionMatchEvidence {
-  private static final Pattern NUMERIC =
-      Pattern.compile("([0-9]+)(?:\\s*[-~]\\s*([0-9]+))?\\s*(송이|대)?\\s*(이상|~)?");
-  private static final Set<String> LABELS = Set.of("특상", "특", "상", "중", "하");
   private static final Set<String> VARIETIES =
       Set.of(
           "CA15", "럭키", "핑크레이디", "핑크러브", "레니마커스", "덴", "연", "혼합", "해피송", "미니퍼플", "아리송", "알로하",
@@ -20,34 +17,11 @@ final class AuctionMatchEvidence {
 
   private AuctionMatchEvidence() {}
 
-  record Grade(int min, int max, String unit, String label) {
-    boolean comparable(Grade other) {
-      return other != null && (label != null) == (other.label != null);
-    }
-
-    boolean matches(Grade other) {
-      return comparable(other)
-          && (label != null
-              ? label.equals(other.label)
-              : (unit == null || other.unit == null || unit.equals(other.unit))
-                  && min <= other.max
-                  && other.min <= max);
-    }
-
-    boolean strictlyBelow(Grade other) {
-      return other != null
-          && label == null
-          && other.label == null
-          && (unit == null || other.unit == null || unit.equals(other.unit))
-          && max < other.min;
-    }
-  }
-
   record Reading(
       Set<String> names,
       String family,
-      Grade grade,
-      Grade printedGrade,
+      AuctionGrade grade,
+      AuctionGrade printedGrade,
       boolean inherited,
       boolean broad,
       boolean weakPurple,
@@ -76,40 +50,30 @@ final class AuctionMatchEvidence {
     return VARIETIES.contains(variety(name));
   }
 
-  static Grade grade(String raw) {
-    if (raw == null || raw.isBlank()) return null;
-    String value =
-        Normalizer.normalize(raw.strip(), Normalizer.Form.NFKC).replace('～', '~').replace('–', '-');
-    if (LABELS.contains(value)) return new Grade(0, 0, null, value);
-    if (value.equals("외대")) return new Grade(1, 1, "대", null);
-    var match = NUMERIC.matcher(value);
-    if (!match.matches()) return null;
-    try {
-      int min = Integer.parseInt(match.group(1));
-      int max =
-          match.group(4) != null
-              ? 99
-              : match.group(2) != null ? Integer.parseInt(match.group(2)) : min;
-      return min > 0 && max >= min ? new Grade(min, max, match.group(3), null) : null;
-    } catch (NumberFormatException ignored) {
-      return null;
-    }
+  static AuctionGrade grade(String raw) {
+    return AuctionGrade.parse(raw);
+  }
+
+  static String gradeKey(String raw) {
+    var grade = grade(raw);
+    return grade == null ? key(raw) : grade.normalized();
   }
 
   static Reading read(AuctionLotMatcher.Row row) {
     String printed = variety(row.item());
     String family = family(printed);
     String memo = variety(row.memo());
+    if ("혼합".equals(key(row.grade())) && (memo.isEmpty() || grade(row.memo()) != null)) memo = "혼합";
     boolean eumsung = "음성".equals(row.venue());
     String preferred =
         row.variety() != null && !row.variety().isBlank() ? row.variety() : row.item();
     String[] parts = preferred == null ? new String[0] : preferred.split("/", 2);
     String name = parts.length == 0 ? "" : variety(parts[0]);
-    Grade suffix = !eumsung && parts.length == 2 ? grade(parts[1]) : null;
-    Grade printedGrade = grade(row.grade());
-    Grade quality = grade(row.quality());
-    Grade memoGrade = grade(row.memo());
-    Grade comparison =
+    AuctionGrade suffix = !eumsung && parts.length == 2 ? grade(parts[1]) : null;
+    AuctionGrade printedGrade = grade(row.grade());
+    AuctionGrade quality = grade(row.quality());
+    AuctionGrade memoGrade = grade(row.memo());
+    AuctionGrade comparison =
         suffix != null
             ? suffix
             : quality != null
@@ -125,7 +89,7 @@ final class AuctionMatchEvidence {
         !explicit
             && (name.isEmpty()
                 || !family.isEmpty() && name.equals(family) && !VARIETIES.contains(name));
-    if (eumsung && !explicit && (broad || VARIETIES.contains(printed))) {
+    if (eumsung && !explicit && (broad || VARIETIES.contains(printed) || "혼합".equals(memo))) {
       if ("카틀레야".equals(family) && "아리송핑크".equals(memo)) {
         return new Reading(
             MIX,

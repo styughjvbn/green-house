@@ -8,6 +8,7 @@ import com.greenhouse.backend.sales.api.partner.PartnerTextMatch;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionMatchingService.AppliedMemoSource;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionMatchingService.Recommendation;
+import com.greenhouse.backend.sales.auction.domain.AuctionGrade;
 import com.greenhouse.backend.sales.auction.domain.AuctionResultLine;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
@@ -71,7 +72,8 @@ public class CollectedAuctionReviewService {
       int availableQuantity,
       boolean gradeMatches,
       Integer auctionRound,
-      Integer evidenceRank) {}
+      Integer evidenceRank,
+      String normalizedGrade) {}
 
   public record CollectedAuctionAllocation(@Positive long lotId, @Min(1) int quantity) {}
 
@@ -385,7 +387,8 @@ public class CollectedAuctionReviewService {
                     option.capacity(),
                     option.evidence().gradeMatches(),
                     option.evidence().round(),
-                    option.evidence().strength()))
+                    option.evidence().strength(),
+                    CollectedAuctionNormalization.normalizedGrade(option.lot().getShipmentGrade())))
         .toList();
   }
 
@@ -460,13 +463,10 @@ public class CollectedAuctionReviewService {
         matchingLots.stream()
             .map(
                 lot -> {
-                  var lotGrade = CollectedAuctionNormalization.grade(lot.getShipmentGrade());
-                  var comparisonGrade =
-                      lotGrade == null
-                          ? null
-                          : "송이".equals(lotGrade.unit()) ? selected.flowers() : selected.stems();
+                  var lotGrade = AuctionGrade.parse(lot.getShipmentGrade());
+                  var comparisonGrade = AuctionGrade.parse(selected.normalizedGrade());
                   boolean gradeMatches =
-                      comparisonGrade != null && comparisonGrade.accepts(lotGrade);
+                      comparisonGrade != null && comparisonGrade.matches(lotGrade);
                   return new CollectedAuctionCandidate(
                       lot.getId(),
                       lot.getShipment().getShipmentDate(),
@@ -476,7 +476,8 @@ public class CollectedAuctionReviewService {
                           values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
                       gradeMatches,
                       null,
-                      null);
+                      null,
+                      lotGrade == null ? null : lotGrade.normalized());
                 })
             .filter(candidate -> candidate.availableQuantity() > 0)
             .sorted(

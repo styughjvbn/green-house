@@ -248,6 +248,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
     comparison: {
       name: "퍼플",
       flowers: { count: 2, unit: "송이", minimum: false },
+      normalizedGrade: "2",
     },
     candidates: [
       { lotId: 51, varietyName: "미니퍼플", availableQuantity: 20 },
@@ -328,7 +329,9 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await expect(collectedRow.locator('[data-column-id="memo"]')).toHaveText(
     "빈칸",
   );
-  await expect(detail.getByText("비교용 품종 퍼플 · 2송이")).toBeVisible();
+  await expect(
+    detail.getByText("비교용 품종 퍼플 · 비교용 규격 2"),
+  ).toBeVisible();
   await expect(
     detail.getByText(
       "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",

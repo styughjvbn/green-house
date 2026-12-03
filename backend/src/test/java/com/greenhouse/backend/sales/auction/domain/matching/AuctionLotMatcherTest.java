@@ -45,7 +45,7 @@ class AuctionLotMatcherTest {
   }
 
   @Test
-  void tiedAllocationsRemainUnassignedAndGradeRangesPreserveUnits() {
+  void tiedAllocationsRemainUnassignedAndNumericGradesIgnoreUnits() {
     var a = lot(1, "미니퍼플", "2-3대", 30);
     var b = lot(2, "미니퍼플", "외대", 30);
     var c = lot(3, "미니퍼플", "2송이", 30);
@@ -53,11 +53,24 @@ class AuctionLotMatcherTest {
     var plan = AuctionLotMatcher.plan(List.of(result), List.of(a, b, c), List.of(FIRST));
     assertThat(plan.candidates().get(1L))
         .extracting(AuctionLotMatcher.Candidate::lotId)
-        .containsExactly(1L);
+        .containsExactly(1L, 3L);
     var ambiguous =
         AuctionLotMatcher.plan(
             List.of(result), List.of(a, lot(4, "미니퍼플", "2대", 30)), List.of(FIRST));
     assertThat(ambiguous.decisions().get(1L).reason()).isEqualTo(MULTIPLE_ALLOCATIONS);
+  }
+
+  @Test
+  void matchesOpenNumericMemoAndUsesMixedGradeAsVarietyEvidence() {
+    var open = row(1, FIRST, "214-60", 1, "카틀레야", "특상", "3송이-", 15, 6500);
+    var mixed = row(2, FIRST, "214-70", 2, "카틀레야(기타)", "혼합", null, 15, 4000);
+    var plan =
+        AuctionLotMatcher.plan(
+            List.of(open, mixed),
+            List.of(lot(1, "CA15", "3~", 15), lot(2, "혼합", null, 15)),
+            List.of(FIRST));
+    assertThat(plan.decisions().get(1L).lotId()).isEqualTo(1L);
+    assertThat(plan.decisions().get(2L).lotId()).isEqualTo(2L);
   }
 
   @Test

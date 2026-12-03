@@ -2,6 +2,7 @@ package com.greenhouse.backend.sales.auction.domain.matching;
 
 import static com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchEvidence.*;
 
+import com.greenhouse.backend.sales.auction.domain.AuctionGrade;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -238,6 +239,7 @@ public final class AuctionLotMatcher {
       boolean sameFamily = !reading.family().isEmpty() && reading.family().equals(family);
       boolean named =
           reading.names().contains(variety)
+              || sameFamily && reading.names().contains("혼합") && "혼합".equals(key(lot.grade()))
               || key(row.item()).equals(key(lot.family()))
                   && reading.names().contains(variety(lot.family()));
       boolean purpleAlias = reading.codePurple() && variety.equals("미니퍼플");
@@ -368,8 +370,8 @@ public final class AuctionLotMatcher {
         if (!sameSource(a, b)) break;
         if (b.memo() == null
             && key(a.item()).equals(key(b.item()))
-            && key(a.grade()).equals(key(b.grade()))
-            && key(a.quality()).equals(key(b.quality()))
+            && gradeKey(a.grade()).equals(gradeKey(b.grade()))
+            && gradeKey(a.quality()).equals(gradeKey(b.quality()))
             && !prefix(a.number()).isEmpty()
             && prefix(a.number()).equals(prefix(b.number()))
             && Objects.equals(a.dispatch(), b.dispatch())
@@ -395,11 +397,11 @@ public final class AuctionLotMatcher {
         && last + 10 == next
         && prefix(previous.number()).equals(prefix(row.number()))
         && key(previous.item()).equals(key(row.item()))
-        && key(previous.grade()).equals(key(row.grade()))
-        && key(previous.quality()).equals(key(row.quality()))
+        && gradeKey(previous.grade()).equals(gradeKey(row.grade()))
+        && gradeKey(previous.quality()).equals(gradeKey(row.quality()))
         && readings.get(previous.id()).names().equals(readings.get(row.id()).names())
         && Objects.equals(previous.dispatch(), row.dispatch())
-        && key(previous.memo()).equals(key(row.memo()))
+        && gradeKey(previous.memo()).equals(gradeKey(row.memo()))
         && (row.memo() == null || row.inheritedMemo());
   }
 
@@ -496,7 +498,7 @@ public final class AuctionLotMatcher {
                         && !prefix(a.number()).isEmpty()
                         && prefix(a.number()).equals(prefix(b.number()))
                         && key(a.item()).equals(key(b.item()))
-                        && key(a.memo()).equals(key(b.memo()))
+                        && gradeKey(a.memo()).equals(gradeKey(b.memo()))
                         && readings.get(a.id()).names().equals(readings.get(b.id()).names())
                         && low.ids().equals(high.ids());
                   })
@@ -511,7 +513,7 @@ public final class AuctionLotMatcher {
                         && sameSource(a, b)
                         && prefix(a.number()).equals(prefix(b.number()))
                         && key(a.item()).equals(key(b.item()))
-                        && key(a.memo()).equals(key(b.memo()))
+                        && gradeKey(a.memo()).equals(gradeKey(b.memo()))
                         && other.ids().equals(low.ids());
                   })
               .count()
@@ -522,8 +524,8 @@ public final class AuctionLotMatcher {
               >= high.rows().stream().mapToLong(Row::unitPrice).min().orElseThrow()) continue;
       long first = low.ids().getFirst();
       long second = low.ids().getLast();
-      Grade left = grade(lots.get(first).grade());
-      Grade right = grade(lots.get(second).grade());
+      AuctionGrade left = grade(lots.get(first).grade());
+      AuctionGrade right = grade(lots.get(second).grade());
       if (left == null
           || right == null
           || !(left.strictlyBelow(right) || right.strictlyBelow(left))) continue;

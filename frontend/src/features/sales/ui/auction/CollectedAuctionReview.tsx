@@ -190,10 +190,8 @@ function ReviewForm({
       {review.comparison?.name && (
         <p className="text-sm text-gray-700">
           비교용 품종 {review.comparison.name}
-          {review.comparison.flowers &&
-            ` · ${review.comparison.flowers.count}송이${review.comparison.flowers.minimum ? " 이상" : ""}`}
-          {review.comparison.stems &&
-            ` · ${review.comparison.stems.count}대${review.comparison.stems.minimum ? " 이상" : ""}`}
+          {review.comparison.normalizedGrade &&
+            ` · 비교용 규격 ${review.comparison.normalizedGrade}`}
           {review.comparison.memo && ` · 비교용 메모 ${review.comparison.memo}`}
         </p>
       )}
@@ -385,6 +383,11 @@ function ReviewForm({
                         </Link>{" "}
                         · {lot.varietyName} · {lot.shipmentDate} · 가능{" "}
                         {lot.availableQuantity}분
+                        {lot.grade && ` · 출하 규격 ${lot.grade}`}
+                        {lot.normalizedGrade &&
+                        lot.normalizedGrade !== lot.grade
+                          ? ` · 비교용 ${lot.normalizedGrade}`
+                          : ""}
                         {lot.auctionRound
                           ? ` · 출하 후 ${lot.auctionRound}회차`
                           : ""}

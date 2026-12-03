@@ -9,22 +9,19 @@ import java.util.regex.Pattern;
 
 public final class CollectedAuctionNormalization {
 
-  private static final Pattern YANGJAE = Pattern.compile("^(.+?)/(02)$");
-  private static final Pattern GRADE = Pattern.compile("([0-9]+)\\s*(송이|대)\\s*(이상|~)?");
+  private static final Pattern YANGJAE = Pattern.compile("^(.+?)/(.+)$");
 
   private CollectedAuctionNormalization() {}
 
-  public record Grade(int count, String unit, boolean minimum) {
-    public boolean accepts(Grade candidate) {
-      return unit.equals(candidate.unit)
-          && (minimum
-              ? candidate.count >= count
-              : candidate.minimum ? count >= candidate.count : count == candidate.count);
-    }
-  }
+  public record Grade(int count, String unit, boolean minimum) {}
 
   public record Comparison(
-      String name, Grade flowers, Grade stems, String memo, boolean conflictingGrade) {}
+      String name,
+      Grade flowers,
+      Grade stems,
+      String memo,
+      boolean conflictingGrade,
+      String normalizedGrade) {}
 
   public static String market(String raw) {
     if (raw == null || raw.isBlank()) return null;
@@ -72,15 +69,9 @@ public final class CollectedAuctionNormalization {
     return strokes > 0;
   }
 
-  public static Grade grade(String value) {
-    if (value == null) return null;
-    var parsed = GRADE.matcher(value.trim());
-    if (!parsed.matches()) return null;
-    try {
-      return new Grade(Integer.parseInt(parsed.group(1)), parsed.group(2), parsed.group(3) != null);
-    } catch (NumberFormatException ignored) {
-      return null;
-    }
+  public static String normalizedGrade(String value) {
+    var grade = AuctionGrade.parse(value);
+    return grade == null ? null : grade.normalized();
   }
 
   public static Comparison compare(CollectedAuctionRow row, String effectiveMemo) {
@@ -89,47 +80,40 @@ public final class CollectedAuctionNormalization {
 
   public static Comparison compare(CollectedAuctionRow row, String effectiveMemo, String itemName) {
     String name = itemName;
-    var grades = new ArrayList<Grade>();
+    var grades = new ArrayList<AuctionGrade>();
     if ("유통(양재)".equals(row.market()) && name != null) {
       var code = YANGJAE.matcher(name);
-      if (code.matches() && Integer.parseInt(code.group(2)) > 0) {
-        name = code.group(1);
-        grades.add(new Grade(Integer.parseInt(code.group(2)), "송이", false));
+      if (code.matches()) {
+        var suffix = AuctionGrade.parse(code.group(2));
+        if (suffix != null && suffix.label() == null) {
+          name = code.group(1);
+          grades.add(new AuctionGrade(suffix.min(), suffix.max(), "송이", null));
+        }
       }
     }
-    grades.add(grade(row.grade()));
-    grades.add(grade(row.quality()));
-    grades.add(grade(effectiveMemo));
-    var flowers =
-        grades.stream()
-            .filter(value -> value != null && value.unit().equals("송이"))
-            .distinct()
-            .toList();
-    var stems =
-        grades.stream()
-            .filter(value -> value != null && value.unit().equals("대"))
-            .distinct()
-            .toList();
+    var printed = AuctionGrade.parse(row.grade());
+    grades.add(AuctionGrade.parse(row.quality()));
+    grades.add(printed);
+    grades.add(AuctionGrade.parse(effectiveMemo));
+    var numeric = grades.stream().filter(grade -> grade != null && grade.label() == null).toList();
+    int min = numeric.stream().mapToInt(AuctionGrade::min).max().orElse(0);
+    int max = numeric.stream().mapToInt(AuctionGrade::max).min().orElse(0);
+    boolean conflict = min > max;
+    String normalized =
+        !numeric.isEmpty() && !conflict
+            ? new AuctionGrade(min, max, null, null).normalized()
+            : numeric.isEmpty() ? normalizedGrade(row.grade()) : null;
+    String memo = effectiveMemo;
+    if ((memo == null || memo.isBlank()) && "혼합".equals(nameKey(row.grade()))) memo = "혼합";
     return new Comparison(
-        name,
-        specificGrade(flowers),
-        specificGrade(stems),
-        effectiveMemo,
-        conflicts(flowers) || conflicts(stems));
+        name, legacyGrade(numeric, "송이"), legacyGrade(numeric, "대"), memo, conflict, normalized);
   }
 
-  private static Grade specificGrade(List<Grade> grades) {
+  private static Grade legacyGrade(List<AuctionGrade> grades, String unit) {
     return grades.stream()
-        .min(
-            Comparator.comparing(Grade::minimum)
-                .thenComparing(Comparator.comparingInt(Grade::count).reversed()))
+        .filter(grade -> unit.equals(grade.unit()))
+        .min(Comparator.comparingLong(grade -> (long) grade.max() - grade.min()))
+        .map(grade -> new Grade(grade.min(), unit, grade.max() == Integer.MAX_VALUE))
         .orElse(null);
-  }
-
-  private static boolean conflicts(List<Grade> grades) {
-    var knownGrade = specificGrade(grades);
-    return knownGrade != null
-        && !knownGrade.minimum()
-        && grades.stream().anyMatch(value -> !knownGrade.accepts(value));
   }
 }

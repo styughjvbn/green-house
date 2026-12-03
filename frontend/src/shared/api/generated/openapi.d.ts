@@ -4010,6 +4010,7 @@ export interface components {
             gradeMatches?: boolean;
             /** Format: int64 */
             lotId?: number;
+            normalizedGrade?: string;
             /** Format: date */
             shipmentDate?: string;
             varietyName?: string;
@@ -4063,6 +4064,7 @@ export interface components {
             flowers?: components["schemas"]["Grade"];
             memo?: string;
             name?: string;
+            normalizedGrade?: string;
             stems?: components["schemas"]["Grade"];
         };
         Grade: {
