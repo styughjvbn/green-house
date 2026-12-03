@@ -1,0 +1,14 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      greenhouse-dev:
+        port: 2999
+        expose:
+          default: true
+        exposedPort: 2999
+        protocol: TCP

@@ -1,0 +1,86 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: green-house-dev
+resources:
+  - ../../base
+  - lan-ingress.yaml
+patches:
+  - path: environment-patches.yaml
+  - patch: |-
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: green-house-secret
+        namespace: green-house
+      $patch: delete
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: green-house-postgres-host
+        namespace: green-house
+      $patch: delete
+  - patch: |-
+      apiVersion: v1
+      kind: Endpoints
+      metadata:
+        name: green-house-postgres-host
+        namespace: green-house
+      $patch: delete
+  - target:
+      kind: Namespace
+      name: green-house
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: green-house-dev
+  - target:
+      kind: PersistentVolumeClaim
+      name: green-house-sales-photos-nfs
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: green-house-sales-photos
+      - op: replace
+        path: /spec/storageClassName
+        value: local-path
+  - target:
+      kind: PersistentVolumeClaim
+      name: green-house-ai-codex-nfs
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: green-house-ai-codex
+      - op: replace
+        path: /spec/storageClassName
+        value: local-path
+  - target:
+      kind: Ingress
+      name: green-house
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: green-house.localhost
+      - op: replace
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.entrypoints
+        value: web
+      - op: remove
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.tls
+      - op: remove
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.tls.certresolver
+  - target:
+      kind: Deployment
+      labelSelector: app.kubernetes.io/name=green-house
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/imagePullSecrets
+images:
+  - name: ghcr.io/styughjvbn/green-house-backend
+    newName: 127.0.0.1:5055/green-house/backend
+    newTag: dev
+  - name: ghcr.io/styughjvbn/green-house-frontend
+    newName: 127.0.0.1:5055/green-house/frontend
+    newTag: dev
+  - name: ghcr.io/styughjvbn/green-house-ai-runtime
+    newName: 127.0.0.1:5055/green-house/ai-runtime
+    newTag: dev

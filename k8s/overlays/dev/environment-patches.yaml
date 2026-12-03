@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: green-house-config
+  namespace: green-house
+data:
+  APP_ENV: dev
+  SPRING_PROFILES_ACTIVE: dev
+  DATABASE_URL: jdbc:postgresql://green-house-postgres:5432/greenhouse_dev
+  DATABASE_USERNAME: greenhouse_dev
+  FRONTEND_ORIGIN_PATTERNS: http://green-house.localhost,http://192.168.0.2:2999
+  AI_DEFAULT_AUCTION_PARTNER_ID: "0"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: green-house-backend
+  namespace: green-house
+spec:
+  strategy:
+    $patch: replace
+    type: Recreate
+  template:
+    spec:
+      volumes:
+        - name: sales-photos
+          persistentVolumeClaim:
+            claimName: green-house-sales-photos
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: green-house-ai-runtime
+  namespace: green-house
+spec:
+  template:
+    spec:
+      volumes:
+        - name: codex-home
+          persistentVolumeClaim:
+            claimName: green-house-ai-codex

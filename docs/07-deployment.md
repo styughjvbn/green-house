@@ -196,6 +196,39 @@ ghcr.io/<owner>/<repo>-ai-runtime
 
 AI 전표 진행 알림은 같은 `/api` 프록시를 통과하는 SSE다. 응답 버퍼링·압축 버퍼링을 적용하지 않고, 유휴 연결 종료 시간은 15초 heartbeat보다 길게 둔다. 서버는 `Cache-Control: no-cache, no-transform`과 `X-Accel-Buffering: no`를 보내며 Next.js의 기존 proxy timeout 안에서 10분에 한 번 연결을 종료한다. 프론트는 종료 중인 추출 POST를 재전송하지 않고 SSE만 재연결한다. 외부 프록시를 추가하거나 설정을 바꾸면 첫 이벤트가 응답 완료 전 전달되는지 확인한다.
 
+### dev PC K3s 배포
+
+dev PC의 독립 K3s에서 `k8s/overlays/dev`를 사용한다. overlay는 운영 base의
+백엔드, 프론트엔드, AI 런타임과 Traefik 라우팅을 재사용한다. 기존
+`green-house-dev` 네임스페이스의 PostgreSQL 18 StatefulSet, 개발용 Secret,
+`local-path` 사진·Codex PVC를 사용한다. 같은 LAN에서는
+`http://192.168.0.2:2999/`, dev PC에서는 `http://green-house.localhost`로 접속한다.
+LAN 포트는 K3s Traefik의 전용 entry point로 열고 `/api`와 화면 요청을 각각
+백엔드와 프론트엔드로 전달한다. `dev-start.sh`는 3000번을 사용한다.
+
+개발 브랜치의 이미지는 같은 Dockerfile로 빌드하고 dev PC의 루프백 레지스트리
+`127.0.0.1:5055`에 커밋 태그로 등록한다. 명령은 dev PC 저장소 루트에서 실행한다.
+현재 kubectl 대상 노드가 `green-house-dev-pc`인지 확인한다.
+
+```bash
+(
+set -euo pipefail
+git diff --exit-code HEAD -- backend frontend ai-runtime
+test "$(kubectl get nodes -o name)" = node/green-house-dev-pc
+kubectl apply -f k8s/overlays/dev/traefik-lan.yaml
+tag="sha-$(git rev-parse --short=8 HEAD)"
+for component in backend frontend ai-runtime; do
+  image="127.0.0.1:5055/green-house/$component:$tag"
+  docker build --tag "$image" "$component"
+  docker push "$image"
+done
+kubectl kustomize k8s/overlays/dev |
+  sed -E "s@(image: 127[.]0[.]0[.]1:5055/green-house/(backend|frontend|ai-runtime)):dev\$@\\1:$tag@" |
+  kubectl apply -f -
+kubectl -n green-house-dev rollout status deploy --timeout=180s
+)
+```
+
 ### NFS 동적 볼륨
 
 새 PVC에 `storageClassName: nfs-csi`를 지정하면 CSI 드라이버가 PVC별 디렉터리를 만든다. `k8s/storage/nfs-storageclass.yaml`은 클러스터 단위로 별도 적용한다. 기본 StorageClass는 `local-path`로 유지한다. 기존 PVC를 옮길 때는 새 PVC를 생성하고 데이터를 복사한 뒤 워크로드가 참조하는 claim을 전환한다.
