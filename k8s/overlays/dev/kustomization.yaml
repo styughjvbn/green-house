@@ -4,6 +4,7 @@ namespace: green-house-dev
 resources:
   - ../../base
   - lan-ingress.yaml
+  - fax-ocr-cronjob.yaml
 patches:
   - path: environment-patches.yaml
   - patch: |-

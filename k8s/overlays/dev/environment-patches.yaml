@@ -22,6 +22,16 @@ spec:
     type: Recreate
   template:
     spec:
+      containers:
+        - name: backend
+          envFrom:
+            - configMapRef:
+                name: green-house-config
+            - secretRef:
+                name: green-house-secret
+            - secretRef:
+                name: green-house-dev-fax-reader
+                optional: true
       volumes:
         - name: sales-photos
           persistentVolumeClaim:

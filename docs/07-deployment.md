@@ -229,6 +229,17 @@ kubectl -n green-house-dev rollout status deploy --timeout=180s
 )
 ```
 
+dev 팩스 OCR은 dev PC의 `/mnt/fax-originals` 읽기 전용 NFS 마운트를 사용한다.
+`findmnt -M /mnt/fax-originals`로 마운트를 확인한 뒤 중지된 CronJob을 복제해
+수동 실행한다. 로컬 Tesseract가 dev DB의 `fax_ingest`에 기록한다. OCR 쓰기 계정은
+`green-house-dev-fax-ocr` Secret에, 최신 OCR 결과 조회 계정은
+`green-house-dev-fax-reader` Secret에 둔다.
+
+```bash
+kubectl -n green-house-dev create job "green-house-dev-fax-ocr-$(date +%s)" \
+  --from=cronjob/green-house-dev-fax-ocr
+```
+
 ### NFS 동적 볼륨
 
 새 PVC에 `storageClassName: nfs-csi`를 지정하면 CSI 드라이버가 PVC별 디렉터리를 만든다. `k8s/storage/nfs-storageclass.yaml`은 클러스터 단위로 별도 적용한다. 기본 StorageClass는 `local-path`로 유지한다. 기존 PVC를 옮길 때는 새 PVC를 생성하고 데이터를 복사한 뒤 워크로드가 참조하는 claim을 전환한다.
