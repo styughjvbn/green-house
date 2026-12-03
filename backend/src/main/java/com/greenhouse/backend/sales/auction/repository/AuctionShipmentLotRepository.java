@@ -3,9 +3,11 @@ package com.greenhouse.backend.sales.auction.repository;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -67,6 +69,35 @@ public interface AuctionShipmentLotRepository
   List<Long> findNonCancelableShipmentIds(
       @Param("shipmentIds") Collection<Long> shipmentIds,
       @Param("waitingStatus") AuctionLotStatus waitingStatus);
+
+  @EntityGraph(attributePaths = {"shipment"})
+  @Query(
+      """
+      select lot from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.auctionHouseId in :partners
+        and shipment.shipmentDate between :from and :to
+        and lot.waitingQuantity > 0
+      order by shipment.shipmentDate desc, lot.id
+      """)
+  List<AuctionShipmentLot> findCollectedCandidates(
+      @Param("partners") Collection<Long> partners,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to,
+      Pageable page);
+
+  @EntityGraph(attributePaths = {"shipment"})
+  @Query(
+      """
+      select lot from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.auctionHouseId = :partner
+        and shipment.shipmentDate >= :from and shipment.shipmentDate < :before
+      order by lot.id
+      """)
+  List<AuctionShipmentLot> findMatchingLots(
+      @Param("partner") long partner,
+      @Param("from") LocalDate from,
+      @Param("before") LocalDate before,
+      Pageable page);
 
   @EntityGraph(attributePaths = {"shipment"})
   List<AuctionShipmentLot> findAllByOrderByIdDesc();

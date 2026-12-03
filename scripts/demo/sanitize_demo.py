@@ -110,6 +110,13 @@ DATE_JSON_FIELDS = {
     "latestWorkDate", "pottingDueDate", "recentInboundDate", "recentWorkDate",
     "referenceDate", "returnConfirmedDate",
 }
+EXCLUDED_DEMO_TABLES = (
+    "auction_collected_allocations",
+    "auction_collected_corrections",
+    "auction_collected_observations",
+    "auction_collected_results",
+    "sales_slip_photos",
+)
 PRICE_JSON_FIELDS = {"unitPrice", "previousUnitPrice", "nextUnitPrice"}
 AMOUNT_JSON_FIELDS = {
     "amount",
@@ -570,7 +577,8 @@ def clear_sensitive_data(cursor: Any) -> None:
     statements = (
         # Only the isolated copy is modified. Neither production files nor
         # business history are deleted; the demo has no backing photo files.
-        "DELETE FROM sales_slip_photos",
+        "UPDATE auction_collected_results SET confirmed_observation_id=NULL, confirmed_at=NULL, confirmation=NULL",
+        *(f"DELETE FROM {table}" for table in EXCLUDED_DEMO_TABLES),
         "UPDATE auction_attempts SET memo=NULL, failed_reason=CASE WHEN failed_reason IS NULL THEN NULL ELSE '데모 사유' END",
         "UPDATE auction_lot_status_history SET memo=NULL, reason='데모 상태 변경'",
         "UPDATE auction_result_lines SET note=NULL",
@@ -1293,9 +1301,7 @@ def capture_table_counts(cursor: Any) -> dict[str, int]:
 def assert_table_counts_preserved(cursor: Any, before: dict[str, int]) -> None:
     after = capture_table_counts(cursor)
     expected = dict(before)
-    # The only row-count exception is explicitly excluded photo references.
-    # The table must still exist and must be empty in every demo export.
-    expected["sales_slip_photos"] = 0
+    expected.update(dict.fromkeys(EXCLUDED_DEMO_TABLES, 0))
     if expected != after:
         changed = sorted(name for name in set(expected) | set(after) if expected.get(name) != after.get(name))
         raise SanitizationError(f"Sanitization changed history row counts: {', '.join(changed)}")

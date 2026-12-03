@@ -22,6 +22,7 @@ import {
   salesSlipPageQueryOptions,
 } from "./model/salesQueryOptions";
 import type { SalesTab } from "./model/types";
+import { SalesAuctionResultsPage } from "./ui/SalesAuctionResultsPage";
 import { SalesAuctionPage } from "./ui/SalesAuctionPage";
 import { SalesPartnersPage } from "./ui/SalesPartnersPage";
 import { SalesSettlementPage } from "./ui/SalesSettlementPage";
@@ -71,6 +72,8 @@ export async function SalesRoutePage({
         </HydrationBoundary>
       );
     }
+    case "auction-results":
+      return <SalesAuctionResultsPage />;
     case "payments":
       return <SalesPaymentsPage />;
     case "settlement": {

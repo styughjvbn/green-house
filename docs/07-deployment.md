@@ -77,6 +77,10 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 
 운영 AI 연결은 base에 두고 데모 overlay에서는 제외한다. `[R]` 전용 설정과 OpenAI API 키는 별도 runtime에만 전달하며 backend/frontend 공용 ConfigMap·Secret에 복사하지 않는다.
 
+### 팩스 경매 결과 조회 연동
+
+fax-backup의 OCR 워커 배포와 `fax_ingest` 스키마 설치를 먼저 완료한다. Green House 백엔드에 `SALES_AUCTION_FAX_JDBC_URL`(PostgreSQL JDBC URL), `SALES_AUCTION_FAX_USERNAME`, `SALES_AUCTION_FAX_PASSWORD`를 설정한다. 전용 로그인에는 fax-backup의 `fax_ingest_reader` 역할을 부여하고 자격 증명은 백엔드 Secret에 보관한다. 연결 설정은 선택 사항이며, 데모 모드에서는 팩스 조회 연결을 열지 않는다. 백엔드는 `fax_ingest.fax_ocr_latest`에서 새 결과를 주기적으로 가져온다. 수집 기본 간격은 30초이며, 가져온 행은 Green House DB의 V46 원장에 보존한다.
+
 ### 운영 AI 설정
 
 운영 `ai-runtime`은 k3s의 `green-house-ai-runtime` Deployment로 실행한다. backend는 `http://green-house-ai-runtime:8091`, runtime의 조회 도구·진행 알림은 `http://green-house-backend:8080`을 사용한다. Service는 ClusterIP이며 Ingress·NodePort로 공개하지 않는다. 개발 PC 주소나 host의 별도 Node 프로세스에 의존하지 않는다.

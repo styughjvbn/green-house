@@ -166,6 +166,10 @@ public class AuctionShipmentLot extends BaseEntity {
         || followUpMethod == AuctionFollowUpMethod.AUCTION_DISPOSAL)
       throw new ConflictException(
           "AUCTION_RESULT_FOLLOW_UP_LOCKED", "현재 후속 처리 결정에서는 경매 결과를 추가할 수 없습니다.");
+    if (attempts.stream()
+        .anyMatch(attempt -> attempt.isCollected() && attempt.getAuctionDate().equals(auctionDate)))
+      throw new ConflictException(
+          "COLLECTED_RESULT_ALREADY_RECORDED", "같은 경매일에 수집 결과가 이미 반영되었습니다.");
     if (getWaitingQuantity() <= 0)
       throw new IllegalArgumentException("대기 수량이 없는 lot에는 경매 결과를 추가할 수 없습니다.");
     int waitingQuantity = getWaitingQuantity();
@@ -232,6 +236,68 @@ public class AuctionShipmentLot extends BaseEntity {
       }
       default -> throw new IllegalArgumentException("지원하지 않는 경매 결과 상태입니다.");
     }
+  }
+
+  public int collectedResultCapacity(LocalDate date) {
+    return collectedResultCapacity(date, attempts);
+  }
+
+  public boolean isCollectedMatchingAvailable() {
+    return followUpMethod != AuctionFollowUpMethod.FARM_RETURN
+        && followUpMethod != AuctionFollowUpMethod.AUCTION_DISPOSAL
+        && disposedQuantity == 0
+        && isQuantityBalanced();
+  }
+
+  public int collectedResultCapacity(LocalDate date, List<AuctionAttempt> results) {
+    if (!isCollectedMatchingAvailable()
+        || results.stream()
+            .anyMatch(
+                attempt ->
+                    attempt.getAuctionDate().isAfter(date)
+                        || (attempt.getAuctionDate().equals(date) && !attempt.isCollected())))
+      return 0;
+    int failed =
+        results.stream()
+            .filter(attempt -> attempt.getAuctionDate().equals(date))
+            .flatMap(attempt -> attempt.getResultLines().stream())
+            .filter(line -> line.getAmount() == 0)
+            .mapToInt(AuctionResultLine::getQuantity)
+            .sum();
+    return Math.max(0, waitingQuantity - failed);
+  }
+
+  public AuctionResultLine recordCollectedResult(
+      LocalDate date, int quantity, int unitPrice, String grade, String memo, LocalDateTime at) {
+    if (unitPrice < 0 || quantity < 1 || quantity > collectedResultCapacity(date))
+      throw new ConflictException(
+          "COLLECTED_RESULT_CAPACITY_CHANGED", "lot의 경매 결과 반영 가능 수량이 바뀌었습니다.");
+    var attempt =
+        attempts.stream()
+            .filter(existing -> existing.isCollected() && existing.getAuctionDate().equals(date))
+            .findFirst()
+            .orElseGet(
+                () -> {
+                  var created =
+                      new AuctionAttempt(
+                          date, resolveAttemptNo(null), AuctionAttemptStatus.FAILED, null, null);
+                  created.markCollected();
+                  addAttempt(created);
+                  return created;
+                });
+    var line =
+        new AuctionResultLine(
+            date,
+            normalize(grade),
+            quantity,
+            unitPrice,
+            soldAmount(quantity, unitPrice),
+            normalize(memo),
+            AuctionInspectionStatus.NORMAL);
+    attempt.addResultLine(line);
+    attempt.recalculateStatus();
+    applyResult(unitPrice > 0 ? quantity : 0, 0, unitPrice == 0, false, at);
+    return line;
   }
 
   private int resolveAttemptNo(Integer attemptNo) {

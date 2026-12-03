@@ -39,6 +39,10 @@ public interface SalesSlipRepository
           + "and item.salesSlip.salesType = com.greenhouse.backend.sales.api.document.SalesType.AUCTION")
   Optional<Long> findAuctionDocumentIdByLotId(@Param("lotId") Long lotId);
 
+  @Query(
+      "select distinct slip.id from SalesSlip slip join slip.items item where item.auctionShipmentLotId in :lotIds order by slip.id")
+  List<Long> findAuctionDocumentIdsByLotIds(@Param("lotIds") List<Long> lotIds);
+
   boolean existsByAuctionShipmentId(Long auctionShipmentId);
 
   @Query(

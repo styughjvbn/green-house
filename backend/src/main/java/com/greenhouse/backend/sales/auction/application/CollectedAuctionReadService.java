@@ -1,0 +1,133 @@
+package com.greenhouse.backend.sales.auction.application;
+
+import com.greenhouse.backend.common.exception.NotFoundException;
+import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource;
+import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
+import java.time.LocalDate;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class CollectedAuctionReadService {
+
+  private final FaxAuctionResultSource source;
+  private final CollectedAuctionResultRepository results;
+
+  public void requireReviewEnabled() {
+    if (!source.configured()) throw new NotFoundException("팩스 경매 결과 연동이 설정되지 않았습니다.");
+  }
+
+  public FaxResultPage<FaxAuctionResultGroup> groups(
+      LocalDate from,
+      LocalDate to,
+      String market,
+      String number,
+      boolean review,
+      int page,
+      int size) {
+    if (!source.configured()) return new FaxResultPage<>(false, List.of(), false);
+    var items = results.groups(from, to, market, number, review, (long) page * size, size + 1);
+    return new FaxResultPage<>(
+        true,
+        items.stream()
+            .limit(size)
+            .map(
+                group ->
+                    new FaxAuctionResultGroup(
+                        group.auctionDate(),
+                        group.market(),
+                        group.resultCount(),
+                        group.pendingCount(),
+                        group.reviewCount(),
+                        group.confirmedCount()))
+            .toList(),
+        items.size() > size);
+  }
+
+  public FaxResultPage<FaxAuctionResultRow> rows(
+      LocalDate date, String market, String number, ReviewStatus status, int page, int size) {
+    if (!source.configured()) return new FaxResultPage<>(false, List.of(), false);
+    var items =
+        results.rows(
+            date,
+            market,
+            number,
+            status == null ? null : status.name(),
+            (long) page * size,
+            size + 1);
+    return new FaxResultPage<>(
+        true,
+        items.stream()
+            .limit(size)
+            .map(
+                item -> {
+                  var row = item.raw();
+                  return new FaxAuctionResultRow(
+                      item.documentId(),
+                      item.path(),
+                      item.version(),
+                      item.page(),
+                      item.row(),
+                      row.auctionNumber(),
+                      row.marketOriginal(),
+                      row.itemName(),
+                      row.grade(),
+                      row.memo(),
+                      null,
+                      null,
+                      row.quantity(),
+                      row.unitPrice(),
+                      row.saleAmount(),
+                      ReviewStatus.valueOf(item.status()),
+                      row.reviewFields(),
+                      row.checks(),
+                      item.id(),
+                      row.shipmentDate(),
+                      row.quality());
+                })
+            .toList(),
+        items.size() > size);
+  }
+
+  public enum ReviewStatus {
+    MATCH_PENDING,
+    REVIEW_REQUIRED,
+    CONFIRMED,
+    CORRECTION_REQUIRED
+  }
+
+  public record FaxResultPage<T>(boolean sourceConfigured, List<T> items, boolean hasNext) {}
+
+  public record FaxAuctionResultGroup(
+      LocalDate auctionDate,
+      String market,
+      long resultCount,
+      long pendingCount,
+      long reviewCount,
+      long confirmedCount) {}
+
+  public record FaxAuctionResultRow(
+      String documentId,
+      String originalPath,
+      int version,
+      int pageNumber,
+      int rowNumber,
+      String auctionNumber,
+      String marketOriginal,
+      String itemName,
+      String grade,
+      String memo,
+      String effectiveItemName,
+      String effectiveMemo,
+      Long quantity,
+      Long unitPrice,
+      Long saleAmount,
+      ReviewStatus status,
+      List<String> reviewFields,
+      List<String> checks,
+      Long resultId,
+      LocalDate shipmentDate,
+      String quality) {}
+}

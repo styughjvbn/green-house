@@ -50,6 +50,13 @@ public class AuctionAttempt extends BaseEntity {
   @Column(name = "attempt_status", nullable = false)
   private AuctionAttemptStatus attemptStatus;
 
+  @Column(nullable = false)
+  private boolean collected;
+
+  void markCollected() {
+    collected = true;
+  }
+
   @Column(name = "failed_reason")
   private String failedReason;
 

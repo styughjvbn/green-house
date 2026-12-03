@@ -1,0 +1,263 @@
+import { expect, test } from "@playwright/test";
+
+test("collected results are visible without any lot and zero is distinct from unreadable", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "JSESSIONID",
+      value: "isolated-ui-fixture",
+      url: "http://127.0.0.1:13100",
+    },
+  ]);
+  const groups = [
+    {
+      auctionDate: "2026-06-21",
+      market: "음성",
+      resultCount: 2,
+      pendingCount: 1,
+      reviewCount: 1,
+    },
+  ];
+  const baseRow = {
+    documentId: "fixture-fax",
+    originalPath: "fixture-fax/fax.tif",
+    version: 2,
+    pageNumber: 1,
+    itemName: "미니퍼플",
+    memo: null,
+    quantity: 15,
+    reviewFields: [],
+    checks: [],
+  };
+  const rows = [
+    {
+      ...baseRow,
+      auctionNumber: "233-10",
+      rowNumber: 1,
+      unitPrice: 0,
+      saleAmount: 0,
+      status: "MATCH_PENDING",
+    },
+    {
+      ...baseRow,
+      auctionNumber: "233-11",
+      rowNumber: 2,
+      saleAmount: null,
+      status: "REVIEW_REQUIRED",
+      reviewFields: ["saleAmount"],
+    },
+  ];
+  const response = (items: object[]) => ({
+    json: { data: { items, hasNext: false, sourceConfigured: true } },
+  });
+
+  await page.route("**/api/auction-results/groups?**", (route) =>
+    route.fulfill(response(groups)),
+  );
+  await page.route("**/api/auction-results/rows?**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const number = params.get("auctionNumber");
+    const status = params.get("status");
+    return route.fulfill(
+      response(
+        rows.filter(
+          (row) =>
+            (!number || row.auctionNumber === number) &&
+            (!status || row.status === status),
+        ),
+      ),
+    );
+  });
+
+  await page.goto("/sales/auction-results");
+  await expect(
+    page.getByRole("link", { name: "경매 관리", exact: true }),
+  ).toHaveAttribute("href", "/sales/auction");
+  await expect(
+    page.getByRole("link", { name: "경매 결과", exact: true }),
+  ).toHaveAttribute("href", "/sales/auction-results");
+  await expect(
+    page.getByRole("heading", { name: "2026-06-21 · 음성" }),
+  ).toBeVisible();
+  const list = page.getByRole("region", { name: "경매 결과 목록" });
+  await expect(list.getByText("표시 1건")).toBeVisible();
+  await expect(list.getByRole("button", { name: "목록 설정" })).toBeVisible();
+  await expect(list.getByRole("checkbox", { name: "검토 필요만" })).toHaveCount(
+    0,
+  );
+  await list.getByRole("button", { name: "필터 선택", exact: true }).click();
+  const filter = list.getByRole("dialog", { name: "필터" });
+  await filter.getByRole("checkbox", { name: "검토 필요만" }).check();
+  await filter.getByRole("button", { name: "필터 적용" }).click();
+  await expect(page).toHaveURL(/reviewOnly=true/);
+  await expect(filter).toBeHidden();
+  await list.getByRole("button", { name: "검토 필요만 조건 해제" }).click();
+  await expect(page).not.toHaveURL(/reviewOnly=true/);
+
+  const zeroRow = page.getByRole("row").filter({ hasText: "233-10" });
+  await expect(zeroRow.getByText("0원", { exact: true })).toBeVisible();
+  await expect(zeroRow.getByText("매칭 대기", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "검토 필요 1" }).click();
+  await expect(zeroRow).toHaveCount(0);
+  const unreadableRow = page.getByRole("row").filter({ hasText: "233-11" });
+  await expect(
+    unreadableRow.getByText("판독 불가", { exact: true }),
+  ).toBeVisible();
+  await unreadableRow.getByRole("button").click();
+  await expect(
+    page.getByRole("heading", { name: "233-11 결과 상세" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("fixture-fax/fax.tif", { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("textbox", { name: "경매번호" }).fill("233-10");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "233-10 결과 상세" }),
+  ).toBeVisible();
+});
+
+test("reviewer can split a collected result and confirm the allocation", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "JSESSIONID",
+      value: "isolated-ui-fixture",
+      url: "http://127.0.0.1:13100",
+    },
+  ]);
+  const group = {
+    auctionDate: "2026-06-21",
+    market: "유통(양재)",
+    resultCount: 1,
+    pendingCount: 1,
+    reviewCount: 0,
+    confirmedCount: 0,
+  };
+  const source = {
+    itemName: "퍼플/02",
+    quantity: 30,
+    unitPrice: 5000,
+    saleAmount: 150000,
+  };
+  const collected = {
+    ...source,
+    resultId: 42,
+    documentId: "fixture-fax",
+    originalPath: "fixture-fax/fax.tif",
+    version: 2,
+    pageNumber: 1,
+    rowNumber: 1,
+    auctionNumber: "233-10",
+    status: "MATCH_PENDING",
+  };
+  const review = {
+    id: 42,
+    observationId: 20,
+    source,
+    values: source,
+    comparison: {
+      name: "퍼플",
+      flowers: { count: 2, unit: "송이", minimum: false },
+    },
+    candidates: [
+      { lotId: 51, varietyName: "미니퍼플", availableQuantity: 20 },
+      { lotId: 52, varietyName: "미니퍼플", availableQuantity: 20 },
+    ],
+    suggested: [],
+    allocations: [],
+    status: "MATCH_PENDING",
+    matchingReason: "INSUFFICIENT_QUANTITY",
+    correctable: true,
+    confirmable: true,
+  };
+  const allocations = [
+    { lotId: 51, quantity: 15 },
+    { lotId: 52, quantity: 15 },
+  ];
+  const pageResult = (items: object[]) => ({
+    json: { data: { items, hasNext: false, sourceConfigured: true } },
+  });
+
+  let confirmed = false;
+  await page.route("**/api/auction-results/groups?**", (route) =>
+    route.fulfill(
+      pageResult([
+        confirmed ? { ...group, pendingCount: 0, confirmedCount: 1 } : group,
+      ]),
+    ),
+  );
+  await page.route("**/api/auction-results/rows?**", (route) =>
+    route.fulfill(
+      pageResult([
+        confirmed ? { ...collected, status: "CONFIRMED" } : collected,
+      ]),
+    ),
+  );
+  await page.route("**/api/auction-results/42", (route) =>
+    route.fulfill({
+      json: {
+        data: confirmed
+          ? {
+              ...review,
+              status: "CONFIRMED",
+              matchingReason: null,
+              allocations,
+              correctable: false,
+              confirmable: false,
+            }
+          : review,
+      },
+    }),
+  );
+  await page.route("**/api/auction-results/42/confirm", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      observationId: 20,
+      allocations,
+    });
+    confirmed = true;
+    return route.fulfill({
+      json: {
+        data: {
+          ...review,
+          status: "CONFIRMED",
+          allocations,
+          correctable: false,
+          confirmable: false,
+        },
+      },
+    });
+  });
+
+  await page.goto("/sales/auction-results");
+  await page.getByRole("button", { name: /233-10.*상세 보기/ }).click();
+  const detail = page.getByRole("region", { name: "lot 연결" });
+  await expect(detail.getByText("비교용 품종 퍼플 · 2송이")).toBeVisible();
+  await expect(
+    detail.getByText(
+      "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
+    ),
+  ).toBeVisible();
+  const button = detail.getByRole("button", { name: "연결 확정" });
+  await expect(button).toBeDisabled();
+  await detail
+    .getByRole("spinbutton", { name: "LOT #51 배분 수량" })
+    .fill("15");
+  await expect(button).toBeDisabled();
+  await detail
+    .getByRole("spinbutton", { name: "LOT #52 배분 수량" })
+    .fill("15");
+  await button.click();
+  await expect(
+    page.getByRole("row").getByText("연결 완료", { exact: true }),
+  ).toBeVisible();
+  await expect(detail.getByRole("link", { name: "LOT #51" })).toBeVisible();
+  await expect(detail.getByRole("link", { name: "LOT #52" })).toBeVisible();
+});
