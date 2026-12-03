@@ -56,6 +56,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseCollectedAuctionResultDetail'
+  /api/auction-results/auto-match:
+    post:
+      tags:
+      - fax-auction-result-controller
+      operationId: autoMatch
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAutoMatchResult'
   /api/auction-proceeds/{id}/confirm-payment:
     post:
       tags:
@@ -671,6 +683,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AuctionTrackingSummaryResponse'
+        message:
+          type: string
+    ApiResponseAutoMatchResult:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AutoMatchResult'
         message:
           type: string
     ApiResponseCollectedAuctionResultDetail:
@@ -1393,6 +1412,17 @@ components:
         waitingQuantity:
           type: integer
           format: int32
+    AutoMatchResult:
+      type: object
+      properties:
+        confirmedCount:
+          type: integer
+          format: int32
+        remainingCount:
+          type: integer
+          format: int64
+        searchLimitReached:
+          type: boolean
     CancelAuctionArrivalCommand:
       type: object
       properties:
@@ -1483,6 +1513,7 @@ components:
           type: string
           enum:
           - UNIQUE_EXACT_FILL
+          - UNIQUE_SPLIT
           - COMMON_OPTIMAL_BATCH
           - COMMON_FEASIBLE_BATCH
           - UNIQUE_FAILED_CANDIDATE

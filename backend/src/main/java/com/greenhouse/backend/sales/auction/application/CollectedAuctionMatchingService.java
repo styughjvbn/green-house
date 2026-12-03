@@ -13,6 +13,7 @@ import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRep
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.Current;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.MatchingRow;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ class CollectedAuctionMatchingService {
 
   record Recommendation(
       List<Option> options,
-      Long suggestedLotId,
+      Map<Long, Integer> suggested,
       Reason reason,
       boolean incomplete,
       String correctedName,
@@ -47,21 +48,40 @@ class CollectedAuctionMatchingService {
       AppliedMemoSource memoSource,
       String appliedMemo) {}
 
+  record Snapshot(
+      List<MatchingRow> rows,
+      AuctionLotMatcher.Plan plan,
+      Map<Long, AuctionShipmentLot> lots,
+      Map<Long, List<AuctionAttempt>> histories) {}
+
+  private record Reservation(LocalDate date, boolean failed, int quantity) {}
+
   Recommendation recommend(Current current, Long correctionId, long partnerId) {
-    var market = current.raw().market();
+    var snapshot = snapshot(current.raw().market(), partnerId);
+    if (snapshot == null) return incomplete();
+    return snapshot.rows().stream()
+        .filter(
+            row ->
+                row.current().id() == current.id()
+                    && row.current().observationId() == current.observationId()
+                    && Objects.equals(
+                        row.correction() == null ? null : row.correction().id(), correctionId))
+        .findFirst()
+        .map(
+            target -> {
+              var initial = recommendation(snapshot, target);
+              return canSplit(initial) ? recommendations(snapshot).get(current.id()) : initial;
+            })
+        .orElseGet(CollectedAuctionMatchingService::incomplete);
+  }
+
+  Snapshot snapshot(String market, long partnerId) {
     var matching = collected.matchingRows(market, SNAPSHOT_LIMIT + 1);
-    if (matching.size() > SNAPSHOT_LIMIT) return incomplete();
-    var target =
-        matching.stream()
-            .filter(
-                row ->
-                    row.current().id() == current.id()
-                        && row.current().observationId() == current.observationId()
-                        && Objects.equals(
-                            row.correction() == null ? null : row.correction().id(), correctionId))
-            .findFirst()
-            .orElse(null);
-    if (target == null) return incomplete();
+    if (matching.size() > SNAPSHOT_LIMIT) return null;
+    if (matching.isEmpty()) {
+      return new Snapshot(
+          List.of(), new AuctionLotMatcher.Plan(Map.of(), Map.of(), Map.of()), Map.of(), Map.of());
+    }
     var dates = collected.matchingDates(market);
     var rows = matching.stream().map(CollectedAuctionMatchingService::row).toList();
     LocalDate first =
@@ -76,7 +96,7 @@ class CollectedAuctionMatchingService {
             : previous.get(previous.size() - AuctionLotMatcher.AUCTION_ROUNDS);
     var candidates =
         lots.findMatchingLots(partnerId, from, last, PageRequest.ofSize(SNAPSHOT_LIMIT + 1));
-    if (candidates.size() > SNAPSHOT_LIMIT) return incomplete();
+    if (candidates.size() > SNAPSHOT_LIMIT) return null;
     var ids = candidates.stream().map(AuctionShipmentLot::getId).toList();
     var histories = new HashMap<Long, List<AuctionAttempt>>();
     for (int index = 0; index < ids.size(); index += HISTORY_LOAD_BATCH) {
@@ -107,12 +127,92 @@ class CollectedAuctionMatchingService {
             .toList();
     var plan = AuctionLotMatcher.plan(rows, plans, dates);
     var byId = candidates.stream().collect(Collectors.toMap(AuctionShipmentLot::getId, lot -> lot));
+    return new Snapshot(matching, plan, byId, histories);
+  }
+
+  Map<Long, Recommendation> recommendations(Snapshot snapshot) {
+    var recommendations = new HashMap<Long, Recommendation>();
+    var reserved = new HashMap<Long, List<Reservation>>();
+    var unresolved = new HashMap<Long, Integer>();
+    for (var target : snapshot.rows()) {
+      var recommendation = recommendation(snapshot, target);
+      recommendations.put(target.current().id(), recommendation);
+      var row = row(target);
+      recommendation
+          .suggested()
+          .forEach(
+              (id, quantity) ->
+                  reserved
+                      .computeIfAbsent(id, ignored -> new ArrayList<>())
+                      .add(new Reservation(row.date(), row.failed(), quantity)));
+      if (recommendation.suggested().isEmpty()
+          && recommendation.reason() != Reason.REVIEW_REQUIRED) {
+        for (var option : recommendation.options())
+          unresolved.merge(option.lot().getId(), 1, Integer::sum);
+      }
+    }
+    for (var target : snapshot.rows()) {
+      var initial = recommendations.get(target.current().id());
+      if (!canSplit(initial)) continue;
+      var row = row(target);
+      // Each supported lot must be filled to capacity, with no other pending row claiming it.
+      var split = new TreeMap<Long, Integer>();
+      for (var option : initial.options()) {
+        long id = option.lot().getId();
+        var reservations = reserved.getOrDefault(id, List.of());
+        // A sale could invalidate a later planned failure even when sale capacity is sufficient.
+        if (!row.failed()
+            && reservations.stream().anyMatch(r -> r.failed() && r.date().isAfter(row.date()))) {
+          split.clear();
+          break;
+        }
+        long used =
+            reservations.stream()
+                .filter(
+                    r ->
+                        r.failed()
+                            ? r.date().equals(row.date())
+                            : !row.failed() || !r.date().isAfter(row.date()))
+                .mapToLong(Reservation::quantity)
+                .sum();
+        long remaining = option.capacity() - used;
+        if (remaining > 0) split.put(id, (int) remaining);
+      }
+      var quantity = row.quantity();
+      if (split.size() < 2
+          || split.size() > 50
+          || split.values().stream().mapToLong(Integer::longValue).sum() != quantity
+          || split.keySet().stream().anyMatch(id -> unresolved.get(id) != 1)) continue;
+      recommendations.put(
+          target.current().id(),
+          new Recommendation(
+              initial.options(),
+              Map.copyOf(split),
+              Reason.UNIQUE_SPLIT,
+              false,
+              initial.correctedName(),
+              null,
+              initial.memoSource(),
+              initial.appliedMemo()));
+    }
+    return recommendations;
+  }
+
+  private static boolean canSplit(Recommendation recommendation) {
+    return recommendation.reason() == Reason.INSUFFICIENT_QUANTITY
+        && recommendation.options().size() > 1;
+  }
+
+  private Recommendation recommendation(Snapshot snapshot, MatchingRow target) {
+    var current = target.current();
+    var plan = snapshot.plan();
+    var histories = snapshot.histories();
     var candidateList = plan.candidates().getOrDefault(current.id(), List.of());
     var options =
         candidateList.stream()
             .map(
                 evidence -> {
-                  var lot = byId.get(evidence.lotId());
+                  var lot = snapshot.lots().get(evidence.lotId());
                   return new Option(
                       lot,
                       evidence,
@@ -129,7 +229,7 @@ class CollectedAuctionMatchingService {
     if (decision == null)
       return new Recommendation(
           options,
-          null,
+          Map.of(),
           Reason.REVIEW_REQUIRED,
           false,
           correctedName,
@@ -139,7 +239,7 @@ class CollectedAuctionMatchingService {
     if (decision.lotId() == null)
       return new Recommendation(
           options,
-          null,
+          Map.of(),
           decision.reason(),
           false,
           correctedName,
@@ -158,7 +258,7 @@ class CollectedAuctionMatchingService {
                 .anyMatch(attempt -> attempt.getAuctionDate().isAfter(current.raw().auctionDate()));
     return new Recommendation(
         options,
-        currentCapacity ? decision.lotId() : null,
+        currentCapacity ? Map.of(decision.lotId(), targetRow.quantity()) : Map.of(),
         currentCapacity
             ? decision.reason()
             : historical ? Reason.HISTORICAL_REVIEW : Reason.INSUFFICIENT_QUANTITY,
@@ -238,6 +338,7 @@ class CollectedAuctionMatchingService {
   }
 
   private static Recommendation incomplete() {
-    return new Recommendation(List.of(), null, Reason.SEARCH_LIMIT, true, null, null, null, null);
+    return new Recommendation(
+        List.of(), Map.of(), Reason.SEARCH_LIMIT, true, null, null, null, null);
   }
 }

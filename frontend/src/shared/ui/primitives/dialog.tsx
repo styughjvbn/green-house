@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/cn";
 
 const Dialog = DialogPrimitive.Root;
 const DialogClose = DialogPrimitive.Close;
+const DialogTrigger = DialogPrimitive.Trigger;
 
 function DialogContent({
   children,
@@ -54,4 +55,11 @@ function DialogDescription(
   return <DialogPrimitive.Description {...props} />;
 }
 
-export { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle };
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+};

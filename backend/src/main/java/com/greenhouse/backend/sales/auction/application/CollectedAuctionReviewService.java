@@ -7,6 +7,7 @@ import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi;
 import com.greenhouse.backend.sales.api.partner.PartnerTextMatch;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionMatchingService.AppliedMemoSource;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionMatchingService.Recommendation;
 import com.greenhouse.backend.sales.auction.domain.AuctionResultLine;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
@@ -31,14 +32,17 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -48,6 +52,7 @@ public class CollectedAuctionReviewService {
 
   private static final int LOOKBACK_DAYS = 30;
   private static final int CANDIDATE_LIMIT = 200;
+  private static final List<String> V4_MARKETS = List.of("음성", "유통(양재)");
   private final CollectedAuctionResultRepository collected;
   private final AuctionShipmentLotRepository lots;
   private final AuctionResultLineRepository lines;
@@ -127,32 +132,15 @@ public class CollectedAuctionReviewService {
             && values.hasBusinessIdentity()
             && !result.identityChanged();
     var candidateName = correction == null ? context.itemNameCandidate() : null;
-    boolean v4 = correctable && ("음성".equals(values.market()) || "유통(양재)".equals(values.market()));
+    boolean v4 = correctable && V4_MARKETS.contains(values.market());
     var ranked =
         v4 ? matching.recommend(result, correction == null ? null : correction.id(), market) : null;
     List<CollectedAuctionCandidate> matches;
-    Long suggestedLot = null;
+    List<CollectedAuctionAllocation> suggested = List.of();
     if (ranked != null && !ranked.incomplete()) {
-      matches =
-          ranked.options().stream()
-              .map(
-                  option ->
-                      new CollectedAuctionCandidate(
-                          option.lot().getId(),
-                          option.lot().getShipment().getShipmentDate(),
-                          option.lot().getVarietyName(),
-                          option.lot().getShipmentGrade(),
-                          option.capacity(),
-                          option.evidence().gradeMatches(),
-                          option.evidence().round(),
-                          option.evidence().strength()))
-              .toList();
-      suggestedLot = ranked.suggestedLotId();
-      comparison =
-          CollectedAuctionNormalization.compare(
-              values,
-              ranked.appliedMemo(),
-              ranked.correctedName() == null ? values.itemName() : ranked.correctedName());
+      matches = candidates(ranked);
+      suggested = suggested(ranked);
+      comparison = comparison(values, ranked);
     } else if (correctable) {
       var found = findCandidates(values, market, comparison, candidateName, context.repeatedName());
       comparison = found.comparison();
@@ -171,12 +159,11 @@ public class CollectedAuctionReviewService {
         && confirmable
         && matches.size() == 1
         && matches.getFirst().availableQuantity() >= values.quantity()) {
-      suggestedLot = matches.getFirst().lotId();
+      suggested =
+          List.of(
+              new CollectedAuctionAllocation(
+                  matches.getFirst().lotId(), values.quantity().intValue()));
     }
-    var full =
-        suggestedLot != null && confirmable
-            ? List.of(new CollectedAuctionAllocation(suggestedLot, values.quantity().intValue()))
-            : List.<CollectedAuctionAllocation>of();
     return new CollectedAuctionResultDetail(
         result.id(),
         result.observationId(),
@@ -187,7 +174,7 @@ public class CollectedAuctionReviewService {
         comparison,
         result.status(),
         matches,
-        full,
+        confirmable ? suggested : List.of(),
         allocations,
         confirmable && !matches.isEmpty(),
         correctable,
@@ -255,10 +242,100 @@ public class CollectedAuctionReviewService {
         || allocations.stream().mapToLong(CollectedAuctionAllocation::quantity).sum()
             != values.quantity()) throw new IllegalArgumentException("lot과 배분 수량 합계를 확인해주세요.");
 
+    var chosen =
+        detail.candidates().stream()
+            .filter(candidate -> lotIds.contains(candidate.lotId()))
+            .toList();
+    saveConfirmation(
+        current,
+        marketId(values.market()),
+        new ConfirmationSnapshot(
+            values,
+            detail.comparison(),
+            detail.suggested().equals(allocations) ? detail.matchingReason() : null,
+            detail.appliedMemoSource(),
+            chosen,
+            allocations,
+            false),
+        actor);
+    return detail(collected.get(id));
+  }
+
+  record AutomaticMatchPlan(List<AutomaticMatch> matches, boolean searchLimitReached) {}
+
+  record AutomaticMatch(
+      Current source, Long correctionId, long marketId, ConfirmationSnapshot confirmation) {}
+
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  AutomaticMatchPlan planAutomaticMatches() {
+    var matches = new ArrayList<AutomaticMatch>();
+    boolean searchLimitReached = false;
+    for (var venue : V4_MARKETS) {
+      var market = marketId(venue);
+      if (market == null) continue;
+      var snapshot = matching.snapshot(venue, market);
+      if (snapshot == null) {
+        searchLimitReached = true;
+        continue;
+      }
+      var recommendations = matching.recommendations(snapshot);
+      for (var row : snapshot.rows()) {
+        var ranked = recommendations.get(row.current().id());
+        searchLimitReached |= ranked.reason() == Reason.SEARCH_LIMIT;
+        if (ranked.suggested().isEmpty()) continue;
+        var correction = row.correction();
+        var values = correction == null ? row.current().raw() : correction.values();
+        var comparison = comparison(values, ranked);
+        if (comparison.conflictingGrade()) continue;
+        var chosen =
+            candidates(ranked).stream()
+                .filter(candidate -> ranked.suggested().containsKey(candidate.lotId()))
+                .toList();
+        var allocations = suggested(ranked);
+        matches.add(
+            new AutomaticMatch(
+                row.current(),
+                correction == null ? null : correction.id(),
+                market,
+                new ConfirmationSnapshot(
+                    values,
+                    comparison,
+                    ranked.reason(),
+                    ranked.memoSource(),
+                    chosen,
+                    allocations,
+                    true)));
+      }
+    }
+    matches.sort(
+        Comparator.comparing((AutomaticMatch match) -> match.source().raw().auctionDate())
+            .thenComparing(match -> match.confirmation().values().saleAmount() == 0)
+            .thenComparingLong(match -> match.source().id()));
+    return new AutomaticMatchPlan(List.copyOf(matches), searchLimitReached);
+  }
+
+  @Transactional
+  boolean confirmAutomaticMatch(AutomaticMatch match, String actor) {
+    var current = lock(match.source().id());
+    if (current.confirmedObservationId() != null
+        || current.observationId() != match.source().observationId()
+        || !current.status().equals(match.source().status())
+        || current.identityChanged()) return false;
+    var correction = collected.latestCorrection(current.observationId());
+    if (!Objects.equals(correction == null ? null : correction.id(), match.correctionId()))
+      return false;
+    saveConfirmation(current, match.marketId(), match.confirmation(), actor);
+    return true;
+  }
+
+  private void saveConfirmation(
+      Current current, Long market, ConfirmationSnapshot confirmation, String actor) {
+    var values = confirmation.values();
+    var allocations = confirmation.allocations();
+    var lotIds = allocations.stream().map(CollectedAuctionAllocation::lotId).toList();
     var targets = documents.lockForLots(lotIds);
     var saved = new LinkedHashMap<CollectedAuctionAllocation, AuctionResultLine>();
     var at = TimeConfig.utcNow(clock);
-    Long market = marketId(values.market());
     for (var allocation : allocations) {
       var lot =
           lots.findForUpdateById(allocation.lotId())
@@ -272,43 +349,59 @@ public class CollectedAuctionReviewService {
               allocation.quantity(),
               values.unitPrice() == null ? 0 : values.unitPrice().intValue(),
               values.grade(),
-              detail.comparison().memo(),
+              confirmation.comparison().memo(),
               at));
     }
     lots.flush();
     saved.forEach(
         (allocation, line) ->
-            collected.allocate(id, allocation.lotId(), line.getId(), allocation.quantity()));
+            collected.allocate(
+                current.id(), allocation.lotId(), line.getId(), allocation.quantity()));
     for (var target : targets) {
       documents.updateGrossAmount(
           target.documentId(), lines.sumGrossAmountByLotIds(target.lotIds()));
     }
-    var chosen =
-        detail.candidates().stream()
-            .filter(candidate -> lotIds.contains(candidate.lotId()))
-            .toList();
-    var recommendationFollowed = detail.suggested().equals(allocations);
-    collected.confirm(
-        current,
-        at,
-        actor,
-        new ConfirmationSnapshot(
-            values,
-            detail.comparison(),
-            recommendationFollowed ? detail.matchingReason() : null,
-            detail.appliedMemoSource(),
-            chosen,
-            allocations));
-    return detail(collected.get(id));
+    collected.confirm(current, at, actor, confirmation);
   }
 
-  private record ConfirmationSnapshot(
+  record ConfirmationSnapshot(
       CollectedAuctionRow values,
       Comparison comparison,
       Reason recommendationReason,
       AppliedMemoSource appliedMemoSource,
       List<CollectedAuctionCandidate> candidates,
-      List<CollectedAuctionAllocation> allocations) {}
+      List<CollectedAuctionAllocation> allocations,
+      boolean automatic) {}
+
+  private static List<CollectedAuctionCandidate> candidates(Recommendation ranked) {
+    return ranked.options().stream()
+        .map(
+            option ->
+                new CollectedAuctionCandidate(
+                    option.lot().getId(),
+                    option.lot().getShipment().getShipmentDate(),
+                    option.lot().getVarietyName(),
+                    option.lot().getShipmentGrade(),
+                    option.capacity(),
+                    option.evidence().gradeMatches(),
+                    option.evidence().round(),
+                    option.evidence().strength()))
+        .toList();
+  }
+
+  private static List<CollectedAuctionAllocation> suggested(Recommendation ranked) {
+    return ranked.suggested().entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .map(entry -> new CollectedAuctionAllocation(entry.getKey(), entry.getValue()))
+        .toList();
+  }
+
+  private static Comparison comparison(CollectedAuctionRow values, Recommendation ranked) {
+    return CollectedAuctionNormalization.compare(
+        values,
+        ranked.appliedMemo(),
+        ranked.correctedName() == null ? values.itemName() : ranked.correctedName());
+  }
 
   private Current lock(long id) {
     if (!collected.lock(id)) throw new NotFoundException("수집 경매 결과를 찾을 수 없습니다.");

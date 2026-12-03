@@ -20,6 +20,7 @@ import {
   valueFilterBadge,
 } from "@/shared/ui/listFilterBadges";
 import { CollectedAuctionReview } from "./auction/CollectedAuctionReview";
+import { CollectedAuctionAutoMatch } from "./auction/CollectedAuctionAutoMatch";
 import { TabLayout, TabSplit } from "@/shared/ui/TabLayout";
 
 type Group = components["schemas"]["FaxAuctionResultGroup"];
@@ -360,6 +361,11 @@ export function SalesAuctionResultsPage() {
           >
             <DataTable
               title="경매 결과 목록"
+              actions={
+                <CollectedAuctionAutoMatch
+                  enabled={groups.data?.sourceConfigured === true}
+                />
+              }
               totalLabel={
                 groups.data?.sourceConfigured
                   ? `표시 ${items.length.toLocaleString("ko-KR")}건`

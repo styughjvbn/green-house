@@ -239,6 +239,13 @@ public class CollectedAuctionResultRepository {
         .orElseThrow(() -> new NotFoundException("수집 경매 결과를 찾을 수 없습니다."));
   }
 
+  public long countUnconfirmed() {
+    return jdbc.sql(
+            "SELECT count(*) FROM auction_collected_results WHERE confirmed_observation_id IS NULL")
+        .query(Long.class)
+        .single();
+  }
+
   public record MatchingRow(
       Current current,
       Corrected correction,

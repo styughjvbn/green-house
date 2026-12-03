@@ -89,6 +89,8 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 
 `GET /api/auction-results/{id}`는 원본·비교용 값·현재 lot 후보, 묶음 매칭 근거 또는 검토 사유와 확정 가능 여부를 반환한다. 이후 경매가 존재하는 과거 유찰 후보는 검토용으로 노출한다. `/corrections`는 관측 버전과 정정 사유를, `/confirm`은 관측 버전·정정 ID·lot별 수량을 받는다. 변경된 관측 또는 정정 ID로 확정하면 `409 / COLLECTED_RESULT_CHANGED`, 현재 가능 수량을 초과하면 `409 / COLLECTED_RESULT_CAPACITY_CHANGED`를 반환한다.
 
+`POST /api/auction-results/auto-match`는 음성·양재의 미확정 결과를 경매장별로 계산하고 LOT별 배분 수량이 하나로 결정된 결과를 확정한다. 행별로 현재 관측·정정 버전과 lot 수량을 검증한다. 응답에는 이번 실행에서 확정한 행 수, 전체 미연결 행 수, 탐색 한도 도달 여부가 포함된다. 재실행하면 아직 미연결인 행을 계산한다.
+
 경매 결과 입력:
 
 - `POST /api/auction-lots/{id}/results`

@@ -9,6 +9,7 @@ import com.greenhouse.backend.farm.variety.domain.Variety;
 import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
 import com.greenhouse.backend.sales.api.document.SalesType;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CollectedAuctionAllocation;
@@ -45,6 +46,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   private static final LocalDate AUCTION = LocalDate.of(2026, 6, 21);
   private static final LocalDate SHIPMENT = AUCTION.minusDays(1);
   @Autowired CollectedAuctionImportService imports;
+  @Autowired CollectedAuctionAutoMatchService autoMatch;
   @Autowired CollectedAuctionReviewService review;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
@@ -59,6 +61,134 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @BeforeEach
   void clearFixture() {
     reset.reset();
+  }
+
+  @Test
+  void automaticallyConfirmsSafeRowsOnceAndLeavesUnclearRowsPending() throws Exception {
+    var yangjae =
+        partners.saveAndFlush(
+            new BusinessPartner("유통(양재)", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var eumseong =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var chosen = shipment(yangjae.getId(), 32);
+    var firstTie = shipment(eumseong.getId(), 15);
+    var secondTie = shipment(eumseong.getId(), 15);
+    imports.store(source(1, 150000));
+    var uncertain =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"tie","itemName":"미니퍼플",
+           "grade":"2송이","quantity":15,"unitPrice":5000,"saleAmount":75000},
+          {"page":1,"row":2,"auctionNumber":"unreadable","itemName":"미니퍼플",
+           "grade":"2송이","quantity":15,"unitPrice":5000,"saleAmount":null}]}
+        """);
+    imports.store(new Document("uncertain", "uncertain/fax.tif", 1, Instant.EPOCH, uncertain));
+
+    var start = new CountDownLatch(1);
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      var first =
+          pool.submit(
+              () -> {
+                start.await();
+                return autoMatch.autoMatch("reviewer");
+              });
+      var second =
+          pool.submit(
+              () -> {
+                start.await();
+                return autoMatch.autoMatch("reviewer");
+              });
+      start.countDown();
+      assertThat(
+              first.get(15, TimeUnit.SECONDS).confirmedCount()
+                  + second.get(15, TimeUnit.SECONDS).confirmedCount())
+          .isEqualTo(2);
+    }
+
+    assertThat(review.detail(id("233-10")).allocations())
+        .containsExactly(new CollectedAuctionAllocation(chosen.lot(), 30));
+    assertThat(review.detail(id("233-11")).allocations())
+        .containsExactly(new CollectedAuctionAllocation(chosen.lot(), 2));
+    assertThat(lots.findById(chosen.lot()).orElseThrow().getWaitingQuantity()).isEqualTo(2);
+    assertThat(sales.getSalesSlip(chosen.slip()).totalAmount()).isEqualTo(150000);
+    assertThat(lots.findById(firstTie.lot()).orElseThrow().getSoldQuantity()).isZero();
+    assertThat(lots.findById(secondTie.lot()).orElseThrow().getSoldQuantity()).isZero();
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT confirmation ->> 'automatic' FROM auction_collected_results WHERE id = ?",
+                String.class,
+                id("233-10")))
+        .isEqualTo("true");
+    var retry = autoMatch.autoMatch("reviewer");
+    assertThat(retry.confirmedCount()).isZero();
+    assertThat(retry.remainingCount()).isEqualTo(2);
+    assertThat(retry.searchLimitReached()).isFalse();
+  }
+
+  @Test
+  void automaticMatchingPrioritizesSameDaySalesWhenCapacityChanges() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var chosen = shipment(partner.getId(), 15);
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"failed","itemName":"미니퍼플",
+           "grade":"2송이","quantity":15,"unitPrice":0,"saleAmount":0},
+          {"page":1,"row":2,"auctionNumber":"sold","itemName":"미니퍼플",
+           "grade":"2송이","quantity":15,"unitPrice":5000,"saleAmount":75000}]}
+        """);
+    imports.store(new Document("same-day", "same-day/fax.tif", 1, Instant.EPOCH, payload));
+
+    var outcome = autoMatch.autoMatch("reviewer");
+
+    assertThat(outcome.confirmedCount()).isEqualTo(1);
+    assertThat(outcome.remainingCount()).isEqualTo(1);
+    assertThat(results.rows(AUCTION, "음성", "failed", null, 0, 1).getFirst().status())
+        .isEqualTo("MATCH_PENDING");
+    assertThat(results.rows(AUCTION, "음성", "sold", null, 0, 1).getFirst().status())
+        .isEqualTo("CONFIRMED");
+    assertThat(sales.getSalesSlip(chosen.slip()).totalAmount()).isEqualTo(75000);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 5000})
+  void automaticallySplitsWhenOnlyOneQuantityAllocationFits(int unitPrice) throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var left = shipment(partner.getId(), 12);
+    var right = shipment(partner.getId(), 18);
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"split","itemName":"미니퍼플",
+           "grade":"2송이","quantity":30,"unitPrice":%d,"saleAmount":%d}]}
+        """
+                    .formatted(unitPrice, unitPrice * 30));
+    imports.store(new Document("split", "split/fax.tif", 1, Instant.EPOCH, payload));
+    var id = results.rows(AUCTION, "음성", "split", null, 0, 1).getFirst().id();
+    var expected =
+        List.of(
+            new CollectedAuctionAllocation(left.lot(), 12),
+            new CollectedAuctionAllocation(right.lot(), 18));
+    assertThat(review.detail(id).suggested()).isEqualTo(expected);
+
+    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isEqualTo(1);
+    assertThat(review.detail(id).allocations()).isEqualTo(expected);
+    assertThat(sales.getSalesSlip(left.slip()).totalAmount()).isEqualTo(12 * unitPrice);
+    assertThat(sales.getSalesSlip(right.slip()).totalAmount()).isEqualTo(18 * unitPrice);
+    assertThat(lots.findById(left.lot()).orElseThrow().getWaitingQuantity())
+        .isEqualTo(unitPrice == 0 ? 12 : 0);
+    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isZero();
   }
 
   @Test
@@ -84,6 +214,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(detail.comparison().flowers().count()).isEqualTo(2);
     assertThat(detail.candidates()).hasSize(2);
     assertThat(detail.suggested()).isEmpty();
+    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isZero();
     var invalid =
         new ConfirmCollectedAuctionResult(
             detail.observationId(),

@@ -1,5 +1,72 @@
 import { expect, test } from "@playwright/test";
 
+test("auto match confirms once and refreshes the results list", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "JSESSIONID",
+      value: "isolated-ui-fixture",
+      url: "http://127.0.0.1:13100",
+    },
+  ]);
+  let confirmed = false;
+  let executions = 0;
+  await page.route("**/api/auction-results/groups?**", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          items: [
+            {
+              auctionDate: "2026-06-21",
+              market: "음성",
+              resultCount: 2,
+              pendingCount: confirmed ? 0 : 1,
+              confirmedCount: confirmed ? 1 : 0,
+              reviewCount: 1,
+            },
+          ],
+          sourceConfigured: true,
+          hasNext: false,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/auction-results/rows?**", (route) =>
+    route.fulfill({
+      json: { data: { items: [], sourceConfigured: true, hasNext: false } },
+    }),
+  );
+  await page.route("**/api/auction-results/auto-match", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    executions++;
+    confirmed = true;
+    await route.fulfill({
+      json: { data: { confirmedCount: 1, remainingCount: 1 } },
+    });
+  });
+
+  await page.goto("/sales/auction-results");
+  const list = page.getByRole("region", { name: "경매 결과 목록" });
+  const action = list.getByRole("button", { name: "자동 매칭" });
+  await action.click();
+  const dialog = page.getByRole("dialog", { name: "경매 결과 자동 매칭" });
+  await dialog.getByRole("button", { name: "취소" }).click();
+  expect(executions).toBe(0);
+  await expect(action).toBeFocused();
+
+  await action.click();
+  await dialog.getByRole("button", { name: "매칭 실행" }).click();
+  await expect(dialog.getByRole("status")).toHaveText(
+    "연결 완료 1건 · 미연결 1건",
+  );
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("button", { name: "연결 완료 1" })).toBeVisible();
+  await expect(action).toBeFocused();
+  expect(executions).toBe(1);
+});
+
 test("collected results are visible without any lot and zero is distinct from unreadable", async ({
   page,
   context,

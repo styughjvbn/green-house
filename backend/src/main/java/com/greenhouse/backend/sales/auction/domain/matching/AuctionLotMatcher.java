@@ -63,6 +63,7 @@ public final class AuctionLotMatcher {
 
   public enum Reason {
     UNIQUE_EXACT_FILL,
+    UNIQUE_SPLIT,
     COMMON_OPTIMAL_BATCH,
     COMMON_FEASIBLE_BATCH,
     UNIQUE_FAILED_CANDIDATE,

@@ -2,6 +2,8 @@ package com.greenhouse.backend.sales.auction.web;
 
 import com.greenhouse.backend.common.api.ApiResponse;
 import com.greenhouse.backend.common.api.PageRequests;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultGroup;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultRow;
@@ -30,6 +32,7 @@ public class FaxAuctionResultController {
 
   private final CollectedAuctionReadService source;
   private final CollectedAuctionReviewService review;
+  private final CollectedAuctionAutoMatchService autoMatch;
 
   @GetMapping("/groups")
   public ApiResponse<FaxResultPage<FaxAuctionResultGroup>> groups(
@@ -65,6 +68,12 @@ public class FaxAuctionResultController {
   public ApiResponse<CollectedAuctionResultDetail> detail(@PathVariable long id) {
     source.requireReviewEnabled();
     return ApiResponse.ok(review.detail(id));
+  }
+
+  @PostMapping("/auto-match")
+  public ApiResponse<AutoMatchResult> autoMatch(Principal principal) {
+    source.requireReviewEnabled();
+    return ApiResponse.ok(autoMatch.autoMatch(principal == null ? null : principal.getName()));
   }
 
   @PostMapping("/{id}/corrections")

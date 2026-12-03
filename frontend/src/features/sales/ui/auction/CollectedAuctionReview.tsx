@@ -19,6 +19,7 @@ const matchingReasonLabels: Record<
 > = {
   UNIQUE_EXACT_FILL:
     "이 결과와 같은 lot의 결과를 합치면 잔량을 채우는 배분이 하나입니다.",
+  UNIQUE_SPLIT: "여러 lot의 남은 수량을 합치면 결과 수량과 정확히 일치합니다.",
   COMMON_OPTIMAL_BATCH:
     "잔량을 모두 채우는 lot가 가장 많은 배분에서 이 연결이 일치합니다.",
   COMMON_FEASIBLE_BATCH:

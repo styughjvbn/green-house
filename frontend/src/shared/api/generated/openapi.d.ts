@@ -989,6 +989,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/auto-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["autoMatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-proceeds/{id}/confirm-payment": {
         parameters: {
             query?: never;
@@ -4013,7 +4029,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            matchingReason?: "UNIQUE_EXACT_FILL" | "COMMON_OPTIMAL_BATCH" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "QUANTITY_CONFLICT" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
+            matchingReason?: "UNIQUE_EXACT_FILL" | "UNIQUE_SPLIT" | "COMMON_OPTIMAL_BATCH" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "QUANTITY_CONFLICT" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
             /** Format: int64 */
             observationId?: number;
             source?: components["schemas"]["CollectedAuctionRow"];
@@ -4061,6 +4077,17 @@ export interface components {
             correctionId?: number;
             /** Format: int64 */
             observationId?: number;
+        };
+        ApiResponseAutoMatchResult: {
+            data?: components["schemas"]["AutoMatchResult"];
+            message?: string;
+        };
+        AutoMatchResult: {
+            /** Format: int32 */
+            confirmedCount?: number;
+            /** Format: int64 */
+            remainingCount?: number;
+            searchLimitReached?: boolean;
         };
         ApiResponseAuctionProceedsResponse: {
             data?: components["schemas"]["AuctionProceedsResponse"];
@@ -8198,6 +8225,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
+                };
+            };
+        };
+    };
+    autoMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAutoMatchResult"];
                 };
             };
         };

@@ -1,0 +1,116 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { requestApi } from "@/shared/api/client";
+import type { components } from "@/shared/api/generated/openapi";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/primitives/dialog";
+import { salesQueryKeys } from "../../model/salesQueryKeys";
+
+export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const match = useMutation({
+    mutationFn: () =>
+      requestApi<components["schemas"]["AutoMatchResult"]>(
+        "/auction-results/auto-match",
+        { method: "POST" },
+      ),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({
+          queryKey: ["sales", "fax-auction-result-groups"],
+        }),
+        client.invalidateQueries({
+          queryKey: ["sales", "fax-auction-result-rows"],
+        }),
+        client.invalidateQueries({
+          queryKey: ["sales", "collected-auction-review"],
+        }),
+        client.invalidateQueries({ queryKey: salesQueryKeys.auction.all }),
+        client.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),
+      ]),
+  });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (match.isPending) return;
+        if (next) match.reset();
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="rounded-md bg-[#159447] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#117d3c] disabled:opacity-40"
+          disabled={!enabled}
+        >
+          자동 매칭
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        className="max-w-md space-y-4 rounded-lg p-5"
+        showCloseButton={false}
+      >
+        <DialogTitle className="text-lg font-bold text-[#17251b]">
+          경매 결과 자동 매칭
+        </DialogTitle>
+        <DialogDescription className="text-sm text-[#435047]">
+          음성과 유통(양재)의 전체 미연결 결과를 확인합니다. 한 LOT에 연결하거나
+          여러 LOT에 나눌 수량이 확정되는 행을 저장합니다.
+        </DialogDescription>
+        {match.isPending && (
+          <p role="status" className="text-sm text-[#435047]">
+            경매 결과를 매칭하고 있습니다.
+          </p>
+        )}
+        {match.data && (
+          <div role="status" className="space-y-1 text-sm text-[#435047]">
+            <p>
+              연결 완료 {match.data.confirmedCount?.toLocaleString("ko-KR")}건 ·
+              미연결 {match.data.remainingCount?.toLocaleString("ko-KR")}건
+            </p>
+            {match.data.searchLimitReached && (
+              <p>탐색 한도에 도달한 결과는 상세에서 검토할 수 있습니다.</p>
+            )}
+          </div>
+        )}
+        {match.error && (
+          <p role="alert" className="text-sm text-red-700">
+            {match.error.message}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <DialogClose asChild>
+            <button
+              type="button"
+              className="rounded-md border border-[#dbe3d9] px-3 py-1.5 text-sm"
+              disabled={match.isPending}
+            >
+              {match.data ? "닫기" : "취소"}
+            </button>
+          </DialogClose>
+          {!match.data && (
+            <button
+              type="button"
+              className="rounded-md bg-[#159447] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              disabled={match.isPending}
+              onClick={() => match.mutate()}
+            >
+              {match.isPending ? "매칭 중…" : "매칭 실행"}
+            </button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
