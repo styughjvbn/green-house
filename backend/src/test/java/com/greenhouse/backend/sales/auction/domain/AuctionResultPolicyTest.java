@@ -58,6 +58,21 @@ class AuctionResultPolicyTest {
     assertThat(lot.getStatusHistory()).hasSize(1);
   }
 
+  @Test
+  void marksALargeLotSoldWhenCollectedResultsReachItsShippedQuantity() {
+    var lot = new AuctionShipmentLot("난", "품종", "A", null, 210);
+    var firstAuction = DATE.atStartOfDay();
+    lot.recordCollectedResult(DATE, 165, 100, null, null, firstAuction);
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.PARTIALLY_SOLD);
+    assertThat(lot.getWaitingQuantity()).isEqualTo(45);
+
+    var nextAuction = DATE.plusDays(7);
+    lot.recordCollectedResult(nextAuction, 45, 100, null, null, nextAuction.atStartOfDay());
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.SOLD);
+    assertThat(lot.getWaitingQuantity()).isZero();
+    assertThat(lot.getStatusHistory().getLast().getNewStatus()).isEqualTo(AuctionLotStatus.SOLD);
+  }
+
   @ParameterizedTest
   @NullSource
   @ValueSource(strings = {"", "   ", " B "})

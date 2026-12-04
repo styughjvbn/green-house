@@ -141,7 +141,7 @@ public class AuctionShipmentLot extends BaseEntity {
       next = AuctionLotStatus.RETURN_INFERRED;
     } else if (returnedQuantity > 0 && waitingQuantity == 0) {
       next = AuctionLotStatus.RETURNED;
-    } else if (soldQuantity == shippedQuantity) {
+    } else if (soldQuantity.equals(shippedQuantity)) {
       next = AuctionLotStatus.SOLD;
     } else if (soldQuantity > 0) {
       next = AuctionLotStatus.PARTIALLY_SOLD;
