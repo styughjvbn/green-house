@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
@@ -17,14 +17,28 @@ import { salesQueryKeys } from "../../model/salesQueryKeys";
 export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  const preview = useQuery({
+    queryKey: ["sales", "collected-auction-match-preview"],
+    enabled: open,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    queryFn: ({ signal }) =>
+      requestApi<components["schemas"]["AutoMatchPreview"]>(
+        "/auction-results/auto-match/preview",
+        { signal },
+      ),
+  });
   const match = useMutation({
-    mutationFn: () =>
+    mutationFn: (rulesVersion: number) =>
       requestApi<components["schemas"]["AutoMatchResult"]>(
-        "/auction-results/auto-match",
+        `/auction-results/auto-match?rulesVersion=${rulesVersion}`,
         { method: "POST" },
       ),
     onSettled: () =>
       Promise.all([
+        client.invalidateQueries({
+          queryKey: ["sales", "collected-auction-match-preview"],
+        }),
         client.invalidateQueries({
           queryKey: ["sales", "fax-auction-result-groups"],
         }),
@@ -68,6 +82,25 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           음성과 유통(양재)의 전체 미연결 결과를 확인합니다. 한 LOT에 연결하거나
           여러 LOT에 나눌 수량이 확정되는 행을 저장합니다.
         </DialogDescription>
+        {!match.data && !match.isPending && (
+          <div aria-live="polite" className="text-sm text-[#435047]">
+            {preview.isFetching && <p>연결 가능한 결과를 계산하고 있습니다.</p>}
+            {preview.error && <p role="alert">{preview.error.message}</p>}
+            {preview.data && !preview.isFetching && (
+              <>
+                <p>
+                  연결 예정{" "}
+                  {preview.data.proposedCount?.toLocaleString("ko-KR")}건 ·
+                  미연결 전체{" "}
+                  {preview.data.pendingCount?.toLocaleString("ko-KR")}건
+                </p>
+                {preview.data.searchLimitReached && (
+                  <p>일부 결과는 상세에서 검토해 주세요.</p>
+                )}
+              </>
+            )}
+          </div>
+        )}
         {match.isPending && (
           <p role="status" className="text-sm text-[#435047]">
             경매 결과를 매칭하고 있습니다.
@@ -80,7 +113,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
               미연결 {match.data.remainingCount?.toLocaleString("ko-KR")}건
             </p>
             {match.data.searchLimitReached && (
-              <p>탐색 한도에 도달한 결과는 상세에서 검토할 수 있습니다.</p>
+              <p>일부 결과는 상세에서 검토해 주세요.</p>
             )}
           </div>
         )}
@@ -103,8 +136,16 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
             <button
               type="button"
               className="rounded-md bg-[#159447] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
-              disabled={match.isPending}
-              onClick={() => match.mutate()}
+              disabled={
+                match.isPending ||
+                preview.isFetching ||
+                !preview.data?.proposedCount ||
+                preview.data.rulesVersion === undefined
+              }
+              onClick={() => {
+                const version = preview.data?.rulesVersion;
+                if (version !== undefined) match.mutate(version);
+              }}
             >
               {match.isPending ? "매칭 중…" : "매칭 실행"}
             </button>
