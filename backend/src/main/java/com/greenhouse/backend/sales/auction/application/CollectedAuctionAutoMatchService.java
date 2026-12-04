@@ -15,8 +15,23 @@ public class CollectedAuctionAutoMatchService {
   public record AutoMatchResult(
       int confirmedCount, long remainingCount, boolean searchLimitReached) {}
 
-  public AutoMatchResult autoMatch(String actor) {
+  public record AutoMatchPreview(
+      int proposedCount, long pendingCount, boolean searchLimitReached, long rulesVersion) {}
+
+  public AutoMatchPreview preview() {
     var plan = review.planAutomaticMatches();
+    return new AutoMatchPreview(
+        plan.matches().size(),
+        collected.countUnconfirmed(),
+        plan.searchLimitReached(),
+        plan.rulesVersion());
+  }
+
+  public AutoMatchResult autoMatch(String actor, Long rulesVersion) {
+    var plan = review.planAutomaticMatches();
+    if (rulesVersion != null && rulesVersion != plan.rulesVersion())
+      throw new ConflictException(
+          "AUCTION_MATCHING_RULES_CHANGED", "매칭 규칙이 변경됐습니다. 미리보기를 다시 열어주세요.");
     int confirmed = 0;
     for (var match : plan.matches()) {
       try {

@@ -6,6 +6,35 @@ servers:
 - url: http://localhost:8080
   description: Generated server url
 paths:
+  /api/auction-matching-rules:
+    get:
+      tags:
+      - auction-matching-rules-controller
+      operationId: getAuctionMatchingRules
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuctionMatchingRules'
+    put:
+      tags:
+      - auction-matching-rules-controller
+      operationId: updateAuctionMatchingRules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRules'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuctionMatchingRules'
   /api/auction-results/{id}/corrections:
     post:
       tags:
@@ -61,6 +90,13 @@ paths:
       tags:
       - fax-auction-result-controller
       operationId: autoMatch
+      parameters:
+      - name: rulesVersion
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
       responses:
         '200':
           description: OK
@@ -464,6 +500,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseFaxResultPageFaxAuctionResultGroup'
+  /api/auction-results/auto-match/preview:
+    get:
+      tags:
+      - fax-auction-result-controller
+      operationId: previewAutomaticMatching
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAutoMatchPreview'
   /api/auction-proceeds/{id}:
     get:
       tags:
@@ -671,6 +719,13 @@ components:
           $ref: '#/components/schemas/AuctionLotResponse'
         message:
           type: string
+    ApiResponseAuctionMatchingRules:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AuctionMatchingRules'
+        message:
+          type: string
     ApiResponseAuctionProceedsResponse:
       type: object
       properties:
@@ -683,6 +738,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AuctionTrackingSummaryResponse'
+        message:
+          type: string
+    ApiResponseAutoMatchPreview:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AutoMatchPreview'
         message:
           type: string
     ApiResponseAutoMatchResult:
@@ -1186,6 +1248,33 @@ components:
       required:
       - reason
       - status
+    AuctionMatchingRules:
+      type: object
+      properties:
+        genusAliases:
+          type: object
+          additionalProperties:
+            type: string
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketRule'
+        memoAliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoAlias'
+        printedNamesAllowMemo:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        varietyAliases:
+          type: object
+          additionalProperties:
+            type: string
+        version:
+          type: integer
+          format: int64
     AuctionProceedsResponse:
       type: object
       properties:
@@ -1412,6 +1501,20 @@ components:
         waitingQuantity:
           type: integer
           format: int32
+    AutoMatchPreview:
+      type: object
+      properties:
+        pendingCount:
+          type: integer
+          format: int64
+        proposedCount:
+          type: integer
+          format: int32
+        rulesVersion:
+          type: integer
+          format: int64
+        searchLimitReached:
+          type: boolean
     AutoMatchResult:
       type: object
       properties:
@@ -1514,18 +1617,18 @@ components:
         matchingReason:
           type: string
           enum:
-          - UNIQUE_EXACT_FILL
           - UNIQUE_SPLIT
-          - COMMON_OPTIMAL_BATCH
           - COMMON_FEASIBLE_BATCH
           - UNIQUE_FAILED_CANDIDATE
           - NO_CANDIDATES
           - INSUFFICIENT_QUANTITY
           - MULTIPLE_ALLOCATIONS
-          - QUANTITY_CONFLICT
           - SEARCH_LIMIT
           - HISTORICAL_REVIEW
           - REVIEW_REQUIRED
+        matchingRulesVersion:
+          type: integer
+          format: int64
         observationId:
           type: integer
           format: int64
@@ -1802,6 +1905,113 @@ components:
       - amount
       - idempotencyKey
       - paymentDate
+    MarketRule:
+      type: object
+      properties:
+        gradeOrder:
+          type: array
+          items:
+            type: string
+            enum:
+            - VARIETY_SUFFIX
+            - QUALITY
+            - GRADE
+            - MEMO
+        ignoredPrintedGrades:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        inheritMemo:
+          type: boolean
+        market:
+          type: string
+        maxRounds:
+          type: integer
+          format: int32
+        readMemoVariety:
+          type: boolean
+    MarketSettings:
+      type: object
+      properties:
+        gradeOrder:
+          type: array
+          items:
+            type: string
+            enum:
+            - VARIETY_SUFFIX
+            - QUALITY
+            - GRADE
+            - MEMO
+          maxItems: 4
+          minItems: 1
+        ignoredPrintedGrades:
+          type: array
+          items:
+            type: string
+            maxLength: 10
+            minLength: 0
+          maxItems: 5
+          minItems: 0
+          uniqueItems: true
+        inheritMemo:
+          type: boolean
+        market:
+          type: string
+          minLength: 1
+        maxRounds:
+          type: integer
+          format: int32
+          maximum: 30
+          minimum: 1
+        readMemoVariety:
+          type: boolean
+      required:
+      - gradeOrder
+      - ignoredPrintedGrades
+      - market
+    MemoAlias:
+      type: object
+      properties:
+        genus:
+          type: string
+        market:
+          type: string
+        source:
+          type: string
+        varieties:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+    MemoRule:
+      type: object
+      properties:
+        genus:
+          type: string
+          maxLength: 150
+          minLength: 0
+        market:
+          type: string
+          maxLength: 150
+          minLength: 0
+        source:
+          type: string
+          maxLength: 150
+          minLength: 0
+        varieties:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+            minLength: 0
+          maxItems: 20
+          minItems: 0
+          uniqueItems: true
+      required:
+      - market
+      - source
+      - varieties
     OrchidGroupMutationDetails:
       type: object
       properties:
@@ -1888,3 +2098,44 @@ components:
         totalPages:
           type: integer
           format: int32
+    UpdateRules:
+      type: object
+      properties:
+        genusAliases:
+          type: object
+          additionalProperties:
+            type: string
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketSettings'
+          maxItems: 2
+          minItems: 2
+        memoAliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoRule'
+          maxItems: 200
+          minItems: 0
+        printedNamesAllowMemo:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+            minLength: 0
+          maxItems: 300
+          minItems: 0
+          uniqueItems: true
+        varietyAliases:
+          type: object
+          additionalProperties:
+            type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - genusAliases
+      - markets
+      - memoAliases
+      - printedNamesAllowMemo
+      - varietyAliases

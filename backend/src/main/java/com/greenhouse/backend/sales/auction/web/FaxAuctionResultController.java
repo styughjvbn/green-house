@@ -3,6 +3,7 @@ package com.greenhouse.backend.sales.auction.web;
 import com.greenhouse.backend.common.api.ApiResponse;
 import com.greenhouse.backend.common.api.PageRequests;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchPreview;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultGroup;
@@ -70,10 +71,18 @@ public class FaxAuctionResultController {
     return ApiResponse.ok(review.detail(id));
   }
 
-  @PostMapping("/auto-match")
-  public ApiResponse<AutoMatchResult> autoMatch(Principal principal) {
+  @GetMapping("/auto-match/preview")
+  public ApiResponse<AutoMatchPreview> previewAutomaticMatching() {
     source.requireReviewEnabled();
-    return ApiResponse.ok(autoMatch.autoMatch(principal == null ? null : principal.getName()));
+    return ApiResponse.ok(autoMatch.preview());
+  }
+
+  @PostMapping("/auto-match")
+  public ApiResponse<AutoMatchResult> autoMatch(
+      @RequestParam(required = false) Long rulesVersion, Principal principal) {
+    source.requireReviewEnabled();
+    return ApiResponse.ok(
+        autoMatch.autoMatch(principal == null ? null : principal.getName(), rulesVersion));
   }
 
   @PostMapping("/{id}/corrections")

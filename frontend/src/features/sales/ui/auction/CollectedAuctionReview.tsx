@@ -17,13 +17,9 @@ const matchingReasonLabels: Record<
   NonNullable<Review["matchingReason"]>,
   string
 > = {
-  UNIQUE_EXACT_FILL:
-    "이 결과와 같은 lot의 결과를 합치면 잔량을 채우는 배분이 하나입니다.",
   UNIQUE_SPLIT: "여러 lot의 남은 수량을 합치면 결과 수량과 정확히 일치합니다.",
-  COMMON_OPTIMAL_BATCH:
-    "잔량을 모두 채우는 lot가 가장 많은 배분에서 이 연결이 일치합니다.",
   COMMON_FEASIBLE_BATCH:
-    "같은 lot를 후보로 둔 결과를 함께 비교했을 때 이 연결이 일치합니다.",
+    "경매일 순으로 수량을 비교해 연결 가능한 lot를 추천했습니다.",
   UNIQUE_FAILED_CANDIDATE:
     "경매일 당시 잔량과 품종·등급이 맞는 유찰 후보입니다.",
   NO_CANDIDATES: "경매 회차와 품종·등급 조건에 맞는 lot가 없습니다.",
@@ -31,8 +27,7 @@ const matchingReasonLabels: Record<
     "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
   MULTIPLE_ALLOCATIONS:
     "가능한 배분이 여러 가지입니다. 연결할 lot를 확인해주세요.",
-  QUANTITY_CONFLICT: "같은 lot를 후보로 둔 결과의 수량이 충돌합니다.",
-  SEARCH_LIMIT: "함께 계산할 후보가 많아 수동 검토가 필요합니다.",
+  SEARCH_LIMIT: "한 번에 비교할 자료가 많아 수동 검토가 필요합니다.",
   HISTORICAL_REVIEW: "당시 잔량으로 찾은 lot에 이후 경매 이력이 있습니다.",
   REVIEW_REQUIRED: "원문이나 정정값을 확인해주세요.",
 };

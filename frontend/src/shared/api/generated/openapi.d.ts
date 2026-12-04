@@ -69,6 +69,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-matching-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuctionMatchingRules"];
+        put: operations["updateAuctionMatchingRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/work-types": {
         parameters: {
             query?: never;
@@ -2373,6 +2389,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/auto-match/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewAutomaticMatching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-proceeds/{id}": {
         parameters: {
             query?: never;
@@ -2942,6 +2974,66 @@ export interface components {
             physicalBedNumber?: number;
             positionUnitCount?: number;
             positionUnitLabel?: string;
+        };
+        MarketSettings: {
+            gradeOrder: ("VARIETY_SUFFIX" | "QUALITY" | "GRADE" | "MEMO")[];
+            ignoredPrintedGrades: string[];
+            inheritMemo?: boolean;
+            market: string;
+            /** Format: int32 */
+            maxRounds?: number;
+            readMemoVariety?: boolean;
+        };
+        MemoRule: {
+            genus?: string;
+            market: string;
+            source: string;
+            varieties: string[];
+        };
+        UpdateRules: {
+            genusAliases: {
+                [key: string]: string;
+            };
+            markets: components["schemas"]["MarketSettings"][];
+            memoAliases: components["schemas"]["MemoRule"][];
+            printedNamesAllowMemo: string[];
+            varietyAliases: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version?: number;
+        };
+        ApiResponseAuctionMatchingRules: {
+            data?: components["schemas"]["AuctionMatchingRules"];
+            message?: string;
+        };
+        AuctionMatchingRules: {
+            genusAliases?: {
+                [key: string]: string;
+            };
+            markets?: components["schemas"]["MarketRule"][];
+            memoAliases?: components["schemas"]["MemoAlias"][];
+            printedNamesAllowMemo?: string[];
+            varietyAliases?: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version?: number;
+        };
+        MarketRule: {
+            gradeOrder?: ("VARIETY_SUFFIX" | "QUALITY" | "GRADE" | "MEMO")[];
+            ignoredPrintedGrades?: string[];
+            inheritMemo?: boolean;
+            market?: string;
+            /** Format: int32 */
+            maxRounds?: number;
+            readMemoVariety?: boolean;
+        };
+        MemoAlias: {
+            genus?: string;
+            market?: string;
+            source?: string;
+            varieties?: string[];
         };
         WorkTypeCreateRequest: {
             name: string;
@@ -4030,7 +4122,9 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            matchingReason?: "UNIQUE_EXACT_FILL" | "UNIQUE_SPLIT" | "COMMON_OPTIMAL_BATCH" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "QUANTITY_CONFLICT" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
+            matchingReason?: "UNIQUE_SPLIT" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
+            /** Format: int64 */
+            matchingRulesVersion?: number;
             /** Format: int64 */
             observationId?: number;
             source?: components["schemas"]["CollectedAuctionRow"];
@@ -6080,6 +6174,19 @@ export interface components {
             items?: components["schemas"]["FaxAuctionResultGroup"][];
             sourceConfigured?: boolean;
         };
+        ApiResponseAutoMatchPreview: {
+            data?: components["schemas"]["AutoMatchPreview"];
+            message?: string;
+        };
+        AutoMatchPreview: {
+            /** Format: int64 */
+            pendingCount?: number;
+            /** Format: int32 */
+            proposedCount?: number;
+            /** Format: int64 */
+            rulesVersion?: number;
+            searchLimitReached?: boolean;
+        };
         ApiResponsePageResponseAuctionProceedsResponse: {
             data?: components["schemas"]["PageResponseAuctionProceedsResponse"];
             message?: string;
@@ -6467,6 +6574,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseBedZonePlacementProfileResponse"];
+                };
+            };
+        };
+    };
+    getAuctionMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionMatchingRules"];
+                };
+            };
+        };
+    };
+    updateAuctionMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRules"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionMatchingRules"];
                 };
             };
         };
@@ -8233,7 +8384,9 @@ export interface operations {
     };
     autoMatch: {
         parameters: {
-            query?: never;
+            query?: {
+                rulesVersion?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10507,6 +10660,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseFaxResultPageFaxAuctionResultGroup"];
+                };
+            };
+        };
+    };
+    previewAutomaticMatching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAutoMatchPreview"];
                 };
             };
         };

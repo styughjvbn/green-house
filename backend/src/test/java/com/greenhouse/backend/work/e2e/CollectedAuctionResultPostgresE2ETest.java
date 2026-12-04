@@ -9,6 +9,10 @@ import com.greenhouse.backend.farm.variety.domain.Variety;
 import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
 import com.greenhouse.backend.sales.api.document.SalesType;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MarketSettings;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MemoRule;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.UpdateRules;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
@@ -18,7 +22,9 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
+import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
+import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepositoryCustom.ShipmentWindow;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
 import com.greenhouse.backend.sales.document.application.SalesQueryService;
@@ -29,6 +35,7 @@ import com.greenhouse.backend.sales.partner.domain.BusinessPartner;
 import com.greenhouse.backend.sales.partner.repository.BusinessPartnerRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -47,6 +54,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   private static final LocalDate SHIPMENT = AUCTION.minusDays(1);
   @Autowired CollectedAuctionImportService imports;
   @Autowired CollectedAuctionAutoMatchService autoMatch;
+  @Autowired AuctionMatchingRulesService matchingRules;
   @Autowired CollectedAuctionReviewService review;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
@@ -61,6 +69,125 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @BeforeEach
   void clearFixture() {
     reset.reset();
+  }
+
+  @Test
+  void previewsAndConfirmsWithTheLatestMatchingRulesWithoutResubmittingTheFax() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var expected = shipment(partner.getId(), 15);
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"241-20","itemName":"시험 별칭",
+           "grade":"2송이","quantity":15,"unitPrice":3000,"saleAmount":45000}]}
+        """);
+    imports.store(
+        new Document("rules", "rules/fax.tif", 1, Instant.parse("2026-06-21T01:00:00Z"), payload));
+    var old = matchingRules.current();
+    assertThat(autoMatch.preview().proposedCount()).isZero();
+    var aliases = new HashMap<>(old.varietyAliases());
+    aliases.put("시험 별칭", "미니퍼플");
+    var command =
+        new UpdateRules(
+            old.version(),
+            aliases,
+            old.genusAliases(),
+            old.memoAliases().stream()
+                .map(
+                    rule ->
+                        new MemoRule(rule.market(), rule.genus(), rule.source(), rule.varieties()))
+                .toList(),
+            old.markets().stream()
+                .map(
+                    rule ->
+                        new MarketSettings(
+                            rule.market(),
+                            rule.inheritMemo(),
+                            rule.readMemoVariety(),
+                            rule.maxRounds(),
+                            rule.gradeOrder(),
+                            rule.ignoredPrintedGrades()))
+                .toList(),
+            old.printedNamesAllowMemo());
+    var updated = matchingRules.update(command);
+    assertThatThrownBy(() -> matchingRules.update(command)).isInstanceOf(ConflictException.class);
+    assertThatThrownBy(() -> autoMatch.autoMatch("tester", old.version()))
+        .isInstanceOf(ConflictException.class);
+    var preview = autoMatch.preview();
+    assertThat(preview.proposedCount()).isEqualTo(1);
+    assertThat(preview.rulesVersion()).isEqualTo(updated.version());
+    long resultId = results.rows(AUCTION, "음성", "241-20", null, 0, 1).getFirst().id();
+    assertThat(review.detail(resultId).suggested())
+        .containsExactly(new CollectedAuctionAllocation(expected.lot(), 15));
+    assertThat(autoMatch.autoMatch("tester", preview.rulesVersion()).confirmedCount()).isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT confirmation ->> 'matchingRulesVersion' FROM auction_collected_results WHERE id = ?",
+                Long.class,
+                resultId))
+        .isEqualTo(updated.version());
+  }
+
+  @Test
+  void readsLotsOnlyInsideTheRequestedShipmentWindows() {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var first = shipment(partner.getId(), 15);
+    var middle =
+        new AuctionShipment(SHIPMENT.plusDays(5), partner.getId(), PartnerType.AUCTION_HOUSE);
+    middle.addLot(new AuctionShipmentLot("카틀레야", "미니퍼플", "2", null, 15));
+    shipments.saveAndFlush(middle);
+    var later =
+        new AuctionShipment(SHIPMENT.plusDays(10), partner.getId(), PartnerType.AUCTION_HOUSE);
+    var lateLot = new AuctionShipmentLot("카틀레야", "미니퍼플", "2", null, 15);
+    later.addLot(lateLot);
+    shipments.saveAndFlush(later);
+    assertThat(
+            lots.findMatchingLots(
+                partner.getId(),
+                List.of(
+                    new ShipmentWindow(SHIPMENT, SHIPMENT.plusDays(5)),
+                    new ShipmentWindow(SHIPMENT.plusDays(10), SHIPMENT.plusDays(11))),
+                10))
+        .extracting(AuctionShipmentLot::getId)
+        .containsExactly(first.lot(), lateLot.getId());
+  }
+
+  @Test
+  void restrictsCandidatesToRegisteredGenusEvenWhenAnotherGenusHasTheMemoVariety()
+      throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    varieties.saveAndFlush(new Variety("FAX-GENUS", "테스트속", "CA15", null, "3치", true, null, null));
+    var shipment = new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
+    var sameGenus = new AuctionShipmentLot("테스트속", "CA15", "2", null, 15);
+    var otherGenus = new AuctionShipmentLot("카틀레야", "CA15", "2", null, 15);
+    shipment.addLot(sameGenus);
+    shipment.addLot(otherGenus);
+    shipments.saveAndFlush(shipment);
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"genus","itemName":"기타란","variety":"테스트 속",
+           "grade":"2송이","memo":"CA15","quantity":15,"unitPrice":5000,"saleAmount":75000}]}
+        """);
+    imports.store(new Document("genus", "genus/fax.tif", 1, Instant.EPOCH, payload));
+
+    var id = results.rows(AUCTION, "음성", "genus", null, 0, 1).getFirst().id();
+    var detail = review.detail(id);
+    assertThat(detail.candidates())
+        .extracting(candidate -> candidate.lotId())
+        .containsExactly(sameGenus.getId());
+    assertThat(detail.suggested())
+        .containsExactly(new CollectedAuctionAllocation(sameGenus.getId(), 15));
   }
 
   @Test
@@ -93,13 +220,13 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
           pool.submit(
               () -> {
                 start.await();
-                return autoMatch.autoMatch("reviewer");
+                return autoMatch.autoMatch("reviewer", null);
               });
       var second =
           pool.submit(
               () -> {
                 start.await();
-                return autoMatch.autoMatch("reviewer");
+                return autoMatch.autoMatch("reviewer", null);
               });
       start.countDown();
       assertThat(
@@ -122,7 +249,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                 String.class,
                 id("233-10")))
         .isEqualTo("true");
-    var retry = autoMatch.autoMatch("reviewer");
+    var retry = autoMatch.autoMatch("reviewer", null);
     assertThat(retry.confirmedCount()).isZero();
     assertThat(retry.remainingCount()).isEqualTo(2);
     assertThat(retry.searchLimitReached()).isFalse();
@@ -146,7 +273,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         """);
     imports.store(new Document("same-day", "same-day/fax.tif", 1, Instant.EPOCH, payload));
 
-    var outcome = autoMatch.autoMatch("reviewer");
+    var outcome = autoMatch.autoMatch("reviewer", null);
 
     assertThat(outcome.confirmedCount()).isEqualTo(1);
     assertThat(outcome.remainingCount()).isEqualTo(1);
@@ -182,13 +309,13 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
             new CollectedAuctionAllocation(right.lot(), 18));
     assertThat(review.detail(id).suggested()).isEqualTo(expected);
 
-    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isEqualTo(1);
+    assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isEqualTo(1);
     assertThat(review.detail(id).allocations()).isEqualTo(expected);
     assertThat(sales.getSalesSlip(left.slip()).totalAmount()).isEqualTo(12 * unitPrice);
     assertThat(sales.getSalesSlip(right.slip()).totalAmount()).isEqualTo(18 * unitPrice);
     assertThat(lots.findById(left.lot()).orElseThrow().getWaitingQuantity())
         .isEqualTo(unitPrice == 0 ? 12 : 0);
-    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isZero();
+    assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isZero();
   }
 
   @Test
@@ -214,7 +341,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(detail.comparison().flowers().count()).isEqualTo(2);
     assertThat(detail.candidates()).hasSize(2);
     assertThat(detail.suggested()).isEmpty();
-    assertThat(autoMatch.autoMatch("reviewer").confirmedCount()).isZero();
+    assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isZero();
     var invalid =
         new ConfirmCollectedAuctionResult(
             detail.observationId(),
@@ -319,7 +446,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void usesAdjacentV3NameOnlyWhenTheShipmentListSupportsIt() throws Exception {
+  void interpretsAdjacentV3NameBeforeCheckingOriginalCandidates() throws Exception {
     var payload =
         new ObjectMapper()
             .readTree(
@@ -352,7 +479,8 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(matched.candidates())
         .extracting(candidate -> candidate.lotId())
         .containsExactly(expectedLot.lot());
-    assertThat(matched.suggested()).isEmpty();
+    assertThat(matched.suggested())
+        .containsExactly(new CollectedAuctionAllocation(expectedLot.lot(), 15));
 
     var originalShipment =
         new AuctionShipment(SHIPMENT, partner.getId(), PartnerType.AUCTION_HOUSE);
@@ -360,13 +488,13 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     originalShipment.addLot(originalLot);
     shipments.saveAndFlush(originalShipment);
     var preferred = review.detail(resultId);
-    assertThat(preferred.comparison().name()).isEqualTo("카들레아");
+    assertThat(preferred.comparison().name()).isEqualTo("카틀레야");
     assertThat(preferred.suggested())
-        .containsExactly(new CollectedAuctionAllocation(originalLot.getId(), 15));
+        .containsExactly(new CollectedAuctionAllocation(expectedLot.lot(), 15));
   }
 
   @Test
-  void recommendsCompetingRowsTogetherWhenLateShipmentBecomesAvailable() throws Exception {
+  void recalculatesGreedyRecommendationsWhenLateShipmentBecomesAvailable() throws Exception {
     var partner =
         partners.saveAndFlush(
             new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
@@ -396,27 +524,31 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         new Document("next", "next/fax.tif", 1, Instant.parse("2026-06-28T00:00:00Z"), next));
     long firstId = results.rows(AUCTION, "음성", "233-10", null, 0, 1).getFirst().id();
     long nextId = results.rows(AUCTION.plusDays(7), "음성", "244-10", null, 0, 1).getFirst().id();
-    assertThat(review.detail(firstId).suggested()).isEmpty();
+    assertThat(review.detail(firstId).suggested())
+        .containsExactly(new CollectedAuctionAllocation(lower.lot(), 30));
 
     var higher = shipment(partner.getId(), 30, "3송이~");
 
     var beforeConfirm = review.detail(firstId);
-    assertThat(beforeConfirm.suggested())
-        .containsExactly(new CollectedAuctionAllocation(higher.lot(), 30));
+    assertThat(beforeConfirm.suggested()).isEmpty();
+    assertThat(beforeConfirm.matchingReason())
+        .isEqualTo(AuctionLotMatcher.Reason.MULTIPLE_ALLOCATIONS);
     assertThat(review.detail(nextId).suggested())
         .containsExactly(new CollectedAuctionAllocation(lower.lot(), 15));
     assertThat(review.detail(nextId).candidates().getFirst().auctionRound()).isEqualTo(2);
     review.confirm(
         firstId,
         new ConfirmCollectedAuctionResult(
-            beforeConfirm.observationId(), null, beforeConfirm.suggested()),
+            beforeConfirm.observationId(),
+            null,
+            List.of(new CollectedAuctionAllocation(higher.lot(), 30))),
         "reviewer");
     assertThat(
             jdbc.queryForObject(
                 "SELECT confirmation ->> 'recommendationReason' FROM auction_collected_results WHERE id = ?",
                 String.class,
                 firstId))
-        .isEqualTo("COMMON_OPTIMAL_BATCH");
+        .isNull();
   }
 
   @ParameterizedTest

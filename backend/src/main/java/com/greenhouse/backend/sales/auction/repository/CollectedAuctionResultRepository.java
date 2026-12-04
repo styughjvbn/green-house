@@ -252,12 +252,7 @@ public class CollectedAuctionResultRepository {
       String printedVariety,
       boolean varietyUnreadable,
       String section,
-      int sourceLine,
-      String inheritedMemo,
-      String ocrNameCandidate,
-      Integer memoPage,
-      Integer memoTable,
-      Integer memoRow) {}
+      int sourceLine) {}
 
   public List<LocalDate> matchingDates(String market) {
     return jdbc.sql(
@@ -280,13 +275,7 @@ public class CollectedAuctionResultRepository {
                     ELSE NULLIF(o.original_row ->> 'variety', '') END AS printed_variety,
                cultivar.unreadable AS variety_unreadable,
                coalesce(o.original_row ->> 'table', '1') AS section,
-               coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line,
-               CASE WHEN jsonb_exists(o.original_row, 'table') THEN o.original_row ->> 'inheritedMemo'
-                    ELSE legacy.memo END AS inherited_memo,
-               o.original_row ->> 'itemNameCandidate' AS ocr_candidate,
-               CAST(o.original_row #>> '{memoSource,page}' AS integer) AS memo_page,
-               CAST(o.original_row #>> '{memoSource,table}' AS integer) AS memo_table,
-               coalesce(CAST(o.original_row #>> '{memoSource,row}' AS integer), legacy.memo_row) AS memo_row
+               coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line
         FROM current_rows c
         JOIN auction_collected_observations o ON o.id = c.observation_id
         LEFT JOIN LATERAL (
@@ -306,20 +295,6 @@ public class CollectedAuctionResultRepository {
           SELECT id, reason, corrected FROM auction_collected_corrections
           WHERE observation_id = o.id ORDER BY id DESC LIMIT 1
         ) revision ON true
-        LEFT JOIN LATERAL (
-          SELECT CASE WHEN comparison.same_item AND NOT comparison.unreadable
-                      THEN prior.raw ->> 'memo' END AS memo, prior.row_number AS memo_row
-          FROM auction_collected_observations prior
-          CROSS JOIN LATERAL (
-            SELECT regexp_replace(lower(prior.raw ->> 'itemName'), '[[:space:]]+', '', 'g')
-                = regexp_replace(lower(o.raw ->> 'itemName'), '[[:space:]]+', '', 'g') AS same_item,
-                coalesce(jsonb_exists_any(prior.raw -> 'reviewFields', ARRAY['memo','itemName']), false) AS unreadable
-          ) comparison
-          WHERE prior.document_id = o.document_id AND prior.source_version = o.source_version
-            AND prior.page_number = o.page_number AND prior.row_number < o.row_number
-            AND (comparison.same_item IS NOT TRUE OR comparison.unreadable OR prior.raw ->> 'memo' IS NOT NULL)
-          ORDER BY prior.row_number DESC LIMIT 1
-        ) legacy ON NOT (jsonb_exists(o.original_row, 'table')) AND c.market = '음성'
         WHERE c.market = :market AND c.auction_date IS NOT NULL
           AND c.confirmed_observation_id IS NULL
         ORDER BY c.auction_date, c.id LIMIT :limit
@@ -340,12 +315,7 @@ public class CollectedAuctionResultRepository {
                   rs.getString("printed_variety"),
                   rs.getBoolean("variety_unreadable"),
                   rs.getString("section"),
-                  rs.getInt("source_line"),
-                  rs.getString("inherited_memo"),
-                  rs.getString("ocr_candidate"),
-                  rs.getObject("memo_page", Integer.class),
-                  rs.getObject("memo_table", Integer.class),
-                  rs.getObject("memo_row", Integer.class));
+                  rs.getInt("source_line"));
             })
         .list();
   }
@@ -358,41 +328,42 @@ public class CollectedAuctionResultRepository {
         .isPresent();
   }
 
-  public record FaxContext(
-      boolean ordered, String inheritedMemo, String itemNameCandidate, boolean repeatedName) {}
+  public record DocumentRow(
+      long observationId,
+      String document,
+      int version,
+      int page,
+      int row,
+      CollectedAuctionRow values,
+      JsonNode original) {}
 
-  public FaxContext faxContext(long observationId) {
+  public List<DocumentRow> documentRows(List<Long> observationIds, int limit) {
+    if (observationIds.isEmpty()) return List.of();
     return jdbc.sql(
             """
-            SELECT original_row -> 'table' IS NOT NULL AS ordered,
-                   original_row ->> 'inheritedMemo' AS memo,
-                   original_row ->> 'itemNameCandidate' AS candidate,
-                   original_row -> 'itemNameCandidateRepeated' = 'true'::jsonb AS repeated
-            FROM auction_collected_observations WHERE id = :id
+            WITH pages AS (
+              SELECT DISTINCT document_id, source_version, page_number
+              FROM auction_collected_observations WHERE id IN (:ids)
+            )
+            SELECT o.id, o.document_id, o.source_version, o.page_number, o.row_number,
+                   o.raw::text AS raw, o.original_row::text AS original
+            FROM pages p JOIN auction_collected_observations o
+              USING (document_id, source_version, page_number)
+            ORDER BY o.document_id, o.source_version, o.page_number, o.row_number
+            LIMIT :limit
             """)
-        .param("id", observationId)
+        .param("ids", observationIds)
+        .param("limit", limit)
         .query(
             (rs, index) ->
-                new FaxContext(
-                    rs.getBoolean("ordered"),
-                    rs.getString("memo"),
-                    rs.getString("candidate"),
-                    rs.getBoolean("repeated")))
-        .single();
-  }
-
-  public List<CollectedAuctionRow> preceding(Current current) {
-    return jdbc.sql(
-            """
-        SELECT raw::text FROM auction_collected_observations
-        WHERE document_id = :document AND source_version = :version AND page_number = :page
-          AND row_number < :row ORDER BY row_number DESC LIMIT 100
-        """)
-        .param("document", current.documentId())
-        .param("version", current.version())
-        .param("page", current.page())
-        .param("row", current.row())
-        .query((rs, index) -> decode(rs.getString(1)))
+                new DocumentRow(
+                    rs.getLong("id"),
+                    rs.getString("document_id"),
+                    rs.getInt("source_version"),
+                    rs.getInt("page_number"),
+                    rs.getInt("row_number"),
+                    decode(rs.getString("raw")),
+                    readTree(rs.getString("original"))))
         .list();
   }
 
@@ -480,6 +451,14 @@ public class CollectedAuctionResultRepository {
   private String encode(Object value) {
     try {
       return mapper.writeValueAsString(value);
+    } catch (JsonProcessingException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
+  private JsonNode readTree(String json) {
+    try {
+      return mapper.readTree(json);
     } catch (JsonProcessingException error) {
       throw new IllegalStateException(error);
     }

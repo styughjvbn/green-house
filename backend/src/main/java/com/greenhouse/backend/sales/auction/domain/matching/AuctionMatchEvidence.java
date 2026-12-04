@@ -1,21 +1,41 @@
 package com.greenhouse.backend.sales.auction.domain.matching;
 
+import static com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchingRules.comparisonKey;
+
 import com.greenhouse.backend.sales.auction.domain.AuctionGrade;
-import java.text.Normalizer;
-import java.util.Locale;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 final class AuctionMatchEvidence {
-  private static final Set<String> VARIETIES =
-      Set.of(
-          "CA15", "럭키", "핑크레이디", "핑크러브", "레니마커스", "덴", "연", "혼합", "해피송", "미니퍼플", "아리송", "알로하",
-          "트리포라레이디", "지고베타");
-  private static final Set<String> MIX = Set.of("핑크러브", "미니퍼플", "아리송");
-  private static final Map<String, String> ALIASES =
-      Map.of("온시알로하", "알로하", "핑크레이디1", "핑크레이디", "지고베타디움", "지고베타", "기타", "혼합");
+  private final Set<String> configuredVarieties;
+  private final AuctionMatchingRules rules;
+  private final Map<String, String> aliases = new HashMap<>();
+  private final Map<String, String> genusAliases = new HashMap<>();
+  private final Map<MemoKey, Set<String>> memoAliases = new HashMap<>();
 
-  private AuctionMatchEvidence() {}
+  private record MemoKey(String market, String genus, String memo) {}
+
+  AuctionMatchEvidence(AuctionMatchingRules rules) {
+    this.rules = rules;
+    rules
+        .varietyAliases()
+        .forEach((source, target) -> aliases.put(comparisonKey(source), comparisonKey(target)));
+    rules
+        .genusAliases()
+        .forEach(
+            (source, target) -> genusAliases.put(comparisonKey(source), comparisonKey(target)));
+    configuredVarieties =
+        rules.printedNamesAllowMemo().stream()
+            .map(this::variety)
+            .collect(Collectors.toUnmodifiableSet());
+    for (var alias : rules.memoAliases())
+      memoAliases.put(
+          new MemoKey(alias.market(), comparisonKey(alias.genus()), comparisonKey(alias.source())),
+          alias.varieties().stream().map(this::variety).collect(Collectors.toUnmodifiableSet()));
+  }
 
   record Reading(
       Set<String> names,
@@ -33,21 +53,17 @@ final class AuctionMatchEvidence {
     }
   }
 
-  static String key(String value) {
-    return value == null
-        ? ""
-        : Normalizer.normalize(value, Normalizer.Form.NFKC)
-            .replaceAll("[\\s()·,~\\-]", "")
-            .toUpperCase(Locale.ROOT);
+  int maxRounds(String market) {
+    return rules.forMarket(market).maxRounds();
   }
 
-  static String variety(String value) {
-    String key = key(value);
-    return ALIASES.getOrDefault(key, key);
+  String variety(String value) {
+    String key = comparisonKey(value);
+    return aliases.getOrDefault(key, key);
   }
 
-  static boolean isKnownVariety(String name) {
-    return VARIETIES.contains(variety(name));
+  boolean isKnownVariety(String name) {
+    return configuredVarieties.contains(variety(name));
   }
 
   static AuctionGrade grade(String raw) {
@@ -56,43 +72,79 @@ final class AuctionMatchEvidence {
 
   static String gradeKey(String raw) {
     var grade = grade(raw);
-    return grade == null ? key(raw) : grade.normalized();
+    return grade == null ? comparisonKey(raw) : grade.normalized();
   }
 
-  static Reading read(AuctionLotMatcher.Row row) {
+  Reading read(AuctionLotMatcher.Row row, String requiredGenus) {
+    return read(row, requiredGenus, false, Set.of());
+  }
+
+  Reading readMemoFallback(
+      AuctionLotMatcher.Row row, String requiredGenus, Set<String> lotVarieties) {
+    return read(row, requiredGenus, true, lotVarieties);
+  }
+
+  private Reading read(
+      AuctionLotMatcher.Row row,
+      String requiredGenus,
+      boolean useMemoFallback,
+      Set<String> lotVarieties) {
     String printed = variety(row.item());
-    String family = family(printed);
+    String family = family(requiredGenus.isEmpty() ? printed : requiredGenus);
     String memo = variety(row.memo());
-    if ("혼합".equals(key(row.grade())) && (memo.isEmpty() || grade(row.memo()) != null)) memo = "혼합";
+    if ("혼합".equals(comparisonKey(row.grade())) && (memo.isEmpty() || grade(row.memo()) != null))
+      memo = "혼합";
     boolean eumsung = "음성".equals(row.venue());
-    String preferred =
-        row.variety() != null && !row.variety().isBlank() ? row.variety() : row.item();
+    var profile = rules.forMarket(row.venue());
+    String preferred = preferredName(row);
     String[] parts = preferred == null ? new String[0] : preferred.split("/", 2);
     String name = parts.length == 0 ? "" : variety(parts[0]);
-    AuctionGrade suffix = !eumsung && parts.length == 2 ? grade(parts[1]) : null;
-    AuctionGrade printedGrade = grade(row.grade());
-    AuctionGrade quality = grade(row.quality());
-    AuctionGrade memoGrade = grade(row.memo());
-    AuctionGrade comparison =
-        suffix != null
-            ? suffix
-            : quality != null
-                ? quality
-                : printedGrade != null
-                        && (!eumsung
-                            || !Set.of("특", "특상")
-                                .contains(printedGrade.label() == null ? "" : printedGrade.label()))
-                    ? printedGrade
-                    : memoGrade;
+    var suffix = parts.length == 2 ? grade(parts[1]) : null;
+    var printedGrade = grade(row.grade());
+    var quality = grade(row.quality());
+    var memoGrade = grade(row.memo());
+    var comparison =
+        profile.gradeOrder().stream()
+            .map(
+                field ->
+                    switch (field) {
+                      case VARIETY_SUFFIX -> suffix;
+                      case QUALITY -> quality;
+                      case GRADE ->
+                          printedGrade != null
+                                  && printedGrade.label() != null
+                                  && profile.ignoredPrintedGrades().contains(printedGrade.label())
+                              ? null
+                              : printedGrade;
+                      case MEMO -> memoGrade;
+                    })
+            .filter(Objects::nonNull)
+            .findFirst()
+            .orElse(null);
     boolean explicit = row.variety() != null && !row.variety().isBlank();
     boolean broad =
-        !explicit
-            && (name.isEmpty()
-                || !family.isEmpty() && name.equals(family) && !VARIETIES.contains(name));
-    if (eumsung && !explicit && (broad || VARIETIES.contains(printed) || "혼합".equals(memo))) {
-      if ("카틀레야".equals(family) && "아리송핑크".equals(memo)) {
+        !requiredGenus.isEmpty()
+            || !explicit
+                && (name.isEmpty()
+                    || !family.isEmpty()
+                        && name.equals(family)
+                        && !configuredVarieties.contains(name));
+    var memoAlias =
+        memoAliases.getOrDefault(
+            new MemoKey(row.venue(), family, memo),
+            memoAliases.get(new MemoKey(row.venue(), "", memo)));
+    if ((profile.readMemoVariety() || memoAlias != null)
+        && (useMemoFallback
+            || !requiredGenus.isEmpty()
+            || !explicit
+                && (broad
+                    || configuredVarieties.contains(printed)
+                    || "혼합".equals(memo)
+                    || memoAlias != null))) {
+      var alias = memoAlias;
+      if (alias != null && alias.size() > 1)
         return new Reading(
-            MIX,
+            alias,
             family,
             comparison,
             printedGrade,
@@ -102,11 +154,20 @@ final class AuctionMatchEvidence {
             false,
             true,
             true);
-      }
-      if ("레이디".equals(memo))
-        memo = "온시디움".equals(family) ? "트리포라레이디" : "카틀레야".equals(family) ? "핑크레이디" : "";
-      if ("퍼플".equals(memo) && !"온시디움".equals(family)) memo = "미니퍼플";
-      if (VARIETIES.contains(memo))
+      if (alias != null && !alias.isEmpty())
+        return new Reading(
+            alias,
+            family,
+            comparison,
+            printedGrade,
+            row.inheritedMemo(),
+            false,
+            false,
+            false,
+            true,
+            false);
+      if (alias != null) memo = "";
+      if (configuredVarieties.contains(memo) || useMemoFallback && lotVarieties.contains(memo))
         return new Reading(
             Set.of(memo),
             family,
@@ -139,8 +200,19 @@ final class AuctionMatchEvidence {
         false);
   }
 
+  String requiredGenus(AuctionLotMatcher.Row row, Set<String> genera) {
+    String preferred = preferredName(row);
+    String name = preferred == null ? "" : comparisonKey(preferred.split("/", 2)[0]);
+    String normalized = genusAliases.getOrDefault(name, name);
+    return genera.contains(normalized) ? normalized : "";
+  }
+
+  private static String preferredName(AuctionLotMatcher.Row row) {
+    return row.variety() != null && !row.variety().isBlank() ? row.variety() : row.item();
+  }
+
   static String family(String value) {
-    String name = key(value);
+    String name = comparisonKey(value);
     if (name.contains("온시") || name.contains("알로하") || name.contains("트리포라")) return "온시디움";
     if (name.contains("카틀레야") || name.contains("카틀레아") || name.contains("카들레아")) return "카틀레야";
     if (name.contains("덴드로") || name.equals("덴")) return "덴";

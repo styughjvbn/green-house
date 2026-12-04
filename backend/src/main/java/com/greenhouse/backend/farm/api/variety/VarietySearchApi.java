@@ -13,5 +13,8 @@ public interface VarietySearchApi {
   /** 세션 초기 참고용 전체 이름. 활성 품종 중 수량과 무관하게 연결된 난 묶음이 있는 이름을 중복 제거한다. */
   List<String> findActiveNamesWithLinkedGroups();
 
+  /** 품종관리에 등록된 속 이름. 과거 출하를 조회할 때 비활성 품종의 속도 포함한다. */
+  List<String> findGenera();
+
   record Option(Long id, String name, String genus, boolean active) {}
 }

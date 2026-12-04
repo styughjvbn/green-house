@@ -21,7 +21,6 @@ import com.greenhouse.backend.sales.auction.repository.AuctionResultLineReposito
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.Current;
-import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.FaxContext;
 import com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -62,6 +61,7 @@ public class CollectedAuctionReviewService {
   private final AuctionAttemptRepository attempts;
   private final Clock clock;
   private final CollectedAuctionMatchingService matching;
+  private final AuctionMatchingRulesService rules;
   private final EntityManager entityManager;
 
   public record CollectedAuctionCandidate(
@@ -110,7 +110,8 @@ public class CollectedAuctionReviewService {
       boolean correctable,
       Reason matchingReason,
       Long historicalLotId,
-      AppliedMemoSource appliedMemoSource) {}
+      AppliedMemoSource appliedMemoSource,
+      Long matchingRulesVersion) {}
 
   public CollectedAuctionResultDetail detail(long id) {
     return detail(collected.get(id));
@@ -119,8 +120,7 @@ public class CollectedAuctionReviewService {
   private CollectedAuctionResultDetail detail(Current result) {
     var correction = collected.latestCorrection(result.observationId());
     var values = correction == null ? result.raw() : correction.values();
-    var context = collected.faxContext(result.observationId());
-    var comparison = comparison(result, values, context, correction == null);
+    var comparison = CollectedAuctionNormalization.compare(values, values.memo());
     var allocations =
         collected.allocations(result.id()).stream()
             .map(
@@ -133,20 +133,34 @@ public class CollectedAuctionReviewService {
             && result.confirmedObservationId() == null
             && values.hasBusinessIdentity()
             && !result.identityChanged();
-    var candidateName = correction == null ? context.itemNameCandidate() : null;
     boolean v4 = correctable && V4_MARKETS.contains(values.market());
     var ranked =
         v4 ? matching.recommend(result, correction == null ? null : correction.id(), market) : null;
     List<CollectedAuctionCandidate> matches;
     List<CollectedAuctionAllocation> suggested = List.of();
-    if (ranked != null && !ranked.incomplete()) {
+    if (ranked != null && ranked.reason() != Reason.SEARCH_LIMIT) {
       matches = candidates(ranked);
       suggested = suggested(ranked);
       comparison = comparison(values, ranked);
     } else if (correctable) {
-      var found = findCandidates(values, market, comparison, candidateName, context.repeatedName());
-      comparison = found.comparison();
-      matches = found.lots();
+      if (correction == null) {
+        var originals =
+            collected.documentRows(
+                List.of(result.observationId()),
+                CollectedAuctionMatchingService.DOCUMENT_CONTEXT_LIMIT + 1);
+        if (originals.size() <= CollectedAuctionMatchingService.DOCUMENT_CONTEXT_LIMIT) {
+          var context = AuctionDocumentContext.read(originals);
+          var configuration = rules.current();
+          var memo =
+              context.inheritedMemos(configuration::inheritsMemo).get(result.observationId());
+          comparison =
+              CollectedAuctionNormalization.compare(
+                  values,
+                  memo == null ? values.memo() : memo.value(),
+                  context.correctedNames().getOrDefault(result.observationId(), values.itemName()));
+        }
+      }
+      matches = findCandidates(values, market, comparison);
     } else {
       matches = List.of();
     }
@@ -182,7 +196,8 @@ public class CollectedAuctionReviewService {
         correctable,
         ranked == null ? null : ranked.reason(),
         ranked == null ? null : ranked.historicalLotId(),
-        ranked == null ? null : ranked.memoSource());
+        ranked == null ? null : ranked.memoSource(),
+        ranked == null ? null : ranked.rulesVersion());
   }
 
   @Transactional
@@ -256,6 +271,7 @@ public class CollectedAuctionReviewService {
             detail.comparison(),
             detail.suggested().equals(allocations) ? detail.matchingReason() : null,
             detail.appliedMemoSource(),
+            detail.matchingRulesVersion(),
             chosen,
             allocations,
             false),
@@ -263,7 +279,8 @@ public class CollectedAuctionReviewService {
     return detail(collected.get(id));
   }
 
-  record AutomaticMatchPlan(List<AutomaticMatch> matches, boolean searchLimitReached) {}
+  record AutomaticMatchPlan(
+      List<AutomaticMatch> matches, boolean searchLimitReached, long rulesVersion) {}
 
   record AutomaticMatch(
       Current source, Long correctionId, long marketId, ConfirmationSnapshot confirmation) {}
@@ -272,18 +289,17 @@ public class CollectedAuctionReviewService {
   AutomaticMatchPlan planAutomaticMatches() {
     var matches = new ArrayList<AutomaticMatch>();
     boolean searchLimitReached = false;
+    var configuration = rules.current();
     for (var venue : V4_MARKETS) {
       var market = marketId(venue);
       if (market == null) continue;
-      var snapshot = matching.snapshot(venue, market);
+      var snapshot = matching.snapshot(venue, market, configuration);
       if (snapshot == null) {
         searchLimitReached = true;
         continue;
       }
-      var recommendations = matching.recommendations(snapshot);
       for (var row : snapshot.rows()) {
-        var ranked = recommendations.get(row.current().id());
-        searchLimitReached |= ranked.reason() == Reason.SEARCH_LIMIT;
+        var ranked = matching.recommendation(snapshot, row);
         if (ranked.suggested().isEmpty()) continue;
         var correction = row.correction();
         var values = correction == null ? row.current().raw() : correction.values();
@@ -304,6 +320,7 @@ public class CollectedAuctionReviewService {
                     comparison,
                     ranked.reason(),
                     ranked.memoSource(),
+                    ranked.rulesVersion(),
                     chosen,
                     allocations,
                     true)));
@@ -313,7 +330,8 @@ public class CollectedAuctionReviewService {
         Comparator.comparing((AutomaticMatch match) -> match.source().raw().auctionDate())
             .thenComparing(match -> match.confirmation().values().saleAmount() == 0)
             .thenComparingLong(match -> match.source().id()));
-    return new AutomaticMatchPlan(List.copyOf(matches), searchLimitReached);
+    return new AutomaticMatchPlan(
+        List.copyOf(matches), searchLimitReached, configuration.version());
   }
 
   @Transactional
@@ -371,6 +389,7 @@ public class CollectedAuctionReviewService {
       Comparison comparison,
       Reason recommendationReason,
       AppliedMemoSource appliedMemoSource,
+      Long matchingRulesVersion,
       List<CollectedAuctionCandidate> candidates,
       List<CollectedAuctionAllocation> allocations,
       boolean automatic) {}
@@ -421,75 +440,52 @@ public class CollectedAuctionReviewService {
     return houses.size() == 1 ? houses.getFirst().id() : null;
   }
 
-  private record CandidateSearch(Comparison comparison, List<CollectedAuctionCandidate> lots) {}
-
-  private CandidateSearch findCandidates(
-      CollectedAuctionRow values,
-      long market,
-      Comparison comparison,
-      String candidateName,
-      boolean repeatedName) {
-    if (comparison.name() == null) return new CandidateSearch(comparison, List.of());
+  private List<CollectedAuctionCandidate> findCandidates(
+      CollectedAuctionRow values, long market, Comparison comparison) {
+    if (comparison.name() == null) return List.of();
     var end = values.shipmentDate() == null ? values.auctionDate() : values.shipmentDate();
     var start = values.auctionDate().minusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS);
-    if (end.isAfter(values.auctionDate()) || end.isBefore(start))
-      return new CandidateSearch(comparison, List.of());
+    if (end.isAfter(values.auctionDate()) || end.isBefore(start)) return List.of();
     if (values.shipmentDate() != null) start = end;
     var rows =
         lots.findCollectedCandidates(
             List.of(market), start, end, PageRequest.ofSize(CANDIDATE_LIMIT + 1));
     // An incomplete candidate set must not present a misleading unique suggestion.
-    if (rows.size() > CANDIDATE_LIMIT) return new CandidateSearch(comparison, List.of());
-    var originalName = comparison.name();
+    if (rows.size() > CANDIDATE_LIMIT) return List.of();
     var matchingLots =
-        rows.stream().filter(lot -> matchesName(values.market(), originalName, lot)).toList();
-    if (matchingLots.isEmpty() && candidateName != null) {
-      var corrected =
-          CollectedAuctionNormalization.compare(values, comparison.memo(), candidateName);
-      var correctedLots =
-          rows.stream().filter(lot -> matchesName(values.market(), corrected.name(), lot)).toList();
-      if (!correctedLots.isEmpty() || repeatedName) {
-        comparison = corrected;
-        matchingLots = correctedLots;
-      }
-    }
-    if (matchingLots.isEmpty()) return new CandidateSearch(comparison, List.of());
-    var selected = comparison;
+        rows.stream().filter(lot -> matchesName(values.market(), comparison.name(), lot)).toList();
+    if (matchingLots.isEmpty()) return List.of();
     var history =
         attempts
             .findAllWithResultLinesByLotIdIn(
                 matchingLots.stream().map(AuctionShipmentLot::getId).toList())
             .stream()
             .collect(Collectors.groupingBy(attempt -> attempt.getShipmentLot().getId()));
-    var candidates =
-        matchingLots.stream()
-            .map(
-                lot -> {
-                  var lotGrade = AuctionGrade.parse(lot.getShipmentGrade());
-                  var comparisonGrade = AuctionGrade.parse(selected.normalizedGrade());
-                  boolean gradeMatches =
-                      comparisonGrade != null && comparisonGrade.matches(lotGrade);
-                  return new CollectedAuctionCandidate(
-                      lot.getId(),
-                      lot.getShipment().getShipmentDate(),
-                      lot.getVarietyName(),
-                      lot.getShipmentGrade(),
-                      lot.collectedResultCapacity(
-                          values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
-                      gradeMatches,
-                      null,
-                      null,
-                      lotGrade == null ? null : lotGrade.normalized());
-                })
-            .filter(candidate -> candidate.availableQuantity() > 0)
-            .sorted(
-                Comparator.comparing(CollectedAuctionCandidate::gradeMatches)
-                    .reversed()
-                    .thenComparing(
-                        CollectedAuctionCandidate::shipmentDate, Comparator.reverseOrder())
-                    .thenComparing(CollectedAuctionCandidate::lotId))
-            .toList();
-    return new CandidateSearch(selected, candidates);
+    var comparisonGrade = AuctionGrade.parse(comparison.normalizedGrade());
+    return matchingLots.stream()
+        .map(
+            lot -> {
+              var lotGrade = AuctionGrade.parse(lot.getShipmentGrade());
+              boolean gradeMatches = comparisonGrade != null && comparisonGrade.matches(lotGrade);
+              return new CollectedAuctionCandidate(
+                  lot.getId(),
+                  lot.getShipment().getShipmentDate(),
+                  lot.getVarietyName(),
+                  lot.getShipmentGrade(),
+                  lot.collectedResultCapacity(
+                      values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
+                  gradeMatches,
+                  null,
+                  null,
+                  lotGrade == null ? null : lotGrade.normalized());
+            })
+        .filter(candidate -> candidate.availableQuantity() > 0)
+        .sorted(
+            Comparator.comparing(CollectedAuctionCandidate::gradeMatches)
+                .reversed()
+                .thenComparing(CollectedAuctionCandidate::shipmentDate, Comparator.reverseOrder())
+                .thenComparing(CollectedAuctionCandidate::lotId))
+        .toList();
   }
 
   private boolean matchesName(String market, String name, AuctionShipmentLot lot) {
@@ -499,33 +495,6 @@ public class CollectedAuctionReviewService {
         && (key.equals(variety)
             || key.equals(CollectedAuctionNormalization.nameKey(lot.getItemName()))
             || ("유통(양재)".equals(market) && "퍼플".equals(key) && "미니퍼플".equals(variety)));
-  }
-
-  private Comparison comparison(
-      Current current, CollectedAuctionRow row, FaxContext context, boolean useOriginalContext) {
-    String memo = row.memo();
-    if (context.ordered()) {
-      if (memo == null && useOriginalContext && "음성".equals(row.market()))
-        memo = context.inheritedMemo();
-      return CollectedAuctionNormalization.compare(row, memo);
-    }
-    if (memo == null
-        && "음성".equals(row.market())
-        && row.itemName() != null
-        && !row.reviewFields().contains("memo")
-        && !row.reviewFields().contains("itemName")) {
-      String key = CollectedAuctionNormalization.nameKey(row.itemName());
-      for (var preceding : collected.preceding(current)) {
-        if (!key.equals(CollectedAuctionNormalization.nameKey(preceding.itemName()))
-            || preceding.reviewFields().contains("itemName")
-            || preceding.reviewFields().contains("memo")) break;
-        if (preceding.memo() != null) {
-          memo = preceding.memo();
-          break;
-        }
-      }
-    }
-    return CollectedAuctionNormalization.compare(row, memo);
   }
 
   private static ConflictException stale() {

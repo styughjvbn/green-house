@@ -76,6 +76,12 @@ public class VarietyService implements VarietySearchApi {
     return varietyRepository.findActiveNamesWithLinkedGroups();
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public List<String> findGenera() {
+    return varietyRepository.findDistinctGenera();
+  }
+
   @Transactional(readOnly = true)
   public PageResponse<VarietyResponse> getVarieties(
       String keyword, String genus, Boolean active, int page, int size) {

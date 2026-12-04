@@ -1,6 +1,7 @@
 package com.greenhouse.backend.sales.auction.domain.matching;
 
 import static com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchEvidence.*;
+import static com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchingRules.comparisonKey;
 
 import com.greenhouse.backend.sales.auction.domain.AuctionGrade;
 import java.time.LocalDate;
@@ -15,18 +16,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.stream.Stream;
+import java.util.function.BiFunction;
+import java.util.function.LongToIntFunction;
+import java.util.function.Supplier;
 
 /**
  * Computes suggestions from a snapshot. The application confirms them against the current ledger.
  */
 public final class AuctionLotMatcher {
   public static final int MAX_SHIPMENT_AGE_DAYS = 30;
-  public static final int AUCTION_ROUNDS = 6;
-  private static final int SEARCH_LIMIT = 20_000;
 
   private AuctionLotMatcher() {}
 
@@ -60,18 +60,45 @@ public final class AuctionLotMatcher {
       int quantity,
       Long unitPrice,
       boolean failed,
-      boolean eligible) {}
+      boolean eligible) {
+
+    private Row withItem(String name) {
+      return new Row(
+          id,
+          venue,
+          date,
+          dispatch,
+          number,
+          document,
+          section,
+          line,
+          name,
+          variety,
+          grade,
+          quality,
+          memo,
+          inheritedMemo,
+          null,
+          quantity,
+          unitPrice,
+          failed,
+          eligible);
+    }
+
+    private Row withInheritedMemo(String value) {
+      return new Row(
+          id, venue, date, dispatch, number, document, section, line, item, variety, grade, quality,
+          value, true, null, quantity, unitPrice, failed, eligible);
+    }
+  }
 
   public enum Reason {
-    UNIQUE_EXACT_FILL,
     UNIQUE_SPLIT,
-    COMMON_OPTIMAL_BATCH,
     COMMON_FEASIBLE_BATCH,
     UNIQUE_FAILED_CANDIDATE,
     NO_CANDIDATES,
     INSUFFICIENT_QUANTITY,
     MULTIPLE_ALLOCATIONS,
-    QUANTITY_CONFLICT,
     SEARCH_LIMIT,
     HISTORICAL_REVIEW,
     REVIEW_REQUIRED
@@ -80,12 +107,12 @@ public final class AuctionLotMatcher {
   public record Candidate(
       long lotId, int round, long gap, int strength, boolean gradeMatches, boolean extended) {}
 
-  public record Decision(Long lotId, Reason reason) {}
+  public record Decision(Map<Long, Integer> allocations, Reason reason) {}
 
   public record Plan(
       Map<Long, List<Candidate>> candidates,
       Map<Long, Decision> decisions,
-      Map<Long, String> correctedNames) {}
+      Map<Long, Row> interpretations) {}
 
   private static final Comparator<Row> SOURCE_ORDER =
       Comparator.comparing(Row::date)
@@ -95,137 +122,193 @@ public final class AuctionLotMatcher {
           .thenComparingLong(Row::id);
   private static final Comparator<Candidate> PRIORITY =
       Comparator.comparingLong(Candidate::gap).thenComparingInt(Candidate::strength);
+  private static final Comparator<Candidate> SALE_PRIORITY =
+      Comparator.comparing(Candidate::extended).thenComparing(PRIORITY);
 
-  private record Group(List<Row> rows, List<Long> ids, long quantity, boolean named) {
+  private record Group(List<Row> rows, List<Long> ids, long quantity) {
     long key() {
       return rows.getFirst().id();
     }
   }
 
-  public static Plan plan(List<Row> input, List<Lot> lots, Collection<LocalDate> auctionDates) {
-    var rows = input.stream().sorted(SOURCE_ORDER).toList();
+  private record LotIndex(
+      Map<String, List<Lot>> varieties,
+      Map<String, List<Lot>> families,
+      Map<String, List<Lot>> printedFamilies,
+      AuctionMatchEvidence evidence) {
+
+    static LotIndex of(List<Lot> lots, AuctionMatchEvidence evidence) {
+      var index = new LotIndex(new HashMap<>(), new HashMap<>(), new HashMap<>(), evidence);
+      for (var lot : lots) {
+        indexLot(index.varieties(), evidence.variety(lot.variety()), lot);
+        indexLot(index.families(), family(lot.family()), lot);
+        indexLot(index.printedFamilies(), comparisonKey(lot.family()), lot);
+      }
+      return index;
+    }
+
+    List<Lot> candidates(Row row, Reading reading, String requiredGenus) {
+      if (!requiredGenus.isEmpty()) return printedFamilies.getOrDefault(requiredGenus, List.of());
+      var selected = new LinkedHashMap<Long, Lot>();
+      for (var name : reading.names()) add(selected, varieties, name);
+      if (reading.weakPurple()) add(selected, varieties, "미니퍼플");
+      if (reading.broad() || reading.inherited() || reading.names().contains("혼합"))
+        add(selected, families, reading.family());
+      if (reading.names().contains(evidence.variety(row.item())))
+        add(selected, printedFamilies, comparisonKey(row.item()));
+      return List.copyOf(selected.values());
+    }
+
+    private static void indexLot(Map<String, List<Lot>> index, String value, Lot lot) {
+      if (!value.isEmpty()) index.computeIfAbsent(value, unused -> new ArrayList<>()).add(lot);
+    }
+
+    private static void add(Map<Long, Lot> selected, Map<String, List<Lot>> index, String key) {
+      for (var lot : index.getOrDefault(key, List.of())) selected.put(lot.id(), lot);
+    }
+  }
+
+  public static Plan plan(
+      List<Row> input,
+      List<Lot> lots,
+      Collection<LocalDate> auctionDates,
+      Collection<String> registeredGenera,
+      Supplier<Map<Long, String>> inheritedMemos,
+      BiFunction<Long, LocalDate, Integer> writableQuantity,
+      AuctionMatchingRules rules) {
+    var genera = new HashSet<String>();
+    for (var name : registeredGenera) {
+      var normalized = comparisonKey(name);
+      if (!normalized.isEmpty()) genera.add(normalized);
+    }
     var dates = List.copyOf(new TreeSet<>(auctionDates));
     var dateIndex = new HashMap<LocalDate, Integer>();
     for (int index = 0; index < dates.size(); index++) dateIndex.put(dates.get(index), index);
     var firstRounds = new HashMap<Long, Integer>();
+    var lotById = new LinkedHashMap<Long, Lot>();
     for (Lot lot : lots) {
       int index = Collections.binarySearch(dates, lot.shipmentDate());
       firstRounds.put(lot.id(), index >= 0 ? index + 1 : -index - 1);
-    }
-    var lotById = new LinkedHashMap<Long, Lot>();
-    var capacity = new HashMap<Long, Integer>();
-    for (Lot lot : lots.stream().sorted(Comparator.comparingLong(Lot::id)).toList()) {
       lotById.put(lot.id(), lot);
-      capacity.put(lot.id(), lot.available());
     }
+
+    var searches = new LinkedHashMap<Long, SearchResult>();
+    var evidence = new AuctionMatchEvidence(rules);
+    var lotIndex = LotIndex.of(lots, evidence);
+    for (Row source : input.stream().sorted(SOURCE_ORDER).toList()) {
+      var row =
+          source.ocrNameCandidate() == null ? source : source.withItem(source.ocrNameCandidate());
+      var genus = evidence.requiredGenus(source, genera);
+      if (genus.isEmpty()) genus = evidence.requiredGenus(row, genera);
+      var primary = search(row, genus, lotIndex, dateIndex, firstRounds);
+      if (primary.candidates().isEmpty() && row != source) {
+        var original = search(source, genus, lotIndex, dateIndex, firstRounds);
+        if (!original.candidates().isEmpty()) primary = original;
+      }
+      searches.put(source.id(), primary);
+    }
+
+    inheritedMemos
+        .get()
+        .forEach(
+            (id, memo) -> {
+              var primary = searches.get(id);
+              if (primary == null
+                  || primary.row().memo() != null
+                  || conflictsWithGrade(primary.row(), memo)) return;
+              var row = primary.row().withInheritedMemo(memo);
+              var inherited = search(row, primary.genus(), lotIndex, dateIndex, firstRounds);
+              if (inherited.candidates().isEmpty() && !primary.candidates().isEmpty()) return;
+              if (row.variety() != null
+                  && !primary.candidates().isEmpty()
+                  && !inherited.reading().names().equals(primary.reading().names())) return;
+              searches.put(id, inherited);
+            });
 
     var readings = new HashMap<Long, Reading>();
     var candidates = new HashMap<Long, List<Candidate>>();
     var decisions = new HashMap<Long, Decision>();
-    var correctedNames = new HashMap<Long, String>();
-    for (Row row : rows) {
-      var reading = read(row);
-      var available = candidates(row, reading, lots, dateIndex, firstRounds);
-      if (available.isEmpty() && row.ocrNameCandidate() != null) {
-        var corrected =
-            new Row(
-                row.id(),
-                row.venue(),
-                row.date(),
-                row.dispatch(),
-                row.number(),
-                row.document(),
-                row.section(),
-                row.line(),
-                row.ocrNameCandidate(),
-                row.variety(),
-                row.grade(),
-                row.quality(),
-                row.memo(),
-                row.inheritedMemo(),
-                null,
-                row.quantity(),
-                row.unitPrice(),
-                row.failed(),
-                row.eligible());
-        var amended = read(corrected);
-        var correctedCandidates = candidates(corrected, amended, lots, dateIndex, firstRounds);
-        if (!correctedCandidates.isEmpty()) {
-          reading = amended;
-          available = correctedCandidates;
-          correctedNames.put(row.id(), row.ocrNameCandidate());
-        }
-      }
-      readings.put(row.id(), reading);
-      candidates.put(row.id(), available);
-      if (!row.eligible()) decisions.put(row.id(), new Decision(null, Reason.REVIEW_REQUIRED));
-      else if (available.isEmpty())
-        decisions.put(row.id(), new Decision(null, Reason.NO_CANDIDATES));
+    var interpretations = new LinkedHashMap<Long, Row>();
+    for (var result : searches.values()) {
+      var row = result.row();
+      readings.put(row.id(), result.reading());
+      candidates.put(row.id(), result.candidates());
+      interpretations.put(row.id(), row);
+      if (!row.eligible()) decisions.put(row.id(), pending(Reason.REVIEW_REQUIRED));
+      else if (result.candidates().isEmpty())
+        decisions.put(row.id(), pending(Reason.NO_CANDIDATES));
     }
+    var rows = List.copyOf(interpretations.values());
+    matchSales(rows, readings, candidates, lotById, writableQuantity, decisions, evidence);
+    matchFailures(rows, candidates, lotById, writableQuantity, decisions);
+    return new Plan(Map.copyOf(candidates), Map.copyOf(decisions), Map.copyOf(interpretations));
+  }
 
-    fillUniqueLots(rows, candidates, capacity, decisions);
-    var batches = batches(rows, readings, candidates);
-    var exact = pendingGroups(batches, readings, candidates, decisions, capacity, lotById, false);
-    for (var scope : components(exact)) {
-      var lotIds = lotIds(scope);
-      boolean tooLarge =
-          lotIds.size() > 16
-              || lotIds.stream()
-                  .anyMatch(
-                      id -> scope.stream().filter(group -> group.ids().contains(id)).count() > 20);
-      if (tooLarge) {
-        defer(scope, decisions, Reason.SEARCH_LIMIT);
-        continue;
-      }
-      var result = new Search(scope, capacity, lotById, true).run();
-      if (result.limited) {
-        defer(scope, decisions, Reason.SEARCH_LIMIT);
-        continue;
-      }
-      applyCommon(scope, result.common, capacity, decisions, Reason.COMMON_OPTIMAL_BATCH);
-    }
+  private static boolean conflictsWithGrade(Row row, String inheritedMemo) {
+    var memoGrade = grade(inheritedMemo);
+    if (memoGrade == null || memoGrade.label() != null) return false;
+    var printed = grade(row.grade());
+    var quality = grade(row.quality());
+    return memoGrade.comparable(printed) && !memoGrade.matches(printed)
+        || memoGrade.comparable(quality) && !memoGrade.matches(quality);
+  }
 
-    var remaining =
-        pendingGroups(batches, readings, candidates, decisions, capacity, lotById, true);
-    remaining = priceEvidence(remaining, lotById, readings);
-    for (var scope : components(remaining)) {
-      if (scope.size() > 40) {
-        defer(scope, decisions, Reason.SEARCH_LIMIT);
-        continue;
-      }
-      var result = new Search(scope, capacity, lotById, false).run();
-      if (result.limited) {
-        defer(scope, decisions, Reason.SEARCH_LIMIT);
-      } else if (result.best < 0) {
-        var named = scope.stream().filter(Group::named).toList();
-        var fallback = new Search(named, capacity, lotById, false).run();
-        if (!fallback.limited)
-          applyCommon(named, fallback.common, capacity, decisions, Reason.COMMON_FEASIBLE_BATCH);
-        defer(scope, decisions, fallback.limited ? Reason.SEARCH_LIMIT : Reason.QUANTITY_CONFLICT);
-      } else {
-        applyCommon(scope, result.common, capacity, decisions, Reason.COMMON_FEASIBLE_BATCH);
-        defer(scope, decisions, Reason.MULTIPLE_ALLOCATIONS);
+  private record SearchResult(Row row, String genus, Reading reading, List<Candidate> candidates) {}
+
+  private static SearchResult search(
+      Row row,
+      String genus,
+      LotIndex lots,
+      Map<LocalDate, Integer> dates,
+      Map<Long, Integer> firstRounds) {
+    var reading = lots.evidence().read(row, genus);
+    var result =
+        candidates(
+            row,
+            reading,
+            genus,
+            lots.candidates(row, reading, genus),
+            dates,
+            firstRounds,
+            lots.evidence());
+    if (result.isEmpty() && !reading.memoNamed() && row.memo() != null) {
+      var memo = lots.evidence().readMemoFallback(row, genus, lots.varieties().keySet());
+      if (memo.memoNamed()) {
+        var fallback =
+            candidates(
+                row,
+                memo,
+                genus,
+                lots.candidates(row, memo, genus),
+                dates,
+                firstRounds,
+                lots.evidence());
+        if (!fallback.isEmpty()) return new SearchResult(row, genus, memo, fallback);
       }
     }
-    matchFailures(rows, candidates, lotById, decisions);
-    for (Row row : rows)
-      decisions.putIfAbsent(row.id(), new Decision(null, Reason.INSUFFICIENT_QUANTITY));
-    return new Plan(Map.copyOf(candidates), Map.copyOf(decisions), Map.copyOf(correctedNames));
+    return new SearchResult(row, genus, reading, result);
+  }
+
+  private static Decision pending(Reason reason) {
+    return new Decision(Map.of(), reason);
   }
 
   private static List<Candidate> candidates(
       Row row,
       Reading reading,
+      String genus,
       List<Lot> lots,
       Map<LocalDate, Integer> dates,
-      Map<Long, Integer> firstRounds) {
+      Map<Long, Integer> firstRounds,
+      AuctionMatchEvidence evidence) {
     if (row.dispatch() != null && row.dispatch().isAfter(row.date())) return List.of();
     var result = new ArrayList<Candidate>();
+    int maxRounds = evidence.maxRounds(row.venue());
     for (Lot lot : lots) {
       long auctionGap = ChronoUnit.DAYS.between(lot.shipmentDate(), row.date());
       if (auctionGap < 1 || auctionGap > MAX_SHIPMENT_AGE_DAYS) continue;
       int round = dates.getOrDefault(row.date(), -1) - firstRounds.get(lot.id()) + 1;
-      if (round < 1 || round > AUCTION_ROUNDS) continue;
+      if (round < 1 || round > maxRounds) continue;
       LocalDate dispatch = row.dispatch() == null ? row.date() : row.dispatch();
       long gap = ChronoUnit.DAYS.between(lot.shipmentDate(), dispatch);
       if (gap < 0) continue;
@@ -234,14 +317,17 @@ public final class AuctionLotMatcher {
       boolean incompatible =
           reading.grade() != null && reading.grade().comparable(grade) && !gradeMatches;
       if (incompatible) continue;
-      String variety = variety(lot.variety());
+      String variety = evidence.variety(lot.variety());
       String family = family(lot.family());
-      boolean sameFamily = !reading.family().isEmpty() && reading.family().equals(family);
+      boolean sameFamily =
+          !genus.isEmpty() || !reading.family().isEmpty() && reading.family().equals(family);
       boolean named =
           reading.names().contains(variety)
-              || sameFamily && reading.names().contains("혼합") && "혼합".equals(key(lot.grade()))
-              || key(row.item()).equals(key(lot.family()))
-                  && reading.names().contains(variety(lot.family()));
+              || sameFamily
+                  && reading.names().contains("혼합")
+                  && "혼합".equals(comparisonKey(lot.grade()))
+              || comparisonKey(row.item()).equals(comparisonKey(lot.family()))
+                  && reading.names().contains(evidence.variety(lot.family()));
       boolean purpleAlias = reading.codePurple() && variety.equals("미니퍼플");
       if (purpleAlias
           && (!gradeMatches
@@ -257,12 +343,7 @@ public final class AuctionLotMatcher {
               && reading.printedGrade().matches(grade)
               && (reading.broad() || reading.inherited());
       boolean broad = reading.broad() && !reading.mixed() && sameFamily;
-      boolean weak =
-          weakPurple
-              || reading.mixed() && named && sameFamily
-              || broad
-                  && (!row.failed())
-                  && (gradeMatches || reading.grade() == null || !incompatible);
+      boolean weak = weakPurple || reading.mixed() && named || broad && !row.failed();
       if (reading.mixed()) named = false;
       if (!named && !weak && !oncidium && !(broad && gradeMatches)) continue;
       boolean general = named || oncidium || broad && gradeMatches && (gap <= 2 || round <= 2);
@@ -278,112 +359,207 @@ public final class AuctionLotMatcher {
     return result.stream().sorted(PRIORITY.thenComparingLong(Candidate::lotId)).toList();
   }
 
-  private static void fillUniqueLots(
+  private static List<Group> groups(
       List<Row> rows,
+      Map<Long, Reading> readings,
       Map<Long, List<Candidate>> candidates,
-      Map<Long, Integer> capacity,
-      Map<Long, Decision> decisions) {
-    boolean changed;
-    do {
-      changed = false;
-      var eligible = new TreeMap<Long, List<Row>>();
-      for (Row row : rows) {
-        if (row.failed() || !row.eligible() || decisions.containsKey(row.id())) continue;
-        var ranked =
-            candidates.get(row.id()).stream()
-                .filter(candidate -> !candidate.extended())
-                .filter(candidate -> capacity.get(candidate.lotId()) >= row.quantity())
-                .toList();
-        if (ranked.isEmpty()) continue;
-        var top =
-            ranked.stream()
-                .filter(candidate -> PRIORITY.compare(candidate, ranked.getFirst()) == 0)
-                .toList();
-        if (top.size() == 1)
-          eligible.computeIfAbsent(top.getFirst().lotId(), unused -> new ArrayList<>()).add(row);
-      }
-      for (var entry : eligible.entrySet()) {
-        long id = entry.getKey();
-        var subset = uniqueSubset(entry.getValue(), capacity.get(id));
-        for (Row row : subset) {
-          assign(row, id, Reason.UNIQUE_EXACT_FILL, capacity, decisions);
-          changed = true;
-        }
-      }
-    } while (changed);
-  }
-
-  private record Subset(List<Row> rows, boolean ambiguous) {}
-
-  private static List<Row> uniqueSubset(List<Row> rows, int target) {
-    if (target <= 0) return List.of();
-    var sums = new TreeMap<Integer, Subset>();
-    sums.put(0, new Subset(List.of(), false));
-    int work = 0;
+      Map<Long, Decision> decisions,
+      AuctionMatchEvidence evidence) {
+    var groups = new ArrayList<Group>();
+    var batch = new ArrayList<Row>();
     for (Row row : rows) {
-      for (var entry : new TreeMap<>(sums).entrySet()) {
-        if (++work > SEARCH_LIMIT) return List.of();
-        int total = entry.getKey();
-        if (row.quantity() > target - total) continue;
-        int next = total + row.quantity();
-        var previous = entry.getValue();
-        if (sums.containsKey(next) || previous.ambiguous()) {
-          sums.put(next, new Subset(List.of(), true));
-        } else {
-          var selected = new ArrayList<>(previous.rows());
-          selected.add(row);
-          sums.put(next, new Subset(selected, false));
-        }
+      if (row.failed() || decisions.containsKey(row.id())) continue;
+      if (!batch.isEmpty() && !adjacent(batch.getLast(), row, readings)) {
+        groups.add(group(batch, candidates));
+        batch = new ArrayList<>();
       }
+      batch.add(row);
     }
-    var chosen = sums.get(target);
-    return chosen == null || chosen.ambiguous() ? List.of() : chosen.rows();
-  }
-
-  private static List<List<Row>> batches(
-      List<Row> rows, Map<Long, Reading> readings, Map<Long, List<Candidate>> candidates) {
-    var batches = new ArrayList<List<Row>>();
-    for (Row row : rows) {
-      if (row.failed()) continue;
-      var current = batches.isEmpty() ? List.<Row>of() : batches.getLast();
-      if (!current.isEmpty() && adjacent(current.getLast(), row, readings)) {
-        current.add(row);
-      } else {
-        var next = new ArrayList<Row>();
-        next.add(row);
-        batches.add(next);
-      }
-    }
-    // A repeated clear name and grade can cover two separated parts of the same numbered sale.
-    for (int index = 0; index < batches.size(); index++) {
-      var first = batches.get(index);
-      Row a = first.getFirst();
-      var evidence = readings.get(a.id());
+    if (!batch.isEmpty()) groups.add(group(batch, candidates));
+    for (int index = 0; index < groups.size(); index++) {
+      var first = groups.get(index);
+      var a = first.rows().getFirst();
       if (!"음성".equals(a.venue())
           || a.memo() != null
-          || !evidence.named()
-          || evidence.memoNamed()
-          || !isKnownVariety(a.item())) continue;
-      for (int next = index + 1; next < batches.size(); next++) {
-        var second = batches.get(next);
-        Row b = second.getFirst();
+          || !readings.get(a.id()).named()
+          || !evidence.isKnownVariety(a.item())) continue;
+      for (int next = index + 1; next < groups.size(); next++) {
+        var second = groups.get(next);
+        var b = second.rows().getFirst();
         if (!sameSource(a, b)) break;
-        if (b.memo() == null
-            && key(a.item()).equals(key(b.item()))
-            && gradeKey(a.grade()).equals(gradeKey(b.grade()))
-            && gradeKey(a.quality()).equals(gradeKey(b.quality()))
-            && !prefix(a.number()).isEmpty()
-            && prefix(a.number()).equals(prefix(b.number()))
-            && Objects.equals(a.dispatch(), b.dispatch())
-            && !intersection(
-                    Stream.concat(first.stream(), second.stream()).toList(), candidates, true)
-                .isEmpty()) {
-          first.addAll(second);
-          batches.remove(next--);
+        if (b.memo() != null
+            || !comparisonKey(a.item()).equals(comparisonKey(b.item()))
+            || !gradeKey(a.grade()).equals(gradeKey(b.grade()))
+            || !gradeKey(a.quality()).equals(gradeKey(b.quality()))
+            || prefix(a.number()).isEmpty()
+            || !prefix(a.number()).equals(prefix(b.number()))
+            || !Objects.equals(a.dispatch(), b.dispatch())) continue;
+        var combined = new ArrayList<>(first.rows());
+        combined.addAll(second.rows());
+        var merged = group(combined, candidates);
+        if (merged.ids().isEmpty()) continue;
+        first = merged;
+        groups.set(index, merged);
+        groups.remove(next--);
+      }
+    }
+    return groups;
+  }
+
+  private static Group group(List<Row> rows, Map<Long, List<Candidate>> candidates) {
+    var ids = new TreeSet<Long>();
+    for (var candidate : candidates.get(rows.getFirst().id())) ids.add(candidate.lotId());
+    for (Row row : rows.subList(1, rows.size())) {
+      var allowed = new HashSet<Long>();
+      for (var candidate : candidates.get(row.id())) allowed.add(candidate.lotId());
+      ids.retainAll(allowed);
+    }
+    return new Group(
+        List.copyOf(rows), List.copyOf(ids), rows.stream().mapToLong(Row::quantity).sum());
+  }
+
+  private static void matchSales(
+      List<Row> rows,
+      Map<Long, Reading> readings,
+      Map<Long, List<Candidate>> candidates,
+      Map<Long, Lot> lots,
+      BiFunction<Long, LocalDate, Integer> writableQuantity,
+      Map<Long, Decision> decisions,
+      AuctionMatchEvidence evidence) {
+    var sold = new HashMap<Long, Integer>();
+    var claims = new HashMap<Long, Integer>();
+    for (var row : rows) {
+      if (decisions.containsKey(row.id())) continue;
+      for (var candidate : candidates.get(row.id())) {
+        if (!candidate.extended()) claims.merge(candidate.lotId(), 1, Integer::sum);
+      }
+    }
+    var rowOrder =
+        Comparator.comparingInt((Row row) -> evidenceRank(row, candidates))
+            .thenComparing(SOURCE_ORDER);
+    var groupOrder =
+        Comparator.comparing(
+            (Group group) -> group.rows().stream().max(rowOrder).orElseThrow(), rowOrder);
+    var byDate = new TreeMap<LocalDate, List<Group>>();
+    for (var group : groups(rows, readings, candidates, decisions, evidence))
+      byDate
+          .computeIfAbsent(group.rows().getFirst().date(), ignored -> new ArrayList<>())
+          .add(group);
+
+    for (var entry : byDate.entrySet()) {
+      var date = entry.getKey();
+      LongToIntFunction available =
+          id -> {
+            var lot = lots.get(id);
+            return Math.max(
+                0,
+                Math.min(
+                        lot.available() - lot.failed().getOrDefault(date, 0),
+                        writableQuantity.apply(id, date))
+                    - sold.getOrDefault(id, 0));
+          };
+      var dayGroups = priceEvidence(entry.getValue(), lots, readings, available);
+      for (var group : dayGroups.stream().sorted(groupOrder).toList()) {
+        if (group.rows().size() > 1) {
+          var best = groupCandidate(group, candidates, available);
+          if (best != null) {
+            for (var row : group.rows()) {
+              decisions.put(
+                  row.id(),
+                  new Decision(Map.of(best, row.quantity()), Reason.COMMON_FEASIBLE_BATCH));
+              sold.merge(best, row.quantity(), Math::addExact);
+              releaseClaim(row, candidates, claims);
+            }
+            continue;
+          }
+        }
+
+        for (var row : group.rows().stream().sorted(rowOrder).toList()) {
+          var choices = candidates.get(row.id());
+          if (group.rows().size() == 1 && group.ids().size() == 1 && choices.size() > 1)
+            choices =
+                choices.stream()
+                    .filter(candidate -> candidate.lotId() == group.ids().getFirst())
+                    .toList();
+          var decision =
+              choose(row, choices, available, claims, SALE_PRIORITY, Reason.COMMON_FEASIBLE_BATCH);
+          decisions.put(row.id(), decision);
+          if (!decision.allocations().isEmpty()) releaseClaim(row, candidates, claims);
+          decision
+              .allocations()
+              .forEach((id, quantity) -> sold.merge(id, quantity, Math::addExact));
         }
       }
     }
-    return batches;
+  }
+
+  private static Long groupCandidate(
+      Group group, Map<Long, List<Candidate>> candidates, LongToIntFunction available) {
+    var ranking = new HashMap<Long, Candidate>();
+    for (Row row : group.rows()) {
+      for (var candidate : candidates.get(row.id()))
+        ranking.merge(
+            candidate.lotId(), candidate, (a, b) -> SALE_PRIORITY.compare(a, b) >= 0 ? a : b);
+    }
+    Comparator<Candidate> rank =
+        SALE_PRIORITY.thenComparing(
+            candidate -> available.applyAsInt(candidate.lotId()) != group.quantity());
+    var eligible =
+        group.ids().stream()
+            .map(ranking::get)
+            .filter(candidate -> available.applyAsInt(candidate.lotId()) >= group.quantity())
+            .sorted(rank)
+            .toList();
+    return uniqueFirst(eligible, rank) ? eligible.getFirst().lotId() : null;
+  }
+
+  private static int evidenceRank(Row row, Map<Long, List<Candidate>> candidates) {
+    return candidates.get(row.id()).stream()
+        .mapToInt(candidate -> candidate.strength() + (candidate.extended() ? 3 : 0))
+        .min()
+        .orElseThrow();
+  }
+
+  private static boolean uniqueFirst(List<Candidate> candidates, Comparator<Candidate> rank) {
+    return !candidates.isEmpty()
+        && (candidates.size() == 1 || rank.compare(candidates.getFirst(), candidates.get(1)) < 0);
+  }
+
+  private static void releaseClaim(
+      Row row, Map<Long, List<Candidate>> candidates, Map<Long, Integer> claims) {
+    for (var candidate : candidates.get(row.id())) {
+      if (!candidate.extended())
+        claims.computeIfPresent(candidate.lotId(), (id, count) -> count - 1);
+    }
+  }
+
+  private static Decision choose(
+      Row row,
+      List<Candidate> candidates,
+      LongToIntFunction capacity,
+      Map<Long, Integer> claims,
+      Comparator<Candidate> rank,
+      Reason linked) {
+    var eligible =
+        candidates.stream()
+            .filter(candidate -> capacity.applyAsInt(candidate.lotId()) >= row.quantity())
+            .sorted(rank)
+            .toList();
+    if (uniqueFirst(eligible, rank))
+      return new Decision(Map.of(eligible.getFirst().lotId(), row.quantity()), linked);
+    if (!eligible.isEmpty()) return pending(Reason.MULTIPLE_ALLOCATIONS);
+
+    var available = new TreeMap<Long, Integer>();
+    for (var candidate : candidates) {
+      int quantity = capacity.applyAsInt(candidate.lotId());
+      if (!candidate.extended() && quantity > 0) available.put(candidate.lotId(), quantity);
+    }
+    if (available.size() >= 2
+        && available.size() <= 50
+        && available.values().stream().mapToLong(Integer::longValue).sum() == row.quantity()
+        && available.keySet().stream().allMatch(id -> claims.getOrDefault(id, 0) == 1))
+      return new Decision(Map.copyOf(available), Reason.UNIQUE_SPLIT);
+    return pending(Reason.INSUFFICIENT_QUANTITY);
   }
 
   private static boolean adjacent(Row previous, Row row, Map<Long, Reading> readings) {
@@ -396,7 +572,7 @@ public final class AuctionLotMatcher {
         && next != null
         && last + 10 == next
         && prefix(previous.number()).equals(prefix(row.number()))
-        && key(previous.item()).equals(key(row.item()))
+        && comparisonKey(previous.item()).equals(comparisonKey(row.item()))
         && gradeKey(previous.grade()).equals(gradeKey(row.grade()))
         && gradeKey(previous.quality()).equals(gradeKey(row.quality()))
         && readings.get(previous.id()).names().equals(readings.get(row.id()).names())
@@ -412,93 +588,43 @@ public final class AuctionLotMatcher {
         && first.section().equals(second.section());
   }
 
-  private static List<Long> intersection(
-      List<Row> rows, Map<Long, List<Candidate>> candidates, boolean extended) {
-    Set<Long> intersection = null;
-    for (Row row : rows) {
-      var ids = new HashSet<Long>();
-      for (Candidate candidate : candidates.get(row.id()))
-        if (extended || !candidate.extended()) ids.add(candidate.lotId());
-      if (intersection == null) intersection = ids;
-      else intersection.retainAll(ids);
-    }
-    return intersection == null ? List.of() : intersection.stream().sorted().toList();
-  }
-
-  private static List<Group> pendingGroups(
-      List<List<Row>> batches,
-      Map<Long, Reading> readings,
-      Map<Long, List<Candidate>> candidates,
-      Map<Long, Decision> decisions,
-      Map<Long, Integer> capacity,
-      Map<Long, Lot> lots,
-      boolean extended) {
-    var result = new ArrayList<Group>();
-    for (var batch : batches) {
-      // Review-only rows cannot account for quantities used as evidence by another row.
-      if (batch.stream()
-          .anyMatch(
-              row ->
-                  !row.eligible()
-                      || decisions.containsKey(row.id())
-                          && decisions.get(row.id()).reason() != Reason.NO_CANDIDATES)) continue;
-      long qty = batch.stream().mapToLong(Row::quantity).sum();
-      var ids =
-          intersection(batch, candidates, extended).stream()
-              .filter(id -> capacity.get(id) >= qty)
-              .toList();
-      if (!extended && !ids.isEmpty()) {
-        var nearest =
-            ids.stream()
-                .map(id -> lots.get(id).shipmentDate())
-                .max(LocalDate::compareTo)
-                .orElseThrow();
-        ids = ids.stream().filter(id -> lots.get(id).shipmentDate().equals(nearest)).toList();
-      }
-      if (!ids.isEmpty())
-        result.add(
-            new Group(
-                batch, ids, qty, batch.stream().allMatch(row -> readings.get(row.id()).named())));
-    }
-    return result;
-  }
-
-  private static Set<Long> lotIds(List<Group> groups) {
-    var result = new TreeSet<Long>();
-    for (Group group : groups) result.addAll(group.ids());
-    return result;
-  }
-
-  private static List<List<Group>> components(List<Group> groups) {
-    var byLot = new HashMap<Long, List<Group>>();
-    for (Group group : groups)
-      for (long id : group.ids()) byLot.computeIfAbsent(id, unused -> new ArrayList<>()).add(group);
-    var seenGroups = new HashSet<Long>();
-    var seenLots = new HashSet<Long>();
-    var result = new ArrayList<List<Group>>();
-    for (Group group : groups) {
-      if (!seenGroups.add(group.key())) continue;
-      var component = new ArrayList<Group>();
-      component.add(group);
-      for (int index = 0; index < component.size(); index++) {
-        for (long id : component.get(index).ids()) {
-          if (!seenLots.add(id)) continue;
-          for (Group other : byLot.get(id)) if (seenGroups.add(other.key())) component.add(other);
-        }
-      }
-      result.add(component);
-    }
-    return result;
-  }
-
   private static List<Group> priceEvidence(
-      List<Group> groups, Map<Long, Lot> lots, Map<Long, Reading> readings) {
+      List<Group> groups,
+      Map<Long, Lot> lots,
+      Map<Long, Reading> readings,
+      LongToIntFunction available) {
+    // Older shipments stay eligible for greedy fallback. Compare prices among the nearest
+    // common pair that could each receive the group at the start of the auction day.
+    var priceGroups =
+        groups.stream()
+            .map(
+                group -> {
+                  var eligible =
+                      group.ids().stream()
+                          .filter(id -> available.applyAsInt(id) >= group.quantity())
+                          .toList();
+                  var nearest =
+                      eligible.stream()
+                          .map(id -> lots.get(id).shipmentDate())
+                          .max(LocalDate::compareTo);
+                  var ids =
+                      eligible.stream()
+                          .filter(id -> nearest.orElseThrow().equals(lots.get(id).shipmentDate()))
+                          .toList();
+                  return new Group(group.rows(), ids, group.quantity());
+                })
+            .toList();
     var options = new HashMap<Long, Group>();
-    for (Group low : groups) {
+    var bySource = new HashMap<String, List<Group>>();
+    for (var group : priceGroups)
+      bySource
+          .computeIfAbsent(group.rows().getFirst().document(), ignored -> new ArrayList<>())
+          .add(group);
+    for (Group low : priceGroups) {
       Row a = low.rows().getFirst();
       if (!"음성".equals(a.venue()) || !"특".equals(a.grade()) || low.ids().size() != 2) continue;
       var peers =
-          groups.stream()
+          bySource.get(a.document()).stream()
               .filter(
                   high -> {
                     Row b = high.rows().getFirst();
@@ -506,7 +632,7 @@ public final class AuctionLotMatcher {
                         && sameSource(a, b)
                         && !prefix(a.number()).isEmpty()
                         && prefix(a.number()).equals(prefix(b.number()))
-                        && key(a.item()).equals(key(b.item()))
+                        && comparisonKey(a.item()).equals(comparisonKey(b.item()))
                         && gradeKey(a.memo()).equals(gradeKey(b.memo()))
                         && readings.get(a.id()).names().equals(readings.get(b.id()).names())
                         && low.ids().equals(high.ids());
@@ -514,14 +640,14 @@ public final class AuctionLotMatcher {
               .toList();
       if (peers.size() != 1) continue;
       Group high = peers.getFirst();
-      if (groups.stream()
+      if (bySource.get(a.document()).stream()
               .filter(
                   other -> {
                     Row b = other.rows().getFirst();
                     return "특".equals(b.grade())
                         && sameSource(a, b)
                         && prefix(a.number()).equals(prefix(b.number()))
-                        && key(a.item()).equals(key(b.item()))
+                        && comparisonKey(a.item()).equals(comparisonKey(b.item()))
                         && gradeKey(a.memo()).equals(gradeKey(b.memo()))
                         && other.ids().equals(low.ids());
                   })
@@ -541,168 +667,74 @@ public final class AuctionLotMatcher {
           || !(left.strictlyBelow(right) || right.strictlyBelow(left))) continue;
       long lower = left.strictlyBelow(right) ? first : second;
       long upper = lower == first ? second : first;
-      options.put(low.key(), new Group(low.rows(), List.of(lower), low.quantity(), low.named()));
-      options.put(
-          high.key(), new Group(high.rows(), List.of(upper), high.quantity(), high.named()));
+      options.put(low.key(), new Group(low.rows(), List.of(lower), low.quantity()));
+      options.put(high.key(), new Group(high.rows(), List.of(upper), high.quantity()));
     }
     return groups.stream().map(group -> options.getOrDefault(group.key(), group)).toList();
-  }
-
-  private static void assign(
-      Row row,
-      long lot,
-      Reason reason,
-      Map<Long, Integer> capacity,
-      Map<Long, Decision> decisions) {
-    capacity.compute(lot, (id, remaining) -> remaining - row.quantity());
-    decisions.put(row.id(), new Decision(lot, reason));
-  }
-
-  private static void applyCommon(
-      List<Group> groups,
-      Map<Long, Long> common,
-      Map<Long, Integer> capacity,
-      Map<Long, Decision> decisions,
-      Reason reason) {
-    for (Group group : groups) {
-      Long lot = common.get(group.key());
-      if (lot != null) for (Row row : group.rows()) assign(row, lot, reason, capacity, decisions);
-    }
-  }
-
-  private static void defer(List<Group> groups, Map<Long, Decision> decisions, Reason reason) {
-    for (Group group : groups)
-      for (Row row : group.rows()) decisions.putIfAbsent(row.id(), new Decision(null, reason));
   }
 
   private static void matchFailures(
       List<Row> rows,
       Map<Long, List<Candidate>> candidates,
       Map<Long, Lot> lots,
+      BiFunction<Long, LocalDate, Integer> writableQuantity,
       Map<Long, Decision> decisions) {
     record LotDay(long lotId, LocalDate date) {}
-    var failed = new HashMap<LotDay, Long>();
-    var sold = new HashMap<Long, TreeMap<LocalDate, Long>>();
-    for (var lot : lots.values()) {
-      lot.failed().forEach((date, count) -> failed.put(new LotDay(lot.id(), date), (long) count));
-      var daily = new TreeMap<LocalDate, Long>();
-      lot.sold().forEach((date, count) -> daily.put(date, (long) count));
-      sold.put(lot.id(), daily);
-    }
-    for (Row row : rows) {
+    var failed = new HashMap<LotDay, Integer>();
+    var sold = new HashMap<Long, TreeMap<LocalDate, Integer>>();
+    for (var lot : lots.values()) sold.put(lot.id(), new TreeMap<>(lot.sold()));
+    for (var row : rows) {
+      if (row.failed()) continue;
       var decision = decisions.get(row.id());
-      if (!row.failed() && decision != null && decision.lotId() != null)
-        sold.get(decision.lotId()).merge(row.date(), (long) row.quantity(), Long::sum);
+      decision
+          .allocations()
+          .forEach((id, quantity) -> sold.get(id).merge(row.date(), quantity, Math::addExact));
     }
-    for (Row row : rows) {
+    var claims = new HashMap<LotDay, Integer>();
+    for (var row : rows) {
       if (!row.failed() || decisions.containsKey(row.id())) continue;
-      var available = new HashMap<Long, Long>();
-      for (Candidate candidate : candidates.get(row.id())) {
+      for (var candidate : candidates.get(row.id()))
+        claims.merge(new LotDay(candidate.lotId(), row.date()), 1, Integer::sum);
+    }
+    for (var row : rows) {
+      if (!row.failed() || decisions.containsKey(row.id())) continue;
+      var available = new HashMap<Long, Integer>();
+      var rowClaims = new HashMap<Long, Integer>();
+      for (var candidate : candidates.get(row.id())) {
         long id = candidate.lotId();
-        long earlier =
-            sold.get(id).headMap(row.date(), false).values().stream()
-                .mapToLong(Long::longValue)
+        var lot = lots.get(id);
+        var key = new LotDay(id, row.date());
+        long previousSales =
+            sold.get(id).headMap(row.date(), true).values().stream()
+                .mapToLong(Integer::longValue)
                 .sum();
-        available.put(
-            id,
-            lots.get(id).shipped() - earlier - failed.getOrDefault(new LotDay(id, row.date()), 0L));
+        long remaining = lot.shipped() - previousSales - lot.failed().getOrDefault(row.date(), 0);
+        // An already persisted later auction blocks writes. The application reports historical
+        // review.
+        long capacity = Math.min(remaining, writableQuantity.apply(id, row.date()));
+        available.put(id, (int) Math.max(0, capacity - failed.getOrDefault(key, 0)));
+        rowClaims.put(id, claims.get(key));
       }
       var rank =
           PRIORITY.thenComparing(candidate -> available.get(candidate.lotId()) != row.quantity());
-      var ranked =
-          candidates.get(row.id()).stream()
-              .filter(candidate -> available.get(candidate.lotId()) >= row.quantity())
-              .sorted(rank)
-              .toList();
-      if (ranked.isEmpty()) continue;
-      var best = ranked.getFirst();
-      if (ranked.size() > 1 && rank.compare(best, ranked.get(1)) == 0) {
-        decisions.put(row.id(), new Decision(null, Reason.MULTIPLE_ALLOCATIONS));
-      } else {
-        failed.merge(new LotDay(best.lotId(), row.date()), (long) row.quantity(), Long::sum);
-        decisions.put(row.id(), new Decision(best.lotId(), Reason.UNIQUE_FAILED_CANDIDATE));
+      var decision =
+          choose(
+              row,
+              candidates.get(row.id()),
+              available::get,
+              rowClaims,
+              rank,
+              Reason.UNIQUE_FAILED_CANDIDATE);
+      decisions.put(row.id(), decision);
+      if (!decision.allocations().isEmpty()) {
+        for (var candidate : candidates.get(row.id()))
+          claims.computeIfPresent(
+              new LotDay(candidate.lotId(), row.date()), (key, count) -> count - 1);
       }
-    }
-  }
-
-  private static final class Search {
-    private final List<Group> groups;
-    private final Map<Long, Integer> initial = new HashMap<>();
-    private final Map<Long, Integer> free;
-    private final Map<Long, Lot> lots;
-    private final Map<Long, List<Long>> nearestFirst = new HashMap<>();
-    private final boolean exact;
-    private final Map<Long, Long> path = new HashMap<>();
-    private final Map<Long, Long> common = new HashMap<>();
-    private int calls;
-    private int best = -1;
-    private long shortest = Long.MAX_VALUE;
-    private boolean limited;
-
-    Search(List<Group> groups, Map<Long, Integer> capacity, Map<Long, Lot> lots, boolean exact) {
-      this.groups =
-          groups.stream()
-              .sorted(
-                  Comparator.comparingInt((Group group) -> group.ids().size())
-                      .thenComparing(Comparator.comparingLong(Group::quantity).reversed())
-                      .thenComparingLong(Group::key))
-              .toList();
-      this.exact = exact;
-      this.lots = lots;
-      for (var group : this.groups) {
-        nearestFirst.put(
-            group.key(),
-            group.ids().stream()
-                .sorted(Comparator.comparing((Long id) -> lots.get(id).shipmentDate()).reversed())
-                .toList());
-      }
-      for (long id : lotIds(groups)) initial.put(id, capacity.get(id));
-      this.free = new HashMap<>(initial);
-    }
-
-    Search run() {
-      visit(0, 0);
-      return this;
-    }
-
-    private void visit(int index, long distance) {
-      if (!exact && distance > shortest) return;
-      if (limited || ++calls > SEARCH_LIMIT) {
-        limited = true;
-        return;
-      }
-      if (index == groups.size()) {
-        int score = 0;
-        if (exact)
-          for (var entry : free.entrySet()) {
-            int remaining = entry.getValue();
-            if (remaining == 0) score++;
-            else if (remaining != initial.get(entry.getKey())) return;
-          }
-        if (score > best || !exact && score == best && distance < shortest) {
-          best = score;
-          shortest = distance;
-          common.clear();
-          common.putAll(path);
-        } else if (score == best && (exact || distance == shortest)) {
-          common.entrySet().removeIf(entry -> !entry.getValue().equals(path.get(entry.getKey())));
-        }
-        return;
-      }
-      var group = groups.get(index);
-      for (long id : nearestFirst.get(group.key())) {
-        int remaining = free.get(id);
-        if (remaining < group.quantity()) continue;
-        free.put(id, remaining - (int) group.quantity());
-        path.put(group.key(), id);
-        long gap =
-            ChronoUnit.DAYS.between(lots.get(id).shipmentDate(), group.rows().getFirst().date());
-        visit(index + 1, distance + group.quantity() * gap);
-        path.remove(group.key());
-        free.put(id, remaining);
-        if (limited) return;
-      }
-      if (exact) visit(index + 1, distance);
+      decision
+          .allocations()
+          .forEach(
+              (id, quantity) -> failed.merge(new LotDay(id, row.date()), quantity, Math::addExact));
     }
   }
 }
