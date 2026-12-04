@@ -19,7 +19,7 @@ public class CollectedAuctionReadService {
     if (!source.configured()) throw new NotFoundException("팩스 경매 결과 연동이 설정되지 않았습니다.");
   }
 
-  public FaxResultPage<FaxAuctionResultGroup> groups(
+  public FaxAuctionResultGroupPage groups(
       LocalDate from,
       LocalDate to,
       String market,
@@ -27,12 +27,12 @@ public class CollectedAuctionReadService {
       boolean review,
       int page,
       int size) {
-    if (!source.configured()) return new FaxResultPage<>(false, List.of(), false);
-    var items = results.groups(from, to, market, number, review, (long) page * size, size + 1);
-    return new FaxResultPage<>(
+    if (!source.configured()) return new FaxAuctionResultGroupPage(false, List.of(), false, 0);
+    long offset = (long) page * size;
+    var result = results.groups(from, to, market, number, review, offset, size);
+    return new FaxAuctionResultGroupPage(
         true,
-        items.stream()
-            .limit(size)
+        result.items().stream()
             .map(
                 group ->
                     new FaxAuctionResultGroup(
@@ -43,7 +43,8 @@ public class CollectedAuctionReadService {
                         group.reviewCount(),
                         group.confirmedCount()))
             .toList(),
-        items.size() > size);
+        offset + size < result.totalElements(),
+        result.totalElements());
   }
 
   public FaxResultPage<FaxAuctionResultRow> rows(
@@ -99,6 +100,12 @@ public class CollectedAuctionReadService {
   }
 
   public record FaxResultPage<T>(boolean sourceConfigured, List<T> items, boolean hasNext) {}
+
+  public record FaxAuctionResultGroupPage(
+      boolean sourceConfigured,
+      List<FaxAuctionResultGroup> items,
+      boolean hasNext,
+      long totalElements) {}
 
   public record FaxAuctionResultGroup(
       LocalDate auctionDate,

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -166,7 +167,9 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
-  public List<Group> groups(
+  public record GroupPage(List<Group> items, long totalElements) {}
+
+  public GroupPage groups(
       LocalDate from,
       LocalDate to,
       String market,
@@ -177,18 +180,26 @@ public class CollectedAuctionResultRepository {
     return jdbc.sql(
             CURRENT
                 + """
-        SELECT auction_date, market, count(*) AS total,
-             count(*) FILTER (WHERE status = 'MATCH_PENDING') AS pending,
-             count(*) FILTER (WHERE status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
-             count(*) FILTER (WHERE status = 'CONFIRMED') AS confirmed
-        FROM current_rows
-        WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
-          AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
-          AND (CAST(:market AS text) IS NULL OR market = :market)
-        GROUP BY auction_date, market
-        HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
-          AND (NOT :review OR bool_or(status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
-        ORDER BY auction_date DESC NULLS LAST, market NULLS LAST LIMIT :limit OFFSET :offset
+        , result_groups AS (
+          SELECT auction_date, market, count(*) AS total,
+               count(*) FILTER (WHERE status = 'MATCH_PENDING') AS pending,
+               count(*) FILTER (WHERE status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
+               count(*) FILTER (WHERE status = 'CONFIRMED') AS confirmed
+          FROM current_rows
+          WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
+            AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
+            AND (CAST(:market AS text) IS NULL OR market = :market)
+          GROUP BY auction_date, market
+          HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
+            AND (NOT :review OR bool_or(status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
+        )
+        SELECT totals.group_count, page.*
+        FROM (SELECT count(*) AS group_count FROM result_groups) totals
+        LEFT JOIN LATERAL (
+          SELECT * FROM result_groups
+          ORDER BY auction_date DESC NULLS LAST, market NULLS LAST LIMIT :limit OFFSET :offset
+        ) page ON true
+        ORDER BY page.auction_date DESC NULLS LAST, page.market NULLS LAST
         """)
         .param("from", from)
         .param("to", to)
@@ -198,15 +209,25 @@ public class CollectedAuctionResultRepository {
         .param("limit", limit)
         .param("offset", offset)
         .query(
-            (rs, index) ->
-                new Group(
-                    rs.getObject("auction_date", LocalDate.class),
-                    rs.getString("market"),
-                    rs.getLong("total"),
-                    rs.getLong("pending"),
-                    rs.getLong("review"),
-                    rs.getLong("confirmed")))
-        .list();
+            (ResultSet rs) -> {
+              rs.next();
+              long totalElements = rs.getLong("group_count");
+              var items = new ArrayList<Group>();
+              do {
+                long total = rs.getLong("total");
+                if (!rs.wasNull()) {
+                  items.add(
+                      new Group(
+                          rs.getObject("auction_date", LocalDate.class),
+                          rs.getString("market"),
+                          total,
+                          rs.getLong("pending"),
+                          rs.getLong("review"),
+                          rs.getLong("confirmed")));
+                }
+              } while (rs.next());
+              return new GroupPage(List.copyOf(items), totalElements);
+            });
   }
 
   public List<Current> rows(

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
 import { useUrlPagedListState } from "@/shared/api/useUrlPagedListState";
@@ -37,6 +37,8 @@ const emptyGroupFilters = () => ({
 type GroupFilters = ReturnType<typeof emptyGroupFilters>;
 const groupFilterKeys = Object.keys(emptyGroupFilters());
 const groupDetailParams = ["group", "row", "rowPage", "status"];
+const groupPageSizes = [10, 20, 50];
+const defaultGroupPageSize = 20;
 
 function writeGroupFilters(params: URLSearchParams, filters: GroupFilters) {
   for (const [key, value] of Object.entries(filters)) {
@@ -270,6 +272,10 @@ export function SalesAuctionResultsPage() {
     ),
   ];
   const page = pageNumber(params.get("page"));
+  const requestedSize = Number(params.get("size"));
+  const size = groupPageSizes.includes(requestedSize)
+    ? requestedSize
+    : defaultGroupPageSize;
   const rowPage = pageNumber(params.get("rowPage"));
   const statusParam = params.get("status");
   const status =
@@ -285,17 +291,32 @@ export function SalesAuctionResultsPage() {
     market,
     auctionNumber,
     page,
+    size,
     reviewOnly: reviewOnly ? "true" : "",
   });
   const groups = useQuery({
     queryKey: ["sales", "fax-auction-result-groups", groupQuery],
     queryFn: ({ signal }) =>
-      requestApi<components["schemas"]["FaxResultPageFaxAuctionResultGroup"]>(
+      requestApi<components["schemas"]["FaxAuctionResultGroupPage"]>(
         `/auction-results/groups?${groupQuery}`,
         { signal },
       ),
     refetchInterval: 30_000,
   });
+
+  const totalElements = groups.data?.totalElements ?? 0;
+  const totalPages = groups.data?.sourceConfigured
+    ? Math.ceil(totalElements / size)
+    : undefined;
+  useEffect(() => {
+    if (totalPages === undefined) return;
+    const lastPage = Math.max(0, totalPages - 1);
+    if (page <= lastPage) return;
+    write((url) => {
+      url.set("page", String(lastPage));
+      groupDetailParams.forEach((key) => url.delete(key));
+    });
+  }, [page, totalPages, write]);
 
   const items = groups.data?.items ?? [];
   const selected =
@@ -368,7 +389,7 @@ export function SalesAuctionResultsPage() {
               }
               totalLabel={
                 groups.data?.sourceConfigured
-                  ? `표시 ${items.length.toLocaleString("ko-KR")}건`
+                  ? `총 ${totalElements.toLocaleString("ko-KR")}건`
                   : undefined
               }
               settingsKey="sales.faxAuctionResultGroups"
@@ -376,7 +397,16 @@ export function SalesAuctionResultsPage() {
               getRowId={groupKey}
               data={items}
               pageIndex={page}
-              pageSize={20}
+              pageSize={size}
+              pageSizeOptions={groupPageSizes}
+              totalPages={totalPages}
+              onPageChange={(value) => {
+                write((url) => {
+                  url.set("page", String(value));
+                  groupDetailParams.forEach((key) => url.delete(key));
+                }, "push");
+              }}
+              onPageSizeChange={groupList.changePageSize}
               isLoading={groups.isPending}
               errorMessage={groups.error?.message}
               emptyMessage={
@@ -453,19 +483,6 @@ export function SalesAuctionResultsPage() {
                 </ListFilterToolbar>
               )}
             />
-            {(page > 0 || groups.data?.hasNext) && (
-              <Pagination
-                page={page}
-                next={groups.data?.hasNext}
-                onChange={(value) => {
-                  write((url) => {
-                    url.set("page", String(value));
-                    for (const name of ["group", "row", "rowPage", "status"])
-                      url.delete(name);
-                  }, "push");
-                }}
-              />
-            )}
           </section>
 
           <section className={panel} aria-label="경매 결과 상세">

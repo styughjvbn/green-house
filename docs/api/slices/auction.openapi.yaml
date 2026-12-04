@@ -499,7 +499,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponseFaxResultPageFaxAuctionResultGroup'
+                $ref: '#/components/schemas/ApiResponseFaxAuctionResultGroupPage'
   /api/auction-results/auto-match/preview:
     get:
       tags:
@@ -761,11 +761,11 @@ components:
           $ref: '#/components/schemas/CollectedAuctionResultDetail'
         message:
           type: string
-    ApiResponseFaxResultPageFaxAuctionResultGroup:
+    ApiResponseFaxAuctionResultGroupPage:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/FaxResultPageFaxAuctionResultGroup'
+          $ref: '#/components/schemas/FaxAuctionResultGroupPage'
         message:
           type: string
     ApiResponseFaxResultPageFaxAuctionResultRow:
@@ -1778,6 +1778,20 @@ components:
         reviewCount:
           type: integer
           format: int64
+    FaxAuctionResultGroupPage:
+      type: object
+      properties:
+        hasNext:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaxAuctionResultGroup'
+        sourceConfigured:
+          type: boolean
+        totalElements:
+          type: integer
+          format: int64
     FaxAuctionResultRow:
       type: object
       properties:
@@ -1840,17 +1854,6 @@ components:
         version:
           type: integer
           format: int32
-    FaxResultPageFaxAuctionResultGroup:
-      type: object
-      properties:
-        hasNext:
-          type: boolean
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/FaxAuctionResultGroup'
-        sourceConfigured:
-          type: boolean
     FaxResultPageFaxAuctionResultRow:
       type: object
       properties:

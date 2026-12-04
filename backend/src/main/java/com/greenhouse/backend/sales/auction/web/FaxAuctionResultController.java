@@ -6,7 +6,7 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatc
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchPreview;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService;
-import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultGroup;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultGroupPage;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultRow;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxResultPage;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.ReviewStatus;
@@ -36,7 +36,7 @@ public class FaxAuctionResultController {
   private final CollectedAuctionAutoMatchService autoMatch;
 
   @GetMapping("/groups")
-  public ApiResponse<FaxResultPage<FaxAuctionResultGroup>> groups(
+  public ApiResponse<FaxAuctionResultGroupPage> groups(
       @RequestParam(required = false) LocalDate from,
       @RequestParam(required = false) LocalDate to,
       @RequestParam(required = false) String market,

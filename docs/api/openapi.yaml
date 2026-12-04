@@ -4541,7 +4541,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponseFaxResultPageFaxAuctionResultGroup'
+                $ref: '#/components/schemas/ApiResponseFaxAuctionResultGroupPage'
   /api/auction-results/auto-match/preview:
     get:
       tags:
@@ -12565,11 +12565,11 @@ components:
             $ref: '#/components/schemas/FaxAuctionResultRow'
         sourceConfigured:
           type: boolean
-    ApiResponseFaxResultPageFaxAuctionResultGroup:
+    ApiResponseFaxAuctionResultGroupPage:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/FaxResultPageFaxAuctionResultGroup'
+          $ref: '#/components/schemas/FaxAuctionResultGroupPage'
         message:
           type: string
     FaxAuctionResultGroup:
@@ -12592,7 +12592,7 @@ components:
         reviewCount:
           type: integer
           format: int64
-    FaxResultPageFaxAuctionResultGroup:
+    FaxAuctionResultGroupPage:
       type: object
       properties:
         hasNext:
@@ -12603,6 +12603,9 @@ components:
             $ref: '#/components/schemas/FaxAuctionResultGroup'
         sourceConfigured:
           type: boolean
+        totalElements:
+          type: integer
+          format: int64
     ApiResponseAutoMatchPreview:
       type: object
       properties:

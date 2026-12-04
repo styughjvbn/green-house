@@ -85,7 +85,7 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 프론트 입력 기본 날짜는 공개 `GET /api/auth/context`의 `businessDate`를 사용한다.
 응답 `timeZone`은 현재 `Asia/Seoul`이며 브라우저의 `Date#toISOString()` 날짜를 업무일자로 사용하지 않는다.
 
-수집 팩스 결과는 `GET /api/auction-results/groups`와 `GET /api/auction-results/rows`에서 조회한다. 목록과 상세는 독립적으로 페이지를 이동하며, 경매번호 검색은 문자열의 정확한 일치를 사용한다. 화면은 주기 수집으로 로컬에 저장된 행을 읽는다. 전용 연결 미설정 시 `sourceConfigured=false`를 반환한다.
+수집 팩스 결과는 `GET /api/auction-results/groups`와 `GET /api/auction-results/rows`에서 조회한다. 목록은 필터에 맞는 경매일·경매장 묶음의 전체 건수를 반환한다. 목록과 상세는 독립적으로 페이지를 이동하며, 경매번호 검색은 문자열의 정확한 일치를 사용한다. 화면은 주기 수집으로 로컬에 저장된 행을 읽는다. 전용 연결 미설정 시 `sourceConfigured=false`를 반환한다.
 
 `GET /api/auction-results/{id}`는 원본·비교용 값·현재 lot 후보, 묶음 매칭 근거 또는 검토 사유와 확정 가능 여부를 반환한다. 이후 경매가 존재하는 과거 유찰 후보는 검토용으로 노출한다. `/corrections`는 관측 버전과 정정 사유를, `/confirm`은 관측 버전·정정 ID·lot별 수량을 받는다. 변경된 관측 또는 정정 ID로 확정하면 `409 / COLLECTED_RESULT_CHANGED`, 현재 가능 수량을 초과하면 `409 / COLLECTED_RESULT_CAPACITY_CHANGED`를 반환한다.
 

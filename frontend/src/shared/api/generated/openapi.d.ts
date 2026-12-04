@@ -6152,8 +6152,8 @@ export interface components {
             items?: components["schemas"]["FaxAuctionResultRow"][];
             sourceConfigured?: boolean;
         };
-        ApiResponseFaxResultPageFaxAuctionResultGroup: {
-            data?: components["schemas"]["FaxResultPageFaxAuctionResultGroup"];
+        ApiResponseFaxAuctionResultGroupPage: {
+            data?: components["schemas"]["FaxAuctionResultGroupPage"];
             message?: string;
         };
         FaxAuctionResultGroup: {
@@ -6169,10 +6169,12 @@ export interface components {
             /** Format: int64 */
             reviewCount?: number;
         };
-        FaxResultPageFaxAuctionResultGroup: {
+        FaxAuctionResultGroupPage: {
             hasNext?: boolean;
             items?: components["schemas"]["FaxAuctionResultGroup"][];
             sourceConfigured?: boolean;
+            /** Format: int64 */
+            totalElements?: number;
         };
         ApiResponseAutoMatchPreview: {
             data?: components["schemas"]["AutoMatchPreview"];
@@ -10659,7 +10661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponseFaxResultPageFaxAuctionResultGroup"];
+                    "application/json": components["schemas"]["ApiResponseFaxAuctionResultGroupPage"];
                 };
             };
         };

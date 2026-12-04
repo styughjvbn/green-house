@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.greenhouse.backend.common.exception.ConflictException;
 import com.greenhouse.backend.farm.variety.domain.Variety;
 import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
@@ -350,12 +351,41 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
+  void countsFilteredAuctionDateAndMarketGroupsAcrossPages() throws Exception {
+    var original = source(1, 150000);
+    imports.store(original);
+    var payload = (ObjectNode) original.payload().deepCopy();
+    var nextDate = AUCTION.plusDays(1);
+    payload.put("auctionDate", nextDate.toString());
+    imports.store(new Document("second-date", "second-date/fax.tif", 1, Instant.EPOCH, payload));
+
+    var first = results.groups(null, null, "유통(양재)", "233-10", false, 0, 1);
+    assertThat(first.totalElements()).isEqualTo(2);
+    assertThat(first.items())
+        .singleElement()
+        .satisfies(
+            group -> {
+              assertThat(group.auctionDate()).isEqualTo(nextDate);
+              assertThat(group.resultCount()).isEqualTo(2);
+            });
+    var second = results.groups(null, null, "유통(양재)", "233-10", false, 1, 1);
+    assertThat(second.totalElements()).isEqualTo(2);
+    assertThat(second.items())
+        .singleElement()
+        .satisfies(group -> assertThat(group.auctionDate()).isEqualTo(AUCTION));
+    var pastEnd = results.groups(null, null, "유통(양재)", "233-10", false, 2, 1);
+    assertThat(pastEnd.totalElements()).isEqualTo(2);
+    assertThat(pastEnd.items()).isEmpty();
+    assertThat(results.groups(null, null, "음성", null, false, 0, 1).totalElements()).isZero();
+  }
+
+  @Test
   void preservesEarlyResultsAndAtomicallyConfirmsSplitThenKeepsCorrectionsSeparate()
       throws Exception {
     var raw = source(1, 150000);
     imports.store(raw);
     imports.store(raw);
-    assertThat(results.groups(null, null, null, null, false, 0, 20))
+    assertThat(results.groups(null, null, null, null, false, 0, 20).items())
         .singleElement()
         .satisfies(group -> assertThat(group.resultCount()).isEqualTo(2));
     var soldId = id("233-10");
