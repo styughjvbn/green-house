@@ -16,6 +16,7 @@ import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Reason;
+import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionResultLineRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
@@ -111,7 +112,8 @@ public class CollectedAuctionReviewService {
       Reason matchingReason,
       Long historicalLotId,
       AppliedMemoSource appliedMemoSource,
-      Long matchingRulesVersion) {}
+      Long matchingRulesVersion,
+      List<AutomaticReviewReason> automaticReviewReasons) {}
 
   public CollectedAuctionResultDetail detail(long id) {
     return detail(collected.get(id));
@@ -136,6 +138,10 @@ public class CollectedAuctionReviewService {
     boolean v4 = correctable && V4_MARKETS.contains(values.market());
     var ranked =
         v4 ? matching.recommend(result, correction == null ? null : correction.id(), market) : null;
+    var reviewReasons =
+        ranked == null || ranked.automaticReviewReasons().isEmpty()
+            ? result.automaticReviewReasons()
+            : ranked.automaticReviewReasons();
     List<CollectedAuctionCandidate> matches;
     List<CollectedAuctionAllocation> suggested = List.of();
     if (ranked != null && ranked.reason() != Reason.SEARCH_LIMIT) {
@@ -188,7 +194,7 @@ public class CollectedAuctionReviewService {
         result.raw(),
         values,
         comparison,
-        result.status(),
+        reviewReasons.isEmpty() ? result.status() : "REVIEW_REQUIRED",
         matches,
         confirmable ? suggested : List.of(),
         allocations,
@@ -197,7 +203,8 @@ public class CollectedAuctionReviewService {
         ranked == null ? null : ranked.reason(),
         ranked == null ? null : ranked.historicalLotId(),
         ranked == null ? null : ranked.memoSource(),
-        ranked == null ? null : ranked.rulesVersion());
+        ranked == null ? null : ranked.rulesVersion(),
+        reviewReasons);
   }
 
   @Transactional
@@ -228,7 +235,7 @@ public class CollectedAuctionReviewService {
             && corrected.shipmentDate().isAfter(corrected.auctionDate())))
       throw new IllegalArgumentException("수량·단가·판매금액 또는 출하일을 확인해주세요.");
     collected.correct(current, TimeConfig.utcNow(clock), actor, request.reason().trim(), corrected);
-    return detail(current);
+    return detail(collected.get(id));
   }
 
   @Transactional
@@ -274,20 +281,27 @@ public class CollectedAuctionReviewService {
             detail.matchingRulesVersion(),
             chosen,
             allocations,
-            false),
+            false,
+            detail.automaticReviewReasons()),
         actor);
     return detail(collected.get(id));
   }
 
   record AutomaticMatchPlan(
-      List<AutomaticMatch> matches, boolean searchLimitReached, long rulesVersion) {}
+      List<AutomaticMatch> matches,
+      List<AutomaticReview> reviews,
+      boolean searchLimitReached,
+      long rulesVersion) {}
 
   record AutomaticMatch(
       Current source, Long correctionId, long marketId, ConfirmationSnapshot confirmation) {}
 
+  record AutomaticReview(Current source, Long correctionId, List<AutomaticReviewReason> reasons) {}
+
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   AutomaticMatchPlan planAutomaticMatches() {
     var matches = new ArrayList<AutomaticMatch>();
+    var reviews = new ArrayList<AutomaticReview>();
     boolean searchLimitReached = false;
     var configuration = rules.current();
     for (var venue : V4_MARKETS) {
@@ -300,8 +314,18 @@ public class CollectedAuctionReviewService {
       }
       for (var row : snapshot.rows()) {
         var ranked = matching.recommendation(snapshot, row);
-        if (ranked.suggested().isEmpty()) continue;
         var correction = row.correction();
+        Long correctionId = correction == null ? null : correction.id();
+        var reasons = ranked.automaticReviewReasons();
+        if (!reasons.isEmpty()) {
+          reviews.add(new AutomaticReview(row.current(), correctionId, reasons));
+          continue;
+        }
+        if (ranked.suggested().isEmpty()) {
+          if (!row.current().automaticReviewReasons().isEmpty())
+            reviews.add(new AutomaticReview(row.current(), correctionId, reasons));
+          continue;
+        }
         var values = correction == null ? row.current().raw() : correction.values();
         var comparison = comparison(values, ranked);
         if (comparison.conflictingGrade()) continue;
@@ -313,7 +337,7 @@ public class CollectedAuctionReviewService {
         matches.add(
             new AutomaticMatch(
                 row.current(),
-                correction == null ? null : correction.id(),
+                correctionId,
                 market,
                 new ConfirmationSnapshot(
                     values,
@@ -323,7 +347,8 @@ public class CollectedAuctionReviewService {
                     ranked.rulesVersion(),
                     chosen,
                     allocations,
-                    true)));
+                    true,
+                    List.of())));
       }
     }
     matches.sort(
@@ -331,21 +356,33 @@ public class CollectedAuctionReviewService {
             .thenComparing(match -> match.confirmation().values().saleAmount() == 0)
             .thenComparingLong(match -> match.source().id()));
     return new AutomaticMatchPlan(
-        List.copyOf(matches), searchLimitReached, configuration.version());
+        List.copyOf(matches), List.copyOf(reviews), searchLimitReached, configuration.version());
   }
 
   @Transactional
   boolean confirmAutomaticMatch(AutomaticMatch match, String actor) {
     var current = lock(match.source().id());
-    if (current.confirmedObservationId() != null
-        || current.observationId() != match.source().observationId()
-        || !current.status().equals(match.source().status())
-        || current.identityChanged()) return false;
-    var correction = collected.latestCorrection(current.observationId());
-    if (!Objects.equals(correction == null ? null : correction.id(), match.correctionId()))
-      return false;
+    if (!canApplyAutomaticPlan(current, match.source(), match.correctionId())) return false;
     saveConfirmation(current, match.marketId(), match.confirmation(), actor);
     return true;
+  }
+
+  @Transactional
+  boolean recordAutomaticReview(AutomaticReview review, long rulesVersion) {
+    var current = lock(review.source().id());
+    return canApplyAutomaticPlan(current, review.source(), review.correctionId())
+        && collected.recordMatchReview(
+            current, review.correctionId(), rulesVersion, review.reasons());
+  }
+
+  private boolean canApplyAutomaticPlan(Current current, Current expected, Long correctionId) {
+    if (current.confirmedObservationId() != null
+        || current.observationId() != expected.observationId()
+        || !current.status().equals(expected.status())
+        || !current.automaticReviewReasons().equals(expected.automaticReviewReasons())
+        || current.identityChanged()) return false;
+    var correction = collected.latestCorrection(current.observationId());
+    return Objects.equals(correction == null ? null : correction.id(), correctionId);
   }
 
   private void saveConfirmation(
@@ -392,7 +429,8 @@ public class CollectedAuctionReviewService {
       Long matchingRulesVersion,
       List<CollectedAuctionCandidate> candidates,
       List<CollectedAuctionAllocation> allocations,
-      boolean automatic) {}
+      boolean automatic,
+      List<AutomaticReviewReason> automaticReviewReasons) {}
 
   private static List<CollectedAuctionCandidate> candidates(Recommendation ranked) {
     return ranked.options().stream()

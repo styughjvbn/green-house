@@ -4110,6 +4110,7 @@ export interface components {
         CollectedAuctionResultDetail: {
             allocations?: components["schemas"]["CollectedAuctionAllocation"][];
             appliedMemoSource?: components["schemas"]["AppliedMemoSource"];
+            automaticReviewReasons?: ("WEAK_VARIETY_AND_GRADE" | "MEMO_CONFLICTS_WITH_PRINTED_VARIETY" | "INHERITED_MEMO" | "MULTIPLE_LOTS" | "HISTORICAL_ALLOCATION" | "EARLIER_RESULT_REQUIRES_REVIEW")[];
             candidates?: components["schemas"]["CollectedAuctionCandidate"][];
             comparison?: components["schemas"]["Comparison"];
             confirmable?: boolean;
@@ -4183,6 +4184,8 @@ export interface components {
             confirmedCount?: number;
             /** Format: int64 */
             remainingCount?: number;
+            /** Format: int32 */
+            reviewCount?: number;
             searchLimitReached?: boolean;
         };
         ApiResponseAuctionProceedsResponse: {
@@ -6185,6 +6188,8 @@ export interface components {
             pendingCount?: number;
             /** Format: int32 */
             proposedCount?: number;
+            /** Format: int64 */
+            reviewCount?: number;
             /** Format: int64 */
             rulesVersion?: number;
             searchLimitReached?: boolean;

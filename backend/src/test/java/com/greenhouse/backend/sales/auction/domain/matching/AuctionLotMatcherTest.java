@@ -254,7 +254,7 @@ class AuctionLotMatcherTest {
                     "음성", true, true, 6, List.of(QUALITY, GRADE, MEMO), Set.of("특", "특상"))),
             Set.of("CA15", "미니퍼플", "혼합"));
     return AuctionLotMatcher.plan(
-        rows, lots, dates, Set.of(), Map::of, (id, date) -> Integer.MAX_VALUE, rules);
+        rows, lots, dates, Set.of(), Set.of(), Map::of, (id, date) -> Integer.MAX_VALUE, rules);
   }
 
   private static Lot lot(long id, String name, String grade, int quantity) {

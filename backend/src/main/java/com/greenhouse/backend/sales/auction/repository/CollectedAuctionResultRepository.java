@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -40,13 +41,32 @@ public class CollectedAuctionResultRepository {
                    WHERE history.result_id = r.id AND history.fingerprint <> source.fingerprint
                  ) THEN 'REVIEW_REQUIRED'
                  ELSE 'MATCH_PENDING'
-               END AS status
+               END AS status,
+               CASE WHEN r.confirmed_observation_id IS NULL
+                      AND (r.automatic_match_review ->> 'observationId')::bigint = source.id
+                      AND (r.automatic_match_review ->> 'rulesVersion')::bigint =
+                          (SELECT max(version) FROM auction_matching_rules)
+                      AND (r.automatic_match_review ->> 'correctionId')::bigint IS NOT DISTINCT FROM (
+                          SELECT max(id) FROM auction_collected_corrections WHERE observation_id = source.id
+                      )
+                    THEN r.automatic_match_review -> 'reasons'
+               END AS automatic_review_reasons
           FROM auction_collected_results r
           CROSS JOIN LATERAL (
             SELECT * FROM auction_collected_observations o WHERE o.result_id = r.id
             ORDER BY o.observed_at DESC, o.id DESC LIMIT 1
           ) source
           LEFT JOIN auction_collected_observations confirmed ON confirmed.id = r.confirmed_observation_id
+      )
+      """;
+
+  private static final String LISTED =
+      CURRENT
+          + """
+      , listed_rows AS (
+        SELECT c.*, CASE WHEN automatic_review_reasons IS NOT NULL THEN 'REVIEW_REQUIRED'
+                         ELSE status END AS listed_status
+        FROM current_rows c
       )
       """;
 
@@ -82,7 +102,8 @@ public class CollectedAuctionResultRepository {
       int row,
       CollectedAuctionRow raw,
       String status,
-      boolean identityChanged) {}
+      boolean identityChanged,
+      List<AutomaticReviewReason> automaticReviewReasons) {}
 
   public record Allocation(long lotId, int quantity) {}
 
@@ -178,20 +199,20 @@ public class CollectedAuctionResultRepository {
       long offset,
       int limit) {
     return jdbc.sql(
-            CURRENT
+            LISTED
                 + """
         , result_groups AS (
           SELECT auction_date, market, count(*) AS total,
-               count(*) FILTER (WHERE status = 'MATCH_PENDING') AS pending,
-               count(*) FILTER (WHERE status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
-               count(*) FILTER (WHERE status = 'CONFIRMED') AS confirmed
-          FROM current_rows
+               count(*) FILTER (WHERE listed_status = 'MATCH_PENDING') AS pending,
+               count(*) FILTER (WHERE listed_status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
+               count(*) FILTER (WHERE listed_status = 'CONFIRMED') AS confirmed
+          FROM listed_rows
           WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
             AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
             AND (CAST(:market AS text) IS NULL OR market = :market)
           GROUP BY auction_date, market
           HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
-            AND (NOT :review OR bool_or(status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
+            AND (NOT :review OR bool_or(listed_status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
         )
         SELECT totals.group_count, page.*
         FROM (SELECT count(*) AS group_count FROM result_groups) totals
@@ -233,13 +254,13 @@ public class CollectedAuctionResultRepository {
   public List<Current> rows(
       LocalDate date, String market, String number, String status, long offset, int limit) {
     return jdbc.sql(
-            CURRENT
+            LISTED
                 + """
-        SELECT * FROM current_rows WHERE auction_date IS NOT DISTINCT FROM CAST(:date AS date)
+        SELECT * FROM listed_rows WHERE auction_date IS NOT DISTINCT FROM CAST(:date AS date)
           AND market IS NOT DISTINCT FROM CAST(:market AS text)
           AND (CAST(:number AS text) IS NULL OR auction_number = :number)
-          AND (CAST(:status AS text) IS NULL OR status = :status
-            OR (:status = 'REVIEW_REQUIRED' AND status = 'CORRECTION_REQUIRED'))
+          AND (CAST(:status AS text) IS NULL OR listed_status = :status
+            OR (:status = 'REVIEW_REQUIRED' AND listed_status = 'CORRECTION_REQUIRED'))
         ORDER BY document_id, page_number, row_number, id LIMIT :limit OFFSET :offset
         """)
         .param("date", date)
@@ -248,14 +269,14 @@ public class CollectedAuctionResultRepository {
         .param("status", status)
         .param("limit", limit)
         .param("offset", offset)
-        .query(this::read)
+        .query((rs, index) -> read(rs, "listed_status"))
         .list();
   }
 
   public Current get(long id) {
     return jdbc.sql(CURRENT + "SELECT * FROM current_rows WHERE id = :id")
         .param("id", id)
-        .query(this::read)
+        .query((rs, index) -> read(rs, "status"))
         .optional()
         .orElseThrow(() -> new NotFoundException("수집 경매 결과를 찾을 수 없습니다."));
   }
@@ -331,7 +352,7 @@ public class CollectedAuctionResultRepository {
                       : new Corrected(
                           id, rs.getString("correction_reason"), decode(rs.getString("corrected")));
               return new MatchingRow(
-                  read(rs, index),
+                  read(rs, "status"),
                   corrected,
                   rs.getString("printed_variety"),
                   rs.getBoolean("variety_unreadable"),
@@ -440,11 +461,33 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
+  private record MatchReview(
+      long observationId,
+      Long correctionId,
+      long rulesVersion,
+      List<AutomaticReviewReason> reasons) {}
+
+  public boolean recordMatchReview(
+      Current current, Long correctionId, long rulesVersion, List<AutomaticReviewReason> reasons) {
+    var review = new MatchReview(current.observationId(), correctionId, rulesVersion, reasons);
+    return jdbc.sql(
+                """
+            UPDATE auction_collected_results SET automatic_match_review = CAST(:review AS jsonb)
+            WHERE id = :id AND :version = (SELECT max(version) FROM auction_matching_rules)
+            """)
+            .param("id", current.id())
+            .param("version", rulesVersion)
+            .param("review", reasons.isEmpty() ? null : encode(review))
+            .update()
+        == 1;
+  }
+
   public void confirm(Current current, LocalDateTime at, String actor, Object values) {
     jdbc.sql(
             """
         UPDATE auction_collected_results SET confirmed_observation_id = :observation, confirmed_at = :at,
-            confirmed_by = :actor, confirmation = CAST(:confirmation AS jsonb) WHERE id = :id
+            confirmed_by = :actor, confirmation = CAST(:confirmation AS jsonb),
+            automatic_match_review = NULL WHERE id = :id
         """)
         .param("observation", current.observationId())
         .param("at", at)
@@ -454,7 +497,11 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
-  private Current read(ResultSet rs, int index) throws SQLException {
+  private Current read(ResultSet rs, String statusColumn) throws SQLException {
+    var reasons = new ArrayList<AutomaticReviewReason>();
+    var review = rs.getString("automatic_review_reasons");
+    if (review != null)
+      readTree(review).forEach(value -> reasons.add(AutomaticReviewReason.valueOf(value.asText())));
     return new Current(
         rs.getLong("id"),
         rs.getLong("observation_id"),
@@ -465,8 +512,9 @@ public class CollectedAuctionResultRepository {
         rs.getInt("page_number"),
         rs.getInt("row_number"),
         decode(rs.getString("raw")),
-        rs.getString("status"),
-        rs.getBoolean("identity_changed"));
+        rs.getString(statusColumn),
+        rs.getBoolean("identity_changed"),
+        List.copyOf(reasons));
   }
 
   private String encode(Object value) {

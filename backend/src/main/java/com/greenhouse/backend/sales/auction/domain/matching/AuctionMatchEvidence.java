@@ -66,6 +66,17 @@ final class AuctionMatchEvidence {
     return configuredVarieties.contains(variety(name));
   }
 
+  String printedVariety(AuctionLotMatcher.Row row, Set<String> genera, Set<String> knownVarieties) {
+    String preferred = preferredName(row);
+    if (preferred == null || !requiredGenus(row, genera).isEmpty()) return "";
+    String name = variety(preferred.split("/", 2)[0]);
+    return row.variety() != null
+            || configuredVarieties.contains(name)
+            || knownVarieties.contains(name)
+        ? name
+        : "";
+  }
+
   static AuctionGrade grade(String raw) {
     return AuctionGrade.parse(raw);
   }

@@ -82,6 +82,12 @@ public class VarietyService implements VarietySearchApi {
     return varietyRepository.findDistinctGenera();
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public List<String> findRegisteredNames() {
+    return varietyRepository.findDistinctNames();
+  }
+
   @Transactional(readOnly = true)
   public PageResponse<VarietyResponse> getVarieties(
       String keyword, String genus, Boolean active, int page, int size) {

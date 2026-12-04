@@ -572,6 +572,9 @@ TYPE	com.greenhouse.backend.sales.document.api.DirectDocumentChangeApi$Target
 # Direct physical return arrival uses Farm create/compensation through its public API.
 METHOD	com.greenhouse.backend.farm.api.orchid.mutation.OrchidGroupMutationSources.directReturnArrival(java.lang.Long, java.lang.String)
 
+# Auction review recognizes printed cultivar names even when the cultivar has no candidate lot.
+METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.findRegisteredNames()
+
 # AI read tools: bounded master searches and value-only candidate verification.
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi$Option.genus()
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi$Option.id()

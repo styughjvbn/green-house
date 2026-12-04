@@ -112,7 +112,8 @@ public final class AuctionLotMatcher {
   public record Plan(
       Map<Long, List<Candidate>> candidates,
       Map<Long, Decision> decisions,
-      Map<Long, Row> interpretations) {}
+      Map<Long, Row> interpretations,
+      Map<Long, List<AutomaticReviewReason>> automaticReviews) {}
 
   private static final Comparator<Row> SOURCE_ORDER =
       Comparator.comparing(Row::date)
@@ -173,6 +174,7 @@ public final class AuctionLotMatcher {
       List<Lot> lots,
       Collection<LocalDate> auctionDates,
       Collection<String> registeredGenera,
+      Collection<String> registeredVarieties,
       Supplier<Map<Long, String>> inheritedMemos,
       BiFunction<Long, LocalDate, Integer> writableQuantity,
       AuctionMatchingRules rules) {
@@ -193,9 +195,13 @@ public final class AuctionLotMatcher {
     }
 
     var searches = new LinkedHashMap<Long, SearchResult>();
+    var printedVarieties = new HashMap<Long, String>();
     var evidence = new AuctionMatchEvidence(rules);
     var lotIndex = LotIndex.of(lots, evidence);
+    var knownVarieties = new HashSet<>(lotIndex.varieties().keySet());
+    registeredVarieties.stream().map(evidence::variety).forEach(knownVarieties::add);
     for (Row source : input.stream().sorted(SOURCE_ORDER).toList()) {
+      printedVarieties.put(source.id(), evidence.printedVariety(source, genera, knownVarieties));
       var row =
           source.ocrNameCandidate() == null ? source : source.withItem(source.ocrNameCandidate());
       var genus = evidence.requiredGenus(source, genera);
@@ -241,7 +247,41 @@ public final class AuctionLotMatcher {
     var rows = List.copyOf(interpretations.values());
     matchSales(rows, readings, candidates, lotById, writableQuantity, decisions, evidence);
     matchFailures(rows, candidates, lotById, writableQuantity, decisions);
-    return new Plan(Map.copyOf(candidates), Map.copyOf(decisions), Map.copyOf(interpretations));
+    var automaticReviews = new HashMap<Long, List<AutomaticReviewReason>>();
+    var earlierReviews = new HashMap<Long, LocalDate>();
+    for (var row : rows) {
+      var chosen = decisions.get(row.id()).allocations().keySet();
+      if (chosen.isEmpty()) continue;
+      var reasons = new ArrayList<AutomaticReviewReason>();
+      if (candidates.get(row.id()).stream()
+          .anyMatch(
+              option ->
+                  chosen.contains(option.lotId())
+                      && option.strength() == 2
+                      && !option.gradeMatches()))
+        reasons.add(AutomaticReviewReason.WEAK_VARIETY_AND_GRADE);
+      var printed = printedVarieties.get(row.id());
+      if (!printed.isEmpty()
+          && readings.get(row.id()).memoNamed()
+          && chosen.stream()
+              .anyMatch(id -> !printed.equals(evidence.variety(lotById.get(id).variety()))))
+        reasons.add(AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY);
+      if (row.inheritedMemo()) reasons.add(AutomaticReviewReason.INHERITED_MEMO);
+      if (chosen.size() > 1) reasons.add(AutomaticReviewReason.MULTIPLE_LOTS);
+      // A committed later attempt would make an earlier review impossible to confirm.
+      if (chosen.stream()
+          .anyMatch(
+              id -> earlierReviews.containsKey(id) && earlierReviews.get(id).isBefore(row.date())))
+        reasons.add(AutomaticReviewReason.EARLIER_RESULT_REQUIRES_REVIEW);
+      if (reasons.isEmpty()) continue;
+      automaticReviews.put(row.id(), List.copyOf(reasons));
+      chosen.forEach(id -> earlierReviews.putIfAbsent(id, row.date()));
+    }
+    return new Plan(
+        Map.copyOf(candidates),
+        Map.copyOf(decisions),
+        Map.copyOf(interpretations),
+        Map.copyOf(automaticReviews));
   }
 
   private static boolean conflictsWithGrade(Row row, String inheritedMemo) {

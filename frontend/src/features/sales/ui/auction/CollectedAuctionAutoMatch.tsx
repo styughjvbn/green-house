@@ -79,8 +79,8 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           경매 결과 자동 매칭
         </DialogTitle>
         <DialogDescription className="text-sm text-[#435047]">
-          음성과 유통(양재)의 전체 미연결 결과를 확인합니다. 한 LOT에 연결하거나
-          여러 LOT에 나눌 수량이 확정되는 행을 저장합니다.
+          음성과 유통(양재)의 전체 미연결 결과를 확인합니다. 바로 연결할 행은
+          확정하고, 사람이 확인할 행은 검토 필요로 표시합니다.
         </DialogDescription>
         {!match.data && !match.isPending && (
           <div aria-live="polite" className="text-sm text-[#435047]">
@@ -90,7 +90,8 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
               <>
                 <p>
                   연결 예정{" "}
-                  {preview.data.proposedCount?.toLocaleString("ko-KR")}건 ·
+                  {preview.data.proposedCount?.toLocaleString("ko-KR")}건 · 검토
+                  필요 {preview.data.reviewCount?.toLocaleString("ko-KR")}건 ·
                   미연결 전체{" "}
                   {preview.data.pendingCount?.toLocaleString("ko-KR")}건
                 </p>
@@ -110,6 +111,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           <div role="status" className="space-y-1 text-sm text-[#435047]">
             <p>
               연결 완료 {match.data.confirmedCount?.toLocaleString("ko-KR")}건 ·
+              검토 필요 {match.data.reviewCount?.toLocaleString("ko-KR")}건 ·
               미연결 {match.data.remainingCount?.toLocaleString("ko-KR")}건
             </p>
             {match.data.searchLimitReached && (
@@ -139,7 +141,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
               disabled={
                 match.isPending ||
                 preview.isFetching ||
-                !preview.data?.proposedCount ||
+                !preview.data?.pendingCount ||
                 preview.data.rulesVersion === undefined
               }
               onClick={() => {

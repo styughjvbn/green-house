@@ -9,6 +9,7 @@ import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Candidate;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Reason;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchingRules;
+import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepositoryCustom.ShipmentWindow;
@@ -51,7 +52,8 @@ class CollectedAuctionMatchingService {
       Long historicalLotId,
       AppliedMemoSource memoSource,
       String appliedMemo,
-      Long rulesVersion) {}
+      Long rulesVersion,
+      List<AutomaticReviewReason> automaticReviewReasons) {}
 
   record Snapshot(
       List<MatchingRow> rows,
@@ -82,7 +84,7 @@ class CollectedAuctionMatchingService {
     if (matching.isEmpty()) {
       return new Snapshot(
           List.of(),
-          new AuctionLotMatcher.Plan(Map.of(), Map.of(), Map.of()),
+          new AuctionLotMatcher.Plan(Map.of(), Map.of(), Map.of(), Map.of()),
           Map.of(),
           Map.of(),
           Map.of(),
@@ -144,6 +146,7 @@ class CollectedAuctionMatchingService {
             plans,
             dates,
             varieties.findGenera(),
+            varieties.findRegisteredNames(),
             () -> {
               appliedContext.putAll(context.inheritedMemos(configuration::inheritsMemo));
               var memosByResult = new HashMap<Long, String>();
@@ -240,7 +243,10 @@ class CollectedAuctionMatchingService {
         historical,
         memoSource,
         targetRow.memo(),
-        snapshot.rulesVersion());
+        snapshot.rulesVersion(),
+        reason == Reason.HISTORICAL_REVIEW
+            ? List.of(AutomaticReviewReason.HISTORICAL_ALLOCATION)
+            : plan.automaticReviews().getOrDefault(current.id(), List.of()));
   }
 
   private static AppliedMemoSource memoSource(
@@ -303,6 +309,6 @@ class CollectedAuctionMatchingService {
 
   private static Recommendation incomplete() {
     return new Recommendation(
-        List.of(), Map.of(), Reason.SEARCH_LIMIT, null, null, null, null, null);
+        List.of(), Map.of(), Reason.SEARCH_LIMIT, null, null, null, null, null, List.of());
   }
 }

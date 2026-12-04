@@ -8371,6 +8371,17 @@ components:
             $ref: '#/components/schemas/CollectedAuctionAllocation'
         appliedMemoSource:
           $ref: '#/components/schemas/AppliedMemoSource'
+        automaticReviewReasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - WEAK_VARIETY_AND_GRADE
+            - MEMO_CONFLICTS_WITH_PRINTED_VARIETY
+            - INHERITED_MEMO
+            - MULTIPLE_LOTS
+            - HISTORICAL_ALLOCATION
+            - EARLIER_RESULT_REQUIRES_REVIEW
         candidates:
           type: array
           items:
@@ -8518,6 +8529,9 @@ components:
         remainingCount:
           type: integer
           format: int64
+        reviewCount:
+          type: integer
+          format: int32
         searchLimitReached:
           type: boolean
     ApiResponseAuctionProceedsResponse:
@@ -12622,6 +12636,9 @@ components:
         proposedCount:
           type: integer
           format: int32
+        reviewCount:
+          type: integer
+          format: int64
         rulesVersion:
           type: integer
           format: int64

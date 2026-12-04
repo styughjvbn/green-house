@@ -16,5 +16,8 @@ public interface VarietySearchApi {
   /** 품종관리에 등록된 속 이름. 과거 출하를 조회할 때 비활성 품종의 속도 포함한다. */
   List<String> findGenera();
 
+  /** 원문 품종 확인용 등록 이름. 과거 출하를 비교할 수 있도록 비활성 품종도 포함한다. */
+  List<String> findRegisteredNames();
+
   record Option(Long id, String name, String genus, boolean active) {}
 }

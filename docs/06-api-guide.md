@@ -91,9 +91,9 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 
 결과 상세는 결과와 후보 LOT의 원문 규격을 보존하며 비교용 정규화 규격을 함께 제공한다.
 
-`POST /api/auction-results/auto-match`는 음성·양재의 미확정 결과를 경매장별로 계산하고 LOT별 배분 수량이 하나로 결정된 결과를 확정한다. 행별로 현재 관측·정정 버전과 lot 수량을 검증한다. 응답에는 이번 실행에서 확정한 행 수, 전체 미연결 행 수, 탐색 한도 도달 여부가 포함된다. 재실행하면 아직 미연결인 행을 계산한다.
+`POST /api/auction-results/auto-match`는 음성·양재의 미확정 결과를 경매장별로 계산한다. 사람 검토가 필요한 행은 검토 사유를 저장해 목록 필터에 반영하고, 그 외 단일 LOT 배분이 결정된 행을 확정한다. 행별로 현재 관측·정정 버전과 lot 수량을 검증한다. 응답의 검토 필요 건수는 이번 실행에서 검토로 분류한 미연결 행의 수다. 재실행하면 아직 미연결인 행을 계산한다.
 
-`GET /api/auction-results/auto-match/preview`는 연결 예정 건수와 적용 규칙 버전을 반환한다. `POST /api/auction-results/auto-match`에 미리보기의 `rulesVersion`을 보내면 규칙 변경 시 `409 / AUCTION_MATCHING_RULES_CHANGED`로 응답한다. 관리자 설정의 `GET`·`PUT /api/auction-matching-rules`로 새 규칙 버전을 관리한다. 수정 시 읽어온 버전을 보내며 다른 수정이 먼저 반영됐으면 같은 충돌 코드를 반환한다.
+`GET /api/auction-results/auto-match/preview`는 연결 예정 건수, 검토 예정 건수, 적용 규칙 버전을 반환한다. `POST /api/auction-results/auto-match`에 미리보기의 `rulesVersion`을 보내면 규칙 변경 시 `409 / AUCTION_MATCHING_RULES_CHANGED`로 응답한다. 관리자 설정의 `GET`·`PUT /api/auction-matching-rules`로 새 규칙 버전을 관리한다. 수정 시 읽어온 버전을 보내며 다른 수정이 먼저 반영됐으면 같은 충돌 코드를 반환한다.
 
 경매 결과 입력:
 

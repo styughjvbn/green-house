@@ -1,71 +1,106 @@
 import { expect, test } from "@playwright/test";
 
-test("auto match confirms once and refreshes the results list", async ({
-  page,
-  context,
-}) => {
-  await context.addCookies([
-    {
-      name: "JSESSIONID",
-      value: "isolated-ui-fixture",
-      url: "http://127.0.0.1:13100",
-    },
-  ]);
-  let confirmed = false;
-  let executions = 0;
-  await page.route("**/api/auction-results/groups?**", (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          items: [
-            {
-              auctionDate: "2026-06-21",
-              market: "음성",
-              resultCount: 2,
-              pendingCount: confirmed ? 0 : 1,
-              confirmedCount: confirmed ? 1 : 0,
+for (const proposedCount of [0, 1]) {
+  test(`auto match refreshes the review count with ${proposedCount} automatic confirmations`, async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      {
+        name: "JSESSIONID",
+        value: "isolated-ui-fixture",
+        url: "http://127.0.0.1:13100",
+      },
+    ]);
+    let applied = false;
+    let executions = 0;
+    await page.route("**/api/auction-results/groups?**", (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            items: [
+              {
+                auctionDate: "2026-06-21",
+                market: "음성",
+                resultCount: proposedCount + 1,
+                pendingCount: applied ? 0 : proposedCount + 1,
+                confirmedCount: applied ? proposedCount : 0,
+                reviewCount: applied ? 1 : 0,
+              },
+            ],
+            sourceConfigured: true,
+            hasNext: false,
+            totalElements: 1,
+          },
+        },
+      }),
+    );
+    await page.route("**/api/auction-results/rows?**", (route) =>
+      route.fulfill({
+        json: { data: { items: [], sourceConfigured: true, hasNext: false } },
+      }),
+    );
+    await page.route("**/api/auction-results/auto-match/preview", (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            proposedCount,
+            pendingCount: proposedCount + 1,
+            reviewCount: 1,
+            rulesVersion: 1,
+          },
+        },
+      }),
+    );
+    await page.route(
+      "**/api/auction-results/auto-match?rulesVersion=1",
+      async (route) => {
+        expect(route.request().method()).toBe("POST");
+        executions++;
+        applied = true;
+        await route.fulfill({
+          json: {
+            data: {
+              confirmedCount: proposedCount,
+              remainingCount: 1,
               reviewCount: 1,
             },
-          ],
-          sourceConfigured: true,
-          hasNext: false,
-        },
+          },
+        });
       },
-    }),
-  );
-  await page.route("**/api/auction-results/rows?**", (route) =>
-    route.fulfill({
-      json: { data: { items: [], sourceConfigured: true, hasNext: false } },
-    }),
-  );
-  await page.route("**/api/auction-results/auto-match", async (route) => {
-    expect(route.request().method()).toBe("POST");
-    executions++;
-    confirmed = true;
-    await route.fulfill({
-      json: { data: { confirmedCount: 1, remainingCount: 1 } },
-    });
+    );
+
+    await page.goto("/sales/auction-results");
+    const list = page.getByRole("region", { name: "경매 결과 목록" });
+    const action = list.getByRole("button", { name: "자동 매칭" });
+    await action.click();
+    const dialog = page.getByRole("dialog", { name: "경매 결과 자동 매칭" });
+    await dialog.getByRole("button", { name: "취소" }).click();
+    expect(executions).toBe(0);
+    await expect(action).toBeFocused();
+
+    await action.click();
+    await expect(
+      dialog.getByText(
+        `연결 예정 ${proposedCount}건 · 검토 필요 1건 · 미연결 전체 ${proposedCount + 1}건`,
+      ),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "매칭 실행" }).click();
+    await expect(dialog.getByRole("status")).toHaveText(
+      `연결 완료 ${proposedCount}건 · 검토 필요 1건 · 미연결 1건`,
+    );
+    await dialog.getByRole("button", { name: "닫기" }).click();
+    if (proposedCount > 0)
+      await expect(
+        page.getByRole("button", { name: "연결 완료 1" }),
+      ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "검토 필요 1" }),
+    ).toBeVisible();
+    await expect(action).toBeFocused();
+    expect(executions).toBe(1);
   });
-
-  await page.goto("/sales/auction-results");
-  const list = page.getByRole("region", { name: "경매 결과 목록" });
-  const action = list.getByRole("button", { name: "자동 매칭" });
-  await action.click();
-  const dialog = page.getByRole("dialog", { name: "경매 결과 자동 매칭" });
-  await dialog.getByRole("button", { name: "취소" }).click();
-  expect(executions).toBe(0);
-  await expect(action).toBeFocused();
-
-  await action.click();
-  await dialog.getByRole("button", { name: "매칭 실행" }).click();
-  await expect(dialog.getByRole("status")).toHaveText(
-    "연결 완료 1건 · 미연결 1건",
-  );
-  await dialog.getByRole("button", { name: "닫기" }).click();
-  await expect(page.getByRole("button", { name: "연결 완료 1" })).toBeVisible();
-  await expect(action).toBeFocused();
-  expect(executions).toBe(1);
-});
+}
 
 test("collected results are visible without any lot and zero is distinct from unreadable", async ({
   page,
@@ -122,7 +157,11 @@ test("collected results are visible without any lot and zero is distinct from un
   });
 
   await page.route("**/api/auction-results/groups?**", (route) =>
-    route.fulfill(response(groups)),
+    route.fulfill({
+      json: {
+        data: { ...response(groups).json.data, totalElements: groups.length },
+      },
+    }),
   );
   await page.route("**/api/auction-results/rows?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
@@ -150,7 +189,7 @@ test("collected results are visible without any lot and zero is distinct from un
     page.getByRole("heading", { name: "2026-06-21 · 음성" }),
   ).toBeVisible();
   const list = page.getByRole("region", { name: "경매 결과 목록" });
-  await expect(list.getByText("표시 1건")).toBeVisible();
+  await expect(list.getByText("총 1건")).toBeVisible();
   await expect(list.getByRole("button", { name: "목록 설정" })).toBeVisible();
   await expect(list.getByRole("checkbox", { name: "검토 필요만" })).toHaveCount(
     0,
@@ -219,8 +258,8 @@ test("reviewer can split a collected result and confirm the allocation", async (
     auctionDate: "2026-06-21",
     market: "유통(양재)",
     resultCount: 1,
-    pendingCount: 1,
-    reviewCount: 0,
+    pendingCount: 0,
+    reviewCount: 1,
     confirmedCount: 0,
   };
   const source = {
@@ -238,8 +277,12 @@ test("reviewer can split a collected result and confirm the allocation", async (
     pageNumber: 1,
     rowNumber: 1,
     auctionNumber: "233-10",
-    status: "MATCH_PENDING",
+    status: "REVIEW_REQUIRED",
   };
+  const allocations = [
+    { lotId: 51, quantity: 15 },
+    { lotId: 52, quantity: 15 },
+  ];
   const review = {
     id: 42,
     observationId: 20,
@@ -254,17 +297,14 @@ test("reviewer can split a collected result and confirm the allocation", async (
       { lotId: 51, varietyName: "미니퍼플", availableQuantity: 20 },
       { lotId: 52, varietyName: "미니퍼플", availableQuantity: 20 },
     ],
-    suggested: [],
+    suggested: allocations,
     allocations: [],
-    status: "MATCH_PENDING",
-    matchingReason: "INSUFFICIENT_QUANTITY",
+    status: "REVIEW_REQUIRED",
+    matchingReason: "UNIQUE_SPLIT",
+    automaticReviewReasons: ["MULTIPLE_LOTS"],
     correctable: true,
     confirmable: true,
   };
-  const allocations = [
-    { lotId: 51, quantity: 15 },
-    { lotId: 52, quantity: 15 },
-  ];
   const pageResult = (items: object[]) => ({
     json: { data: { items, hasNext: false, sourceConfigured: true } },
   });
@@ -273,7 +313,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await page.route("**/api/auction-results/groups?**", (route) =>
     route.fulfill(
       pageResult([
-        confirmed ? { ...group, pendingCount: 0, confirmedCount: 1 } : group,
+        confirmed ? { ...group, reviewCount: 0, confirmedCount: 1 } : group,
       ]),
     ),
   );
@@ -292,6 +332,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
               ...review,
               status: "CONFIRMED",
               matchingReason: null,
+              automaticReviewReasons: [],
               allocations,
               correctable: false,
               confirmable: false,
@@ -311,6 +352,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
         data: {
           ...review,
           status: "CONFIRMED",
+          automaticReviewReasons: [],
           allocations,
           correctable: false,
           confirmable: false,
@@ -333,19 +375,20 @@ test("reviewer can split a collected result and confirm the allocation", async (
     detail.getByText("비교용 품종 퍼플 · 비교용 규격 2"),
   ).toBeVisible();
   await expect(
-    detail.getByText(
-      "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
-    ),
+    detail.getByText("결과 수량을 여러 LOT에 나눠야 합니다."),
   ).toBeVisible();
   const button = detail.getByRole("button", { name: "연결 확정" });
+  const firstQuantity = detail.getByRole("spinbutton", {
+    name: "LOT #51 배분 수량",
+  });
+  const secondQuantity = detail.getByRole("spinbutton", {
+    name: "LOT #52 배분 수량",
+  });
+  await expect(firstQuantity).toHaveValue("15");
+  await expect(secondQuantity).toHaveValue("15");
+  await firstQuantity.fill("14");
   await expect(button).toBeDisabled();
-  await detail
-    .getByRole("spinbutton", { name: "LOT #51 배분 수량" })
-    .fill("15");
-  await expect(button).toBeDisabled();
-  await detail
-    .getByRole("spinbutton", { name: "LOT #52 배분 수량" })
-    .fill("15");
+  await firstQuantity.fill("15");
   await button.click();
   await expect(
     page.getByRole("row").getByText("연결 완료", { exact: true }),

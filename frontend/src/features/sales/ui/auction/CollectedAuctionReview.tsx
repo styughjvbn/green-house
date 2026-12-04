@@ -32,6 +32,21 @@ const matchingReasonLabels: Record<
   REVIEW_REQUIRED: "원문이나 정정값을 확인해주세요.",
 };
 
+const automaticReviewReasonLabels: Record<
+  NonNullable<Review["automaticReviewReasons"]>[number],
+  string
+> = {
+  WEAK_VARIETY_AND_GRADE:
+    "원문의 품종과 등급만으로 추천 LOT를 확인하기 어렵습니다.",
+  MEMO_CONFLICTS_WITH_PRINTED_VARIETY:
+    "원문에 인쇄된 품종과 메모로 해석한 품종이 다릅니다.",
+  INHERITED_MEMO: "이전 행의 메모를 적용했습니다.",
+  MULTIPLE_LOTS: "결과 수량을 여러 LOT에 나눠야 합니다.",
+  HISTORICAL_ALLOCATION: "기존 경매 이력을 확인해야 합니다.",
+  EARLIER_RESULT_REQUIRES_REVIEW:
+    "같은 LOT의 더 이른 경매 결과를 먼저 확인해주세요.",
+};
+
 const field = "min-w-0 rounded-md border border-[#dbe3d9] px-2 py-1.5 text-sm";
 const action =
   "rounded-md border border-[#dbe3d9] px-3 py-1.5 text-sm font-semibold disabled:opacity-50";
@@ -212,6 +227,16 @@ function ReviewForm({
           메모 출처 · {review.appliedMemoSource.page}쪽{" "}
           {review.appliedMemoSource.table}번 표 {review.appliedMemoSource.row}행
         </p>
+      )}
+      {!!review.automaticReviewReasons?.length && (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-semibold">검토 필요</p>
+          <ul className="list-disc pl-5">
+            {review.automaticReviewReasons.map((reason) => (
+              <li key={reason}>{automaticReviewReasonLabels[reason]}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {review.matchingReason && (
         <p role="status" className="text-sm text-gray-700">
