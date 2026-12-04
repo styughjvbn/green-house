@@ -744,13 +744,14 @@ public final class AuctionLotMatcher {
           .add(group);
     for (Group low : priceGroups) {
       Row a = low.rows().getFirst();
-      if (!"음성".equals(a.venue()) || !"특".equals(a.grade()) || low.ids().size() != 2) continue;
+      if (!"음성".equals(a.venue()) || !"특".equals(gradeKey(a.grade())) || low.ids().size() != 2)
+        continue;
       var peers =
           bySource.get(a.document()).stream()
               .filter(
                   high -> {
                     Row b = high.rows().getFirst();
-                    return "특상".equals(b.grade())
+                    return "특상".equals(gradeKey(b.grade()))
                         && sameSource(a, b)
                         && !prefix(a.number()).isEmpty()
                         && prefix(a.number()).equals(prefix(b.number()))
@@ -766,7 +767,7 @@ public final class AuctionLotMatcher {
               .filter(
                   other -> {
                     Row b = other.rows().getFirst();
-                    return "특".equals(b.grade())
+                    return "특".equals(gradeKey(b.grade()))
                         && sameSource(a, b)
                         && prefix(a.number()).equals(prefix(b.number()))
                         && comparisonKey(a.item()).equals(comparisonKey(b.item()))

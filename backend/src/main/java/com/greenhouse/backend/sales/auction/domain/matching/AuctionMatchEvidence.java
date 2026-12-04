@@ -113,7 +113,9 @@ final class AuctionMatchEvidence {
                       case GRADE ->
                           printedGrade != null
                                   && printedGrade.label() != null
-                                  && profile.ignoredPrintedGrades().contains(printedGrade.label())
+                                  && profile.ignoredPrintedGrades().stream()
+                                      .map(AuctionMatchEvidence::gradeKey)
+                                      .anyMatch(printedGrade.label()::equals)
                               ? null
                               : printedGrade;
                       case MEMO -> memoGrade;

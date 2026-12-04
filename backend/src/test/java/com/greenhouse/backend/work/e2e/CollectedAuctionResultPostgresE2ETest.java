@@ -190,6 +190,38 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
+  void normalizesLetterGradeForMatchingAndKeepsTheOriginalLotGrade() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var expected = shipment(partner.getId(), 15, "상-");
+    shipment(partner.getId(), 15, "중");
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+        {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+          {"page":1,"row":1,"auctionNumber":"242-20","itemName":"미니퍼플",
+           "grade":"상","quantity":15,"unitPrice":5000,"saleAmount":75000}]}
+        """);
+    imports.store(new Document("letter-grade", "letter-grade/fax.tif", 1, Instant.EPOCH, payload));
+
+    long id = results.rows(AUCTION, "음성", "242-20", null, 0, 1).getFirst().id();
+    var detail = review.detail(id);
+    assertThat(detail.source().grade()).isEqualTo("상");
+    assertThat(detail.candidates())
+        .singleElement()
+        .satisfies(
+            candidate -> {
+              assertThat(candidate.grade()).isEqualTo("상-");
+              assertThat(candidate.normalizedGrade()).isEqualTo("상");
+              assertThat(candidate.gradeMatches()).isTrue();
+            });
+    assertThat(detail.suggested())
+        .containsExactly(new CollectedAuctionAllocation(expected.lot(), 15));
+  }
+
+  @Test
   void automaticallyConfirmsSafeRowsOnceAndLeavesUnclearRowsPending() throws Exception {
     var yangjae =
         partners.saveAndFlush(

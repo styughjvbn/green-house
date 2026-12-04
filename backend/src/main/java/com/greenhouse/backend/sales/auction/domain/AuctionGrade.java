@@ -13,8 +13,8 @@ public record AuctionGrade(int min, int max, String unit, String label) {
   public static AuctionGrade parse(String raw) {
     if (raw == null || raw.isBlank()) return null;
     String value = Normalizer.normalize(raw.strip(), Normalizer.Form.NFKC);
-    if (LABELS.contains(value.replaceAll("^[~–-]|[~–-]$", "")))
-      return new AuctionGrade(0, 0, null, value);
+    String label = value.replaceAll("^[~–-]|[~–-]$", "").strip();
+    if (LABELS.contains(label)) return new AuctionGrade(0, 0, null, label);
     if (value.equals("외대")) return new AuctionGrade(1, 1, "대", null);
     String numeric = value.replaceAll("\\s+", "").replace('–', '~').replace('-', '~');
     var match = NUMBER.matcher(numeric);
