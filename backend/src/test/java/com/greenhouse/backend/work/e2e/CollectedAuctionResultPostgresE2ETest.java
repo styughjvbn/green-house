@@ -22,7 +22,6 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
-import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepositoryCustom.ShipmentWindow;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentRepository;
@@ -530,25 +529,15 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     var higher = shipment(partner.getId(), 30, "3송이~");
 
     var beforeConfirm = review.detail(firstId);
-    assertThat(beforeConfirm.suggested()).isEmpty();
-    assertThat(beforeConfirm.matchingReason())
-        .isEqualTo(AuctionLotMatcher.Reason.MULTIPLE_ALLOCATIONS);
+    assertThat(beforeConfirm.suggested())
+        .containsExactly(new CollectedAuctionAllocation(higher.lot(), 30));
     assertThat(review.detail(nextId).suggested())
         .containsExactly(new CollectedAuctionAllocation(lower.lot(), 15));
     assertThat(review.detail(nextId).candidates().getFirst().auctionRound()).isEqualTo(2);
-    review.confirm(
-        firstId,
-        new ConfirmCollectedAuctionResult(
-            beforeConfirm.observationId(),
-            null,
-            List.of(new CollectedAuctionAllocation(higher.lot(), 30))),
-        "reviewer");
-    assertThat(
-            jdbc.queryForObject(
-                "SELECT confirmation ->> 'recommendationReason' FROM auction_collected_results WHERE id = ?",
-                String.class,
-                firstId))
-        .isNull();
+    assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isEqualTo(4);
+    assertThat(review.detail(firstId).allocations())
+        .containsExactly(new CollectedAuctionAllocation(higher.lot(), 30));
+    assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isZero();
   }
 
   @ParameterizedTest

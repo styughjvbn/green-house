@@ -109,7 +109,7 @@ class AuctionLotMatcherTest {
   }
 
   @Test
-  void processesEarlierSalesBeforeLaterGroupsAndLeavesEqualRankForReview() {
+  void reservesAWholeLaterGroupBeforeDecidingAnEarlierTie() {
     var low = lot(1, "미니퍼플", "2송이", 60);
     var high = lot(2, "미니퍼플", "3송이~", 30);
     var first = row(1, FIRST, "233-10", 1, "미니퍼플", "특상", null, 30, 6500);
@@ -122,7 +122,7 @@ class AuctionLotMatcherTest {
     assertThat(initial.decisions().get(1L).allocations().keySet()).containsExactly(1L);
     assertThat(initial.decisions().get(4L).reason()).isEqualTo(INSUFFICIENT_QUANTITY);
     var plan = plan(List.of(fourth, second, first, third), List.of(high, low), dates);
-    assertThat(plan.decisions().get(1L).reason()).isEqualTo(MULTIPLE_ALLOCATIONS);
+    assertThat(plan.decisions().get(1L).allocations()).containsExactlyEntriesOf(Map.of(2L, 30));
     assertThat(plan.decisions().get(2L).allocations().keySet()).containsExactly(1L);
     assertThat(plan.decisions().get(3L).allocations().keySet()).containsExactly(1L);
     assertThat(plan.decisions().get(4L).allocations().keySet()).containsExactly(1L);
@@ -133,6 +133,47 @@ class AuctionLotMatcherTest {
             List.of(low, high),
             dates);
     assertThat(reversedPrice.decisions()).isEqualTo(plan.decisions());
+  }
+
+  @Test
+  void fitsEarlierGroupsAroundTheOnlyLotThatCanHoldTheLaterAuction() {
+    var low = lot(1, "미니퍼플", "2송이", 135);
+    var high = lot(2, "미니퍼플", "3송이~", 210);
+    var middle = FIRST.plusDays(3);
+    var rows =
+        List.of(
+            row(1, FIRST, "222-40", 1, "미니퍼플", "특", null, 60, 6500),
+            row(2, FIRST, "222-50", 2, "미니퍼플", "특", null, 60, 6500),
+            row(3, FIRST, "222-90", 3, "미니퍼플", "특상", null, 30, 7000),
+            row(4, FIRST, "222-230", 5, "미니퍼플", "특상", null, 15, 6500),
+            row(5, middle, "131-20", 1, "미니퍼플", "특상", null, 15, 6000),
+            row(6, SECOND, "221-10", 1, "미니퍼플", "특상", null, 85, 4000),
+            row(7, SECOND, "221-20", 2, "미니퍼플", "특상", null, 80, 4000));
+    var dates = List.of(FIRST, middle, SECOND);
+    var match = plan(rows, List.of(low, high), dates);
+    assertThat(match.decisions().get(3L).allocations()).isEqualTo(Map.of(2L, 30));
+    assertThat(match.decisions().get(4L).allocations()).isEqualTo(Map.of(2L, 15));
+    assertThat(match.decisions().get(5L).allocations()).isEqualTo(Map.of(1L, 15));
+    assertThat(match.decisions().get(6L).allocations()).isEqualTo(Map.of(2L, 85));
+    assertThat(plan(rows.reversed(), List.of(high, low), dates).decisions())
+        .isEqualTo(match.decisions());
+  }
+
+  @Test
+  void holdsALaterSaleWhenItWouldPreemptAnUnresolvedEarlierClaim() {
+    var low = lot(1, "미니퍼플", "2송이", 30);
+    var high = lot(2, "미니퍼플", "3송이~", 30);
+    var rows =
+        List.of(
+            row(1, FIRST, "233-10", 1, "미니퍼플", "특상", null, 30, 6500),
+            row(2, SECOND, "244-10", 1, "미니퍼플", "2송이", null, 30, 4000));
+    var plan = plan(rows, List.of(low, high), List.of(FIRST, SECOND));
+    assertThat(plan.decisions().values())
+        .allSatisfy(
+            decision -> {
+              assertThat(decision.reason()).isEqualTo(MULTIPLE_ALLOCATIONS);
+              assertThat(decision.allocations()).isEmpty();
+            });
   }
 
   @Test

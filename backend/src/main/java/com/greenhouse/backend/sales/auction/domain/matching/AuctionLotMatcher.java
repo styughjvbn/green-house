@@ -440,36 +440,40 @@ public final class AuctionLotMatcher {
     var groupOrder =
         Comparator.comparing(
             (Group group) -> group.rows().stream().max(rowOrder).orElseThrow(), rowOrder);
+    var saleGroups = groups(rows, readings, candidates, decisions, evidence);
     var byDate = new TreeMap<LocalDate, List<Group>>();
-    for (var group : groups(rows, readings, candidates, decisions, evidence))
+    for (var group : saleGroups)
       byDate
           .computeIfAbsent(group.rows().getFirst().date(), ignored -> new ArrayList<>())
           .add(group);
 
+    var reserved = new HashMap<Long, Integer>();
+    var forced =
+        reserveConstrainedGroups(
+            saleGroups, readings, candidates, lots, writableQuantity, reserved);
+    var heldLots = new HashSet<Long>();
     for (var entry : byDate.entrySet()) {
       var date = entry.getKey();
       LongToIntFunction available =
-          id -> {
-            var lot = lots.get(id);
-            return Math.max(
-                0,
-                Math.min(
-                        lot.available() - lot.failed().getOrDefault(date, 0),
-                        writableQuantity.apply(id, date))
-                    - sold.getOrDefault(id, 0));
-          };
-      var dayGroups = priceEvidence(entry.getValue(), lots, readings, available);
+          id ->
+              Math.max(
+                  0,
+                  saleCapacity(lots.get(id), date, writableQuantity)
+                      - sold.getOrDefault(id, 0)
+                      - reserved.getOrDefault(id, 0));
+      var groupsForDay = entry.getValue();
+      var dayGroups =
+          priceEvidence(
+              groupsForDay.stream().filter(group -> !forced.containsKey(group.key())).toList(),
+              lots,
+              readings,
+              available);
+      var heldToday = new HashSet<Long>();
       for (var group : dayGroups.stream().sorted(groupOrder).toList()) {
         if (group.rows().size() > 1) {
           var best = groupCandidate(group, candidates, available);
-          if (best != null) {
-            for (var row : group.rows()) {
-              decisions.put(
-                  row.id(),
-                  new Decision(Map.of(best, row.quantity()), Reason.COMMON_FEASIBLE_BATCH));
-              sold.merge(best, row.quantity(), Math::addExact);
-              releaseClaim(row, candidates, claims);
-            }
+          if (best != null && !heldLots.contains(best)) {
+            assignGroup(group, best, candidates, decisions, sold, claims);
             continue;
           }
         }
@@ -483,6 +487,15 @@ public final class AuctionLotMatcher {
                     .toList();
           var decision =
               choose(row, choices, available, claims, SALE_PRIORITY, Reason.COMMON_FEASIBLE_BATCH);
+          if (decision.allocations().keySet().stream().anyMatch(heldLots::contains))
+            decision = pending(Reason.MULTIPLE_ALLOCATIONS);
+          if (decision.reason() == Reason.MULTIPLE_ALLOCATIONS) {
+            for (var option : choices) {
+              int waiting =
+                  available.applyAsInt(option.lotId()) + reserved.getOrDefault(option.lotId(), 0);
+              if (!option.extended() && waiting >= row.quantity()) heldToday.add(option.lotId());
+            }
+          }
           decisions.put(row.id(), decision);
           if (!decision.allocations().isEmpty()) releaseClaim(row, candidates, claims);
           decision
@@ -490,6 +503,115 @@ public final class AuctionLotMatcher {
               .forEach((id, quantity) -> sold.merge(id, quantity, Math::addExact));
         }
       }
+      heldLots.addAll(heldToday);
+      for (var group : groupsForDay) {
+        var lot = forced.get(group.key());
+        if (lot == null) continue;
+        if (heldLots.contains(lot)) {
+          for (var row : group.rows())
+            decisions.put(row.id(), pending(Reason.MULTIPLE_ALLOCATIONS));
+        } else {
+          reserved.merge(lot, -Math.toIntExact(group.quantity()), Math::addExact);
+          assignGroup(group, lot, candidates, decisions, sold, claims);
+        }
+      }
+    }
+  }
+
+  private static int saleCapacity(
+      Lot lot, LocalDate date, BiFunction<Long, LocalDate, Integer> writableQuantity) {
+    return Math.min(
+        lot.available() - lot.failed().getOrDefault(date, 0),
+        writableQuantity.apply(lot.id(), date));
+  }
+
+  private static Map<Long, Long> reserveConstrainedGroups(
+      List<Group> groups,
+      Map<Long, Reading> readings,
+      Map<Long, List<Candidate>> candidates,
+      Map<Long, Lot> lots,
+      BiFunction<Long, LocalDate, Integer> writableQuantity,
+      Map<Long, Integer> reserved) {
+    var firstClaim = new HashMap<Long, LocalDate>();
+    for (var group : groups) {
+      for (var row : group.rows()) {
+        for (var candidate : candidates.get(row.id())) {
+          if (!candidate.extended()
+              && saleCapacity(lots.get(candidate.lotId()), row.date(), writableQuantity)
+                  >= row.quantity()) firstClaim.putIfAbsent(candidate.lotId(), row.date());
+        }
+      }
+    }
+
+    var forced = new HashMap<Long, Long>();
+    var competing =
+        groups.stream().filter(group -> group.rows().size() > 1 && group.ids().size() > 1).toList();
+    var limit = new HashMap<Long, Integer>();
+    boolean changed;
+    do {
+      var byLot = new HashMap<Long, List<Group>>();
+      for (var group : competing) {
+        if (forced.containsKey(group.key())) continue;
+        var date = group.rows().getFirst().date();
+        var eligible =
+            group.ids().stream()
+                .filter(
+                    id ->
+                        saleCapacity(lots.get(id), date, writableQuantity)
+                                - reserved.getOrDefault(id, 0)
+                            >= group.quantity())
+                .limit(2)
+                .toList();
+        if (eligible.size() != 1) continue;
+        long lot = eligible.getFirst();
+        if (!firstClaim.getOrDefault(lot, date).isBefore(date)
+            || group.rows().stream()
+                .anyMatch(
+                    row ->
+                        candidates.get(row.id()).stream()
+                            .noneMatch(
+                                candidate ->
+                                    candidate.lotId() == lot
+                                        && (!candidate.extended()
+                                            || readings.get(row.id()).weakPurple())))) continue;
+        byLot.computeIfAbsent(lot, ignored -> new ArrayList<>()).add(group);
+      }
+      changed = false;
+      for (var entry : byLot.entrySet()) {
+        long lot = entry.getKey();
+        var claims = entry.getValue();
+        long quantity = claims.stream().mapToLong(Group::quantity).sum();
+        int capacity =
+            claims.stream()
+                .mapToInt(
+                    group ->
+                        saleCapacity(
+                            lots.get(lot), group.rows().getFirst().date(), writableQuantity))
+                .min()
+                .orElseThrow();
+        capacity = Math.min(capacity, limit.getOrDefault(lot, capacity));
+        if (quantity > capacity - reserved.getOrDefault(lot, 0)) continue;
+        for (var group : claims) forced.put(group.key(), lot);
+        reserved.merge(lot, Math.toIntExact(quantity), Math::addExact);
+        limit.put(lot, capacity);
+        changed = true;
+      }
+    } while (changed);
+    return forced;
+  }
+
+  private static void assignGroup(
+      Group group,
+      long lot,
+      Map<Long, List<Candidate>> candidates,
+      Map<Long, Decision> decisions,
+      Map<Long, Integer> sold,
+      Map<Long, Integer> claims) {
+    for (var row : group.rows()) {
+      decisions.put(
+          row.id(), new Decision(Map.of(lot, row.quantity()), Reason.COMMON_FEASIBLE_BATCH));
+      sold.merge(lot, row.quantity(), Math::addExact);
+      releaseClaim(row, candidates, claims);
     }
   }
 
