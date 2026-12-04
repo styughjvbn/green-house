@@ -424,3 +424,5 @@ service는 `User=sjw`, `WorkingDirectory=/opt/green-house/current`, 명시적 `P
 - 리프레시 후 난 묶음, 작업, 판매·경매·정산 전체 이력과 관계 정상
 - Engine reconciliation이 `ACTIVE`, `ready=true`, `issues=[]`
 - startup guard 활성 상태로 backend 기동 성공
+
+데모 복제본은 경매 자동 매칭 규칙의 초기 버전만 보유한다. 운영 중 추가된 규칙 버전은 데모 데이터 생성 시 제거한다.

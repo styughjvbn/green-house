@@ -579,6 +579,7 @@ def clear_sensitive_data(cursor: Any) -> None:
         # business history are deleted; the demo has no backing photo files.
         "UPDATE auction_collected_results SET confirmed_observation_id=NULL, confirmed_at=NULL, confirmation=NULL",
         *(f"DELETE FROM {table}" for table in EXCLUDED_DEMO_TABLES),
+        "DELETE FROM auction_matching_rules WHERE version > 1",
         "UPDATE auction_attempts SET memo=NULL, failed_reason=CASE WHEN failed_reason IS NULL THEN NULL ELSE '데모 사유' END",
         "UPDATE auction_lot_status_history SET memo=NULL, reason='데모 상태 변경'",
         "UPDATE auction_result_lines SET note=NULL",
