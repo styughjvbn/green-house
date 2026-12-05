@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -238,10 +240,6 @@ public class AuctionShipmentLot extends BaseEntity {
     }
   }
 
-  public int collectedResultCapacity(LocalDate date) {
-    return collectedResultCapacity(date, attempts);
-  }
-
   public boolean isCollectedMatchingAvailable() {
     return followUpMethod != AuctionFollowUpMethod.FARM_RETURN
         && followUpMethod != AuctionFollowUpMethod.AUCTION_DISPOSAL
@@ -250,54 +248,112 @@ public class AuctionShipmentLot extends BaseEntity {
   }
 
   public int collectedResultCapacity(LocalDate date, List<AuctionAttempt> results) {
+    return collectedResultCapacity(date, results, false);
+  }
+
+  public int collectedSaleCapacity(LocalDate date, List<AuctionAttempt> results) {
+    return collectedResultCapacity(date, results, true);
+  }
+
+  private int collectedResultCapacity(
+      LocalDate date, List<AuctionAttempt> results, boolean allowBackdatedSale) {
     if (!isCollectedMatchingAvailable()
         || results.stream()
-            .anyMatch(
-                attempt ->
-                    attempt.getAuctionDate().isAfter(date)
-                        || (attempt.getAuctionDate().equals(date) && !attempt.isCollected())))
+            .anyMatch(attempt -> attempt.getAuctionDate().equals(date) && !attempt.isCollected()))
       return 0;
-    int failed =
-        results.stream()
-            .filter(attempt -> attempt.getAuctionDate().equals(date))
-            .flatMap(attempt -> attempt.getResultLines().stream())
-            .filter(line -> line.getAmount() == 0)
-            .mapToInt(AuctionResultLine::getQuantity)
-            .sum();
-    return Math.max(0, waitingQuantity - failed);
+    var relevant =
+        results.stream().filter(attempt -> !attempt.getAuctionDate().isBefore(date)).toList();
+    if (relevant.isEmpty()) return waitingQuantity;
+    boolean backdated =
+        relevant.stream().anyMatch(attempt -> attempt.getAuctionDate().isAfter(date));
+    if (backdated
+        && (!allowBackdatedSale
+            || returnedQuantity > 0
+            || inferredReturnQuantity > 0
+            || returnConfirmedDate != null
+            || relevant.stream()
+                .anyMatch(
+                    attempt ->
+                        !attempt.isCollected()
+                            || attempt.getAttemptStatus() == AuctionAttemptStatus.RETURN_INFERRED)))
+      return 0;
+
+    var byDate =
+        relevant.stream()
+            .collect(
+                Collectors.groupingBy(
+                    AuctionAttempt::getAuctionDate, TreeMap::new, Collectors.toList()));
+    long capacity = waitingQuantity;
+    long soldAfter = 0;
+    for (var day : byDate.descendingMap().values()) {
+      long failed = 0;
+      long sold = 0;
+      for (var attempt : day) {
+        for (var line : attempt.getResultLines()) {
+          if (line.getAmount() == 0) failed += line.getQuantity();
+          else sold += line.getQuantity();
+        }
+      }
+      // Sales inserted on date consume the balance available to each subsequent day's failures.
+      capacity = Math.min(capacity, waitingQuantity + soldAfter - failed);
+      soldAfter += sold;
+    }
+    return Math.toIntExact(Math.max(0, capacity));
   }
 
   public AuctionResultLine recordCollectedResult(
       LocalDate date, int quantity, int unitPrice, String grade, String memo, LocalDateTime at) {
-    if (unitPrice < 0 || quantity < 1 || quantity > collectedResultCapacity(date))
+    return recordCollectedResult(date, quantity, unitPrice, grade, memo, at, false);
+  }
+
+  public AuctionResultLine recordCollectedResult(
+      LocalDate date,
+      int quantity,
+      int unitPrice,
+      String grade,
+      String memo,
+      LocalDateTime at,
+      boolean automatic) {
+    if (unitPrice < 0
+        || quantity < 1
+        || quantity > collectedResultCapacity(date, attempts, unitPrice > 0 && !automatic))
       throw new ConflictException(
           "COLLECTED_RESULT_CAPACITY_CHANGED", "lot의 경매 결과 반영 가능 수량이 바뀌었습니다.");
+    int amount = soldAmount(quantity, unitPrice);
     var attempt =
         attempts.stream()
             .filter(existing -> existing.isCollected() && existing.getAuctionDate().equals(date))
             .findFirst()
-            .orElseGet(
-                () -> {
-                  var created =
-                      new AuctionAttempt(
-                          date, resolveAttemptNo(null), AuctionAttemptStatus.FAILED, null, null);
-                  created.markCollected();
-                  addAttempt(created);
-                  return created;
-                });
+            .orElseGet(() -> addCollectedAttempt(date));
     var line =
         new AuctionResultLine(
             date,
             normalize(grade),
             quantity,
             unitPrice,
-            soldAmount(quantity, unitPrice),
+            amount,
             normalize(memo),
             AuctionInspectionStatus.NORMAL);
     attempt.addResultLine(line);
     attempt.recalculateStatus();
     applyResult(unitPrice > 0 ? quantity : 0, 0, unitPrice == 0, false, at);
     return line;
+  }
+
+  private AuctionAttempt addCollectedAttempt(LocalDate date) {
+    var later =
+        attempts.stream().filter(attempt -> attempt.getAuctionDate().isAfter(date)).toList();
+    int attemptNo =
+        later.stream()
+            .min(AuctionAttempt.CHRONOLOGICAL_ORDER)
+            .map(AuctionAttempt::getAttemptNo)
+            .orElseGet(() -> resolveAttemptNo(null));
+    later.forEach(AuctionAttempt::advanceAttemptNo);
+    var created = new AuctionAttempt(date, attemptNo, AuctionAttemptStatus.FAILED, null, null);
+    created.markCollected();
+    addAttempt(created);
+    if (!later.isEmpty()) attempts.sort(AuctionAttempt.CHRONOLOGICAL_ORDER);
+    return created;
   }
 
   private int resolveAttemptNo(Integer attemptNo) {

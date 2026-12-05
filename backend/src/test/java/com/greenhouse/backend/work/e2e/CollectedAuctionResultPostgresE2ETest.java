@@ -524,7 +524,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void holdsLaterMatchesForEarlierReviewsAndFlagsExistingLaterAttempts() throws Exception {
+  void flagsEarlierReviewsAndAllowsSafeSalesToBeBackfilledThroughTheWorkspace() throws Exception {
     var partner =
         partners.saveAndFlush(
             new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
@@ -562,7 +562,42 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(historical.automaticReviewReasons())
         .containsExactly(AutomaticReviewReason.HISTORICAL_ALLOCATION);
     assertThat(historical.historicalLotId()).isEqualTo(lot.lot());
-    assertThat(historical.confirmable()).isFalse();
+    assertThat(historical.confirmable()).isTrue();
+    assertThat(historical.candidates())
+        .singleElement()
+        .satisfies(candidate -> assertThat(candidate.availableQuantity()).isEqualTo(15));
+
+    long laterAttempt =
+        jdbc.queryForObject(
+            "SELECT id FROM auction_attempts WHERE shipment_lot_id = ?", Long.class, lot.lot());
+    var matchEarlier =
+        new ConfirmMatchingWorkspace(
+            lot.lot(),
+            List.of(
+                new MatchingResultSelection(
+                    earlierId, historical.observationId(), historical.correctionId())));
+    assertThat(review.confirmWorkspace(lot.lot(), matchEarlier, "reviewer").confirmedCount())
+        .isEqualTo(1);
+    assertThat(review.confirmWorkspace(lot.lot(), matchEarlier, "reviewer").confirmedCount())
+        .isEqualTo(1);
+    assertThat(review.detail(earlierId).allocations())
+        .containsExactly(new CollectedAuctionAllocation(lot.lot(), 15));
+    assertThat(review.detail(laterId).allocations())
+        .containsExactly(new CollectedAuctionAllocation(lot.lot(), 15));
+    assertThat(
+            jdbc.queryForList(
+                "SELECT attempt_no FROM auction_attempts WHERE shipment_lot_id = ? ORDER BY auction_date",
+                Integer.class,
+                lot.lot()))
+        .containsExactly(1, 2);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT attempt_no FROM auction_attempts WHERE id = ?",
+                Integer.class,
+                laterAttempt))
+        .isEqualTo(2);
+    assertThat(lots.findById(lot.lot()).orElseThrow().getWaitingQuantity()).isZero();
+    assertThat(sales.getSalesSlip(lot.slip()).totalAmount()).isEqualTo(150_000);
   }
 
   @Test

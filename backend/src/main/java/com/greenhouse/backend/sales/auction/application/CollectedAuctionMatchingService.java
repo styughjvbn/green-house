@@ -204,28 +204,31 @@ class CollectedAuctionMatchingService {
     var plan = snapshot.plan();
     var histories = snapshot.histories();
     var candidateList = plan.candidates().getOrDefault(current.id(), List.of());
+    var targetRow = plan.interpretations().get(current.id());
     var options =
         candidateList.stream()
             .map(
                 evidence -> {
                   var lot = snapshot.lots().get(evidence.lotId());
+                  var history = histories.getOrDefault(lot.getId(), List.of());
                   return new Option(
                       lot,
                       evidence,
-                      lot.collectedResultCapacity(
-                          current.raw().auctionDate(),
-                          histories.getOrDefault(lot.getId(), List.of())));
+                      targetRow.failed()
+                          ? lot.collectedResultCapacity(targetRow.date(), history)
+                          : lot.collectedSaleCapacity(targetRow.date(), history));
                 })
             .filter(option -> option.capacity() > 0)
             .toList();
     var decision = plan.decisions().get(current.id());
-    var targetRow = plan.interpretations().get(current.id());
     var memoSource = memoSource(snapshot, target, targetRow);
     var reason = decision.reason();
     Long historical = null;
-    if (reason == Reason.INSUFFICIENT_QUANTITY && options.isEmpty()) {
+    if (reason == Reason.INSUFFICIENT_QUANTITY) {
+      var historicalCandidates =
+          options.isEmpty() ? candidateList.stream() : options.stream().map(Option::evidence);
       historical =
-          candidateList.stream()
+          historicalCandidates
               .map(Candidate::lotId)
               .filter(
                   id ->

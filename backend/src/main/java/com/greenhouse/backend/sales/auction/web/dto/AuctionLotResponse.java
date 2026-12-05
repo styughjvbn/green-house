@@ -81,7 +81,7 @@ public record AuctionLotResponse(
         statusHistory.stream().map(AuctionStatusHistoryResponse::from).toList(),
         lot.isQuantityAdjustmentAllowed(!attempts.isEmpty()),
         attempts.stream()
-            .max(Comparator.comparing(AuctionAttempt::getAttemptNo))
+            .max(AuctionAttempt.CHRONOLOGICAL_ORDER)
             .filter(attempt -> attempt.getAttemptStatus() != AuctionAttemptStatus.RETURN_INFERRED)
             .filter(
                 attempt ->

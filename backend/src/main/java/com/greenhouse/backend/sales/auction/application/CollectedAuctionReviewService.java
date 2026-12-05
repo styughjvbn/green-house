@@ -506,7 +506,8 @@ public class CollectedAuctionReviewService {
                     values.unitPrice() == null ? 0 : values.unitPrice().intValue(),
                     values.grade(),
                     confirmation.comparison().memo(),
-                    at);
+                    at,
+                    confirmation.automatic());
         saved.add(new SavedAllocation(item.current().id(), allocation, line));
       }
     }
@@ -609,13 +610,15 @@ public class CollectedAuctionReviewService {
             lot -> {
               var lotGrade = AuctionGrade.parse(lot.getShipmentGrade());
               boolean gradeMatches = comparisonGrade != null && comparisonGrade.matches(lotGrade);
+              var attempts = history.getOrDefault(lot.getId(), List.of());
               return new CollectedAuctionCandidate(
                   lot.getId(),
                   lot.getShipment().getShipmentDate(),
                   lot.getVarietyName(),
                   lot.getShipmentGrade(),
-                  lot.collectedResultCapacity(
-                      values.auctionDate(), history.getOrDefault(lot.getId(), List.of())),
+                  values.saleAmount() != null && values.saleAmount() > 0
+                      ? lot.collectedSaleCapacity(values.auctionDate(), attempts)
+                      : lot.collectedResultCapacity(values.auctionDate(), attempts),
                   gradeMatches,
                   null,
                   null,

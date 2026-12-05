@@ -17,6 +17,7 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -27,6 +28,10 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "auction_attempts")
 public class AuctionAttempt extends BaseEntity {
+
+  public static final Comparator<AuctionAttempt> CHRONOLOGICAL_ORDER =
+      Comparator.comparing(AuctionAttempt::getAuctionDate)
+          .thenComparing(AuctionAttempt::getAttemptNo);
 
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "auction_attempts_id_seq")
@@ -55,6 +60,10 @@ public class AuctionAttempt extends BaseEntity {
 
   void markCollected() {
     collected = true;
+  }
+
+  void advanceAttemptNo() {
+    attemptNo = Math.incrementExact(attemptNo);
   }
 
   @Column(name = "failed_reason")
