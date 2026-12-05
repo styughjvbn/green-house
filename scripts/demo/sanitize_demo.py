@@ -111,6 +111,7 @@ DATE_JSON_FIELDS = {
     "referenceDate", "returnConfirmedDate",
 }
 EXCLUDED_DEMO_TABLES = (
+    "auction_at_orchid_observations",
     "auction_collected_allocations",
     "auction_collected_corrections",
     "auction_collected_observations",

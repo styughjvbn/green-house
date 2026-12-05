@@ -296,6 +296,9 @@ class SanitizationPostgresTest(unittest.TestCase):
             connection.execute("""
                 INSERT INTO business_partners (id,created_at,updated_at,name,partner_type)
                 VALUES (9001,now(),now(),'판매개인거래처','RETAIL'),(9002,now(),now(),'경매개인거래처','AUCTION_HOUSE');
+                INSERT INTO auction_at_orchid_observations
+                    (partner_id, auction_date, source, last_checked_at, last_confirmed_at, trade_quantity)
+                VALUES (9002,'2026-09-02','STATISTICS',now(),now(),100);
                 INSERT INTO sales_slips (id,created_at,updated_at,sale_date,sales_type,sales_status,payment_status,total_amount,paid_amount,remaining_amount,partner_id)
                 VALUES (9101,now(),now(),'2026-09-02','DIRECT','출고 완료','입금 완료',800,1200,0,9001),
                  (9102,now(),now(),'2026-09-02','DIRECT','출고 완료','미입금',-100,0,0,9001);
@@ -404,6 +407,8 @@ class SanitizationPostgresTest(unittest.TestCase):
             self.assertEqual(self.flyway_history(connection), history)
             sanitize_demo.assert_table_counts_preserved(cursor, self.original_counts)
             cursor.execute("SELECT count(*) FROM sales_slip_photos")
+            self.assertEqual(cursor.fetchone()[0], 0)
+            cursor.execute("SELECT count(*) FROM auction_at_orchid_observations")
             self.assertEqual(cursor.fetchone()[0], 0)
             cursor.execute("SELECT details->'nested' FROM work_operations")
             self.assertEqual(cursor.fetchone()[0], [{'source_photo': None}])
