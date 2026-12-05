@@ -109,7 +109,7 @@ export function AuctionResultPane({
               {[
                 "선택",
                 "경매번호",
-                "품목",
+                "품목 / 메모",
                 "등급",
                 "수량",
                 "단가",
@@ -185,14 +185,17 @@ export function AuctionResultPane({
                           {row.auctionNumber}
                         </th>
                         <td className={cell}>
-                          <span
-                            className="block truncate"
-                            title={
-                              row.memo ? `${row.item} · ${row.memo}` : row.item
-                            }
-                          >
+                          <span className="block truncate" title={row.item}>
                             {row.item || "미확인"}
                           </span>
+                          {row.memo?.trim() && (
+                            <span
+                              className="block truncate text-[11px] text-[#5c6960]"
+                              title={row.memo}
+                            >
+                              {row.memo}
+                            </span>
+                          )}
                         </td>
                         <td className={cell}>{row.grade || "–"}</td>
                         <td className={cell}>{formatAmount(row.quantity)}</td>

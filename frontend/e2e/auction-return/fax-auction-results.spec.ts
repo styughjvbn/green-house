@@ -440,6 +440,7 @@ test("reconciles multiple results while retaining the reference and independent 
     observationId: index + 100,
     auctionNumber: `244-${(index + 1) * 10}`,
     item: "기타란",
+    memo: index === 1 ? "미니퍼플 2송이" : null,
     quantity: 20,
     unitPrice: 4000,
     saleAmount: 80000,
@@ -524,6 +525,11 @@ test("reconciles multiple results while retaining the reference and independent 
   const left = dialog.getByRole("region", { name: "출하 LOT 목록" });
   const leftScroll = left.locator("div.overflow-auto");
   const rightScroll = right.locator("div.overflow-auto");
+  await expect(
+    right
+      .getByRole("row", { name: /244-20/ })
+      .getByText("미니퍼플 2송이", { exact: true }),
+  ).toBeVisible();
   await expect(dialog.locator('[data-connection="saved"]')).toHaveCount(1);
   await rightScroll.evaluate((node) => {
     node.scrollTop = 800;
