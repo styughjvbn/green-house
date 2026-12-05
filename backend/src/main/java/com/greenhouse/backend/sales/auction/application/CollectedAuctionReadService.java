@@ -2,8 +2,10 @@ package com.greenhouse.backend.sales.auction.application;
 
 import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource;
+import com.greenhouse.backend.sales.auction.application.port.out.FaxOriginalImageSource;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ public class CollectedAuctionReadService {
 
   private final FaxAuctionResultSource source;
   private final CollectedAuctionResultRepository results;
+  private final FaxOriginalImageSource originals;
 
   public void requireReviewEnabled() {
     if (!source.configured()) throw new NotFoundException("팩스 경매 결과 연동이 설정되지 않았습니다.");
@@ -91,6 +94,22 @@ public class CollectedAuctionReadService {
             .toList(),
         items.size() > size);
   }
+
+  public FaxOriginalPage originalPage(long resultId, Integer requestedPage) {
+    requireReviewEnabled();
+    var result = results.get(resultId);
+    int page = requestedPage == null ? result.page() : requestedPage;
+    var image = originals.read(result.documentId(), result.path(), page);
+    return new FaxOriginalPage(
+        page,
+        image.pageCount(),
+        image.width(),
+        image.height(),
+        Base64.getEncoder().encodeToString(image.png()));
+  }
+
+  public record FaxOriginalPage(
+      int page, int pageCount, int width, int height, String contentBase64) {}
 
   public enum ReviewStatus {
     MATCH_PENDING,

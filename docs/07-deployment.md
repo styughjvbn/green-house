@@ -81,6 +81,8 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 
 fax-backup의 OCR 워커 배포와 `fax_ingest` 스키마 설치를 먼저 완료한다. Green House 백엔드에 `SALES_AUCTION_FAX_JDBC_URL`(PostgreSQL JDBC URL), `SALES_AUCTION_FAX_USERNAME`, `SALES_AUCTION_FAX_PASSWORD`를 설정한다. 전용 로그인에는 fax-backup의 `fax_ingest_reader` 역할을 부여하고 자격 증명은 백엔드 Secret에 보관한다. 연결 설정은 선택 사항이며, 데모 모드에서는 팩스 조회 연결을 열지 않는다. 백엔드는 `fax_ingest.fax_ocr_latest`에서 새 결과를 주기적으로 가져온다. 수집 기본 간격은 30초이며, 가져온 행은 Green House DB의 V46 원장에 보존한다.
 
+경매 결과 화면에서 팩스 원본 사진을 열려면 fax-backup과 동일한 원본을 Green House 백엔드에 읽기 전용으로 마운트하고 `SALES_AUCTION_FAX_ORIGINALS_ROOT`에 마운트 경로를 설정한다. 로컬 개발에서 `/mnt/fax-originals`를 사용하면 먼저 `findmnt -M /mnt/fax-originals`로 실제 마운트를 확인한다. 디렉터리 구조는 `<문서 ID>/fax.tif` 또는 `<문서 ID>/fax.tiff`다. 결과 수집은 원본 마운트와 독립적이며 마운트가 없으면 원본 결과지 창에서 조회 안내를 표시한다.
+
 ### 운영 AI 설정
 
 운영 `ai-runtime`은 k3s의 `green-house-ai-runtime` Deployment로 실행한다. backend는 `http://green-house-ai-runtime:8091`, runtime의 조회 도구·진행 알림은 `http://green-house-backend:8080`을 사용한다. Service는 ClusterIP이며 Ingress·NodePort로 공개하지 않는다. 개발 PC 주소나 host의 별도 Node 프로세스에 의존하지 않는다.

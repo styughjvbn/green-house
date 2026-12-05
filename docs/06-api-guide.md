@@ -89,7 +89,7 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 
 `GET /api/auction-results/{id}`는 원본·비교용 값·현재 lot 후보, 묶음 매칭 근거 또는 검토 사유와 확정 가능 여부를 반환한다. 이후 수집 경매 이력이 있어도 날짜별 수량 검증을 통과한 판매 LOT는 수동 확정 후보에 포함한다. 이후 경매가 존재하는 과거 유찰 후보는 검토용으로 노출한다. `/corrections`는 관측 버전과 정정 사유를, `/confirm`은 관측 버전·정정 ID·lot별 수량을 받는다. 변경된 관측 또는 정정 ID로 확정하면 `409 / COLLECTED_RESULT_CHANGED`, 현재 가능 수량을 초과하면 `409 / COLLECTED_RESULT_CAPACITY_CHANGED`를 반환한다.
 
-결과 상세는 결과와 후보 LOT의 원문 규격을 보존하며 비교용 정규화 규격을 함께 제공한다.
+결과 상세는 결과와 후보 LOT의 원문 규격을 보존하며 비교용 정규화 규격을 함께 제공한다. 인증된 `GET /api/auction-results/{id}/source-image`는 수집 결과의 원본 TIFF를 현재 행의 페이지에서 열고 PNG로 반환한다. 페이지를 지정해 문서의 다른 쪽을 볼 수 있다. 원본 저장소가 연결되지 않았거나 원본이 없으면 `404`를 반환한다.
 
 `GET /api/auction-lots/{id}/matching-context`는 진입 LOT의 출하일을 기준으로 같은 경매장의 전표 그룹, 경매 결과 그룹, 저장된 배분을 조회한다. 출하 전표는 출하일 전후 한 달, 경매 결과는 출하일부터 한 달 뒤까지 조회한다. `POST /api/auction-lots/{id}/matching-context/confirm`은 같은 기준 범위 안에서 선택한 단일 LOT와 복수 결과의 관측·정정 버전을 받는다. 선택 행의 전량을 경매일 순으로 한 트랜잭션에서 배분한다. 이미 같은 LOT에 전량 배분된 같은 관측은 재전송 시 다시 기록하지 않는다. 기존 `/api/auction-results/{id}/confirm`은 한 결과의 여러 LOT 배분에서 사용한다.
 

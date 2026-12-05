@@ -98,6 +98,7 @@ sales:
       jdbc-url: ${SALES_AUCTION_FAX_JDBC_URL:}
       username: ${SALES_AUCTION_FAX_USERNAME:}
       password: ${SALES_AUCTION_FAX_PASSWORD:}
+      originals-root: ${SALES_AUCTION_FAX_ORIGINALS_ROOT:}
   document:
     photos:
       storage:

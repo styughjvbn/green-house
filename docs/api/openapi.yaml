@@ -4459,6 +4459,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseCollectedAuctionResultDetail'
+  /api/auction-results/{id}/source-image:
+    get:
+      tags:
+      - fax-auction-result-controller
+      operationId: sourceImage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseFaxOriginalPage'
+        '404':
+          description: 팩스 원본 사진을 열 수 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/auction-results/rows:
     get:
       tags:
@@ -12580,6 +12611,30 @@ components:
           type: integer
           format: int32
         waitingQuantity:
+          type: integer
+          format: int32
+    ApiResponseFaxOriginalPage:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FaxOriginalPage'
+        message:
+          type: string
+    FaxOriginalPage:
+      type: object
+      properties:
+        contentBase64:
+          type: string
+        height:
+          type: integer
+          format: int32
+        page:
+          type: integer
+          format: int32
+        pageCount:
+          type: integer
+          format: int32
+        width:
           type: integer
           format: int32
     ApiResponseFaxResultPageFaxAuctionResultRow:

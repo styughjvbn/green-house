@@ -137,6 +137,7 @@ test("collected results are visible without any lot and zero is distinct from un
     {
       ...baseRow,
       auctionNumber: "233-10",
+      resultId: 90,
       rowNumber: 1,
       unitPrice: 0,
       saleAmount: 0,
@@ -146,6 +147,8 @@ test("collected results are visible without any lot and zero is distinct from un
     {
       ...baseRow,
       auctionNumber: "233-11",
+      resultId: 91,
+      pageNumber: 2,
       rowNumber: 2,
       saleAmount: null,
       status: "REVIEW_REQUIRED",
@@ -178,6 +181,41 @@ test("collected results are visible without any lot and zero is distinct from un
     );
   });
 
+  await page.route("**/api/auction-results/90", (route) =>
+    route.fulfill({ json: { data: { status: "MATCH_PENDING" } } }),
+  );
+  await page.route("**/api/auction-results/91", (route) =>
+    route.fulfill({ json: { data: { status: "REVIEW_REQUIRED" } } }),
+  );
+  await page.route("**/api/auction-results/91/source-image?page=2", (route) =>
+    route.fulfill({
+      status: 404,
+      json: {
+        error: {
+          code: "NOT_FOUND",
+          message: "팩스 원본 파일을 찾을 수 없습니다.",
+          details: [],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/auction-results/90/source-image?**", (route) => {
+    const requestedPage = Number(
+      new URL(route.request().url()).searchParams.get("page"),
+    );
+    return route.fulfill({
+      json: {
+        data: {
+          page: requestedPage,
+          pageCount: 2,
+          width: 1,
+          height: 1,
+          contentBase64:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAOGq+uoAAAAASUVORK5CYII=",
+        },
+      },
+    });
+  });
   await page.goto("/sales/auction-results");
   await expect(
     page.getByRole("link", { name: "경매 관리", exact: true }),
@@ -241,7 +279,18 @@ test("collected results are visible without any lot and zero is distinct from un
   await expect(
     source.getByText("fixture-fax/fax.tif", { exact: true }),
   ).toBeVisible();
-  await expect(source.getByText("233-11 · 1쪽 2행 · OCR v2")).toBeVisible();
+  await expect(
+    source.getByRole("img", { name: "팩스 원본 1쪽" }),
+  ).toBeVisible();
+  await source.getByRole("button", { name: "다음 페이지" }).click();
+  await expect(
+    source.getByRole("img", { name: "팩스 원본 2쪽" }),
+  ).toBeVisible();
+  await expect(
+    source.getByRole("button", { name: "다음 페이지" }),
+  ).toBeDisabled();
+  await source.getByText("OCR 원문", { exact: true }).click();
+  await expect(source.getByText("233-11 · 2쪽 2행 · OCR v2")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sourceTrigger).toBeFocused();
 
@@ -256,6 +305,12 @@ test("collected results are visible without any lot and zero is distinct from un
     panel.getByRole("heading", { name: "233-11 결과 상세" }),
   ).toBeVisible();
   await expect(reading.getByText("판독 불가", { exact: true })).toHaveCount(2);
+  await sourceTrigger.click();
+  await expect(source.getByRole("alert")).toHaveText(
+    "팩스 원본 파일을 찾을 수 없습니다.",
+  );
+  await expect(source.getByText("233-11 · 2쪽 2행 · OCR v2")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.reload();
   await expect(
     reading.getByText("fixture-fax/fax.tif", { exact: true }),

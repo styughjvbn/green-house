@@ -2373,6 +2373,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/{id}/source-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sourceImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-results/rows": {
         parameters: {
             query?: never;
@@ -6166,6 +6182,21 @@ export interface components {
             totalAmount?: number;
             /** Format: int32 */
             waitingQuantity?: number;
+        };
+        ApiResponseFaxOriginalPage: {
+            data?: components["schemas"]["FaxOriginalPage"];
+            message?: string;
+        };
+        FaxOriginalPage: {
+            contentBase64?: string;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageCount?: number;
+            /** Format: int32 */
+            width?: number;
         };
         ApiResponseFaxResultPageFaxAuctionResultRow: {
             data?: components["schemas"]["FaxResultPageFaxAuctionResultRow"];
@@ -10784,6 +10815,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
+                };
+            };
+        };
+    };
+    sourceImage: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseFaxOriginalPage"];
+                };
+            };
+            /** @description 팩스 원본 사진을 열 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

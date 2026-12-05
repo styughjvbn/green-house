@@ -14,6 +14,7 @@ import {
 export function SalesSlipPhotoViewer({
   src,
   alt,
+  title = "전표 사진",
   className,
   width = 900,
   height = 1200,
@@ -21,6 +22,7 @@ export function SalesSlipPhotoViewer({
 }: {
   src: string;
   alt: string;
+  title?: string;
   className?: string;
   width?: number;
   height?: number;
@@ -61,6 +63,7 @@ export function SalesSlipPhotoViewer({
           key={src}
           src={src}
           alt={alt}
+          title={title}
           onClose={() => setOpen(false)}
           onReturnFocus={() => opener.current?.focus()}
         />
@@ -72,11 +75,13 @@ export function SalesSlipPhotoViewer({
 function PhotoZoomDialog({
   src,
   alt,
+  title,
   onClose,
   onReturnFocus,
 }: {
   src: string;
   alt: string;
+  title: string;
   onClose: () => void;
   onReturnFocus: () => void;
 }) {
@@ -132,9 +137,7 @@ function PhotoZoomDialog({
         onInteractOutside={(event) => event.preventDefault()}
       >
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/15 px-3 py-2">
-          <DialogTitle className="text-base font-semibold">
-            전표 사진
-          </DialogTitle>
+          <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
           <div
             role="group"
             aria-label="사진 확대·축소"

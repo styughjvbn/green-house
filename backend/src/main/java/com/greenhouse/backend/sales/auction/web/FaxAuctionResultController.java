@@ -1,6 +1,7 @@
 package com.greenhouse.backend.sales.auction.web;
 
 import com.greenhouse.backend.common.api.ApiResponse;
+import com.greenhouse.backend.common.api.ErrorResponse;
 import com.greenhouse.backend.common.api.PageRequests;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService.AutoMatchPreview;
@@ -8,16 +9,21 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatc
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultGroupPage;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxAuctionResultRow;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxOriginalPage;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.FaxResultPage;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReadService.ReviewStatus;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CollectedAuctionResultDetail;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -69,6 +75,21 @@ public class FaxAuctionResultController {
   public ApiResponse<CollectedAuctionResultDetail> detail(@PathVariable long id) {
     source.requireReviewEnabled();
     return ApiResponse.ok(review.detail(id));
+  }
+
+  @GetMapping("/{id}/source-image")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      useReturnTypeSchema = true)
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404",
+      description = "팩스 원본 사진을 열 수 없음",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  public ResponseEntity<ApiResponse<FaxOriginalPage>> sourceImage(
+      @PathVariable long id, @RequestParam(required = false) Integer page) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(ApiResponse.ok(source.originalPage(id, page)));
   }
 
   @GetMapping("/auto-match/preview")

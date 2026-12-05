@@ -2,16 +2,10 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/primitives/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/primitives/dialog";
 import { useAuctionResultEntry } from "../../model/useAuctionResultEntry";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
 import { CollectedAuctionReview } from "./CollectedAuctionReview";
+import { CollectedAuctionSourceDialog } from "./CollectedAuctionSourceDialog";
 import {
   gradeLabel,
   label,
@@ -107,7 +101,10 @@ export function CollectedAuctionDetailPanel({
                 경매 결과 {(group.resultCount ?? 0).toLocaleString("ko-KR")}건
               </p>
             </div>
-            <SourceDialog documents={documents} />
+            <CollectedAuctionSourceDialog
+              documents={documents}
+              selected={selected}
+            />
             <div
               className="flex w-full flex-wrap gap-1.5"
               role="group"
@@ -303,51 +300,5 @@ function ResultTableRow({
         {row.status ? statusLabels[row.status] : "–"}
       </td>
     </tr>
-  );
-}
-
-function SourceDialog({ documents }: { documents: Map<string, Result[]> }) {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={documents.size === 0}
-        >
-          원본 결과지
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="border-border bg-card flex max-h-[85dvh] max-w-2xl flex-col gap-3 rounded-lg border p-4">
-        <DialogTitle className="pr-10 font-semibold">원본 결과지</DialogTitle>
-        <DialogDescription className="text-muted-foreground text-xs">
-          현재 목록에 표시된 행의 팩스 파일 위치와 OCR 원문입니다.
-        </DialogDescription>
-        <div className="min-h-0 space-y-2 overflow-auto">
-          {[...documents].map(([id, sourceRows]) => (
-            <section key={id} className="border-border rounded-md border">
-              <h3 className="bg-muted px-3 py-2 text-xs font-semibold break-all">
-                {sourceRows[0].originalPath || id}
-              </h3>
-              <ul className="divide-border divide-y text-xs">
-                {sourceRows.map((row) => (
-                  <li key={rowKey(row)} className="space-y-0.5 px-3 py-2">
-                    <p className="font-medium">
-                      {label(row.auctionNumber)} · {row.pageNumber}쪽{" "}
-                      {row.rowNumber}행 · OCR v{row.version}
-                    </p>
-                    <p className="text-muted-foreground break-words">
-                      {label(row.itemName)} · 등급 {gradeLabel(row)} · 메모{" "}
-                      {memoLabel(row)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
