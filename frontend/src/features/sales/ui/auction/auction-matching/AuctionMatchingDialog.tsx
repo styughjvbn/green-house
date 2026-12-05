@@ -29,12 +29,14 @@ const emptyConnections: MatchingConnection[] = [];
 
 export function AuctionMatchingDialog({
   referenceId,
+  focusedResultId,
   onClose,
   onRestoreFocus,
   onManualResult,
   loading,
 }: {
   referenceId: number;
+  focusedResultId?: number;
   onClose: () => void;
   onRestoreFocus: () => void;
   onManualResult: (
@@ -82,6 +84,7 @@ export function AuctionMatchingDialog({
         {query.data ? (
           <MatchingWorkspace
             context={query.data}
+            focusedResultId={focusedResultId}
             onClose={onClose}
             loading={loading}
             onManualResult={onManualResult}
@@ -103,12 +106,14 @@ export function AuctionMatchingDialog({
 
 function MatchingWorkspace({
   context,
+  focusedResultId,
   onClose,
   onSavingChange,
   onManualResult,
   loading,
 }: {
   context: MatchingContext;
+  focusedResultId?: number;
   onClose: () => void;
   onSavingChange: (saving: boolean) => void;
   onManualResult: (
@@ -256,6 +261,7 @@ function MatchingWorkspace({
           groups={auctionGroups}
           market={context.market ?? ""}
           selected={picked}
+          focusedResultId={focusedResultId}
           links={links}
           viewport={lines.resultViewport}
           onScroll={lines.onScroll}

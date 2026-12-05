@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type {
   MatchingAuctionGroup,
@@ -29,6 +29,7 @@ export function AuctionResultPane({
   groups,
   market,
   selected,
+  focusedResultId,
   links,
   viewport,
   onScroll,
@@ -39,6 +40,7 @@ export function AuctionResultPane({
   groups: MatchingAuctionGroup[];
   market: string;
   selected: ReadonlySet<number>;
+  focusedResultId?: number;
   links: ReadonlyMap<number, MatchingConnection[]>;
   viewport: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
@@ -49,6 +51,27 @@ export function AuctionResultPane({
   const [search, setSearch] = useState("");
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
   const [closed, setClosed] = useState(() => new Set<string>());
+  const focusedRow = useRef<HTMLTableRowElement>(null);
+  const revealed = useRef(false);
+  useEffect(() => {
+    const pane = viewport.current;
+    const row = focusedRow.current;
+    if (!pane || !row || revealed.current) return;
+    const paneBounds = pane.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    if (
+      rowBounds.top < paneBounds.top ||
+      rowBounds.bottom > paneBounds.bottom
+    ) {
+      pane.scrollBy({
+        top:
+          rowBounds.top -
+          paneBounds.top -
+          (pane.clientHeight - rowBounds.height) / 2,
+      });
+    }
+    revealed.current = true;
+  }, [groups, viewport]);
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
     const results = (group.results ?? []).filter((row) => {
@@ -156,13 +179,17 @@ export function AuctionResultPane({
                     const id = row.resultId;
                     if (id == null) return null;
                     const checked = selected.has(id);
+                    const focused = id === focusedResultId;
                     const enabled = canSelect(row, group.auctionDate ?? "");
                     const connected = links.get(id) ?? [];
                     return (
                       <tr
                         key={id}
-                        ref={(node) => register("result", id, node)}
-                        className={`border-b border-[#edf0ec] ${checked ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : enabled ? "hover:bg-[#f0f8ef]" : ""} ${enabled ? "cursor-pointer" : ""}`}
+                        ref={(node) => {
+                          register("result", id, node);
+                          if (focused) focusedRow.current = node;
+                        }}
+                        className={`border-b border-[#edf0ec] ${checked ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : focused ? "bg-accent" : enabled ? "hover:bg-[#f0f8ef]" : ""} ${enabled ? "cursor-pointer" : ""}`}
                         onClick={() => {
                           if (enabled) onToggle(id);
                         }}
@@ -183,6 +210,9 @@ export function AuctionResultPane({
                           className={`${cell} text-left font-medium`}
                         >
                           {row.auctionNumber}
+                          {focused && (
+                            <span className="sr-only"> · 확인 중인 결과</span>
+                          )}
                         </th>
                         <td className={cell}>
                           <span className="block truncate" title={row.item}>

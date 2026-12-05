@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
 import { useUrlPagedListState } from "@/shared/api/useUrlPagedListState";
@@ -19,13 +19,14 @@ import {
   periodFilterBadge,
   valueFilterBadge,
 } from "@/shared/ui/listFilterBadges";
-import { CollectedAuctionReview } from "./auction/CollectedAuctionReview";
+import { CollectedAuctionDetailPanel } from "./auction/CollectedAuctionDetailPanel";
+import {
+  rowKey,
+  type Group,
+  type ResultFilter,
+} from "./auction/collectedAuctionDisplay";
 import { CollectedAuctionAutoMatch } from "./auction/CollectedAuctionAutoMatch";
 import { TabLayout, TabSplit } from "@/shared/ui/TabLayout";
-
-type Group = components["schemas"]["FaxAuctionResultGroup"];
-type Result = components["schemas"]["FaxAuctionResultRow"];
-type Status = NonNullable<Result["status"]>;
 
 const emptyGroupFilters = () => ({
   auctionNumber: "",
@@ -48,37 +49,6 @@ function writeGroupFilters(params: URLSearchParams, filters: GroupFilters) {
   }
 }
 
-const statusLabels: Record<Status, string> = {
-  MATCH_PENDING: "매칭 대기",
-  REVIEW_REQUIRED: "검토 필요",
-  CONFIRMED: "연결 완료",
-  CORRECTION_REQUIRED: "정정 검토",
-};
-const statusStyles: Record<Status, string> = {
-  MATCH_PENDING: "bg-sky-100 text-sky-900",
-  REVIEW_REQUIRED: "bg-amber-100 text-amber-900",
-  CONFIRMED: "bg-green-100 text-green-900",
-  CORRECTION_REQUIRED: "bg-amber-100 text-amber-900",
-};
-const reviewLabels: Record<string, string> = {
-  sequenceNumber: "원본 순번",
-  auctionNumber: "경매번호",
-  itemName: "품종",
-  grade: "등급",
-  memo: "메모",
-  quantity: "수량",
-  unitPrice: "단가",
-  saleAmount: "판매금액",
-  numeric_value_missing_or_invalid: "수량·금액 판독 확인",
-  row_amount_mismatch: "수량 × 단가와 판매금액 불일치",
-  duplicate_auction_number: "같은 경매번호가 여러 원본에서 발견됨",
-};
-
-const panel =
-  "flex min-h-0 min-w-0 flex-col rounded-md border border-[#dbe3d9] bg-white lg:overflow-hidden";
-const input =
-  "min-w-0 rounded-md border border-[#dbe3d9] px-2.5 py-1.5 text-sm";
-const button = `${input} bg-white font-medium hover:bg-green-50 disabled:opacity-40`;
 const selectionLabel = "font-semibold underline-offset-4 hover:underline";
 
 const groupColumns: ColumnDef<Group>[] = [
@@ -122,80 +92,6 @@ const groupColumns: ColumnDef<Group>[] = [
   },
 ];
 
-const resultColumns: ColumnDef<Result>[] = [
-  {
-    accessorKey: "auctionNumber",
-    header: "경매번호",
-    size: 95,
-    cell: ({ row }) => {
-      const result = row.original;
-      return (
-        <button
-          type="button"
-          className={selectionLabel}
-          aria-label={`${label(result.auctionNumber)} · ${result.pageNumber}쪽 ${result.rowNumber}행 상세 보기`}
-        >
-          {label(result.auctionNumber)}
-        </button>
-      );
-    },
-  },
-  {
-    accessorKey: "itemName",
-    header: "품종 / 등급",
-    size: 144,
-    cell: ({ row }) =>
-      [label(row.original.itemName), row.original.grade]
-        .filter(Boolean)
-        .join(" / "),
-  },
-  {
-    accessorKey: "quantity",
-    header: "수량",
-    size: 80,
-    cell: ({ row }) => numberLabel(row.original.quantity, "분"),
-    meta: { align: "right" },
-  },
-  {
-    accessorKey: "unitPrice",
-    header: "단가",
-    size: 90,
-    cell: ({ row }) => numberLabel(row.original.unitPrice, "원"),
-    meta: { align: "right" },
-  },
-  {
-    accessorKey: "saleAmount",
-    header: "판매금액",
-    size: 100,
-    cell: ({ row }) => numberLabel(row.original.saleAmount, "원"),
-    meta: { align: "right" },
-  },
-  {
-    accessorKey: "memo",
-    header: "메모",
-    size: 135,
-    cell: ({ row }) => {
-      const value = memoLabel(row.original);
-      return <span title={value}>{value}</span>;
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "연결 상태",
-    size: 100,
-    cell: ({ row }) => {
-      const status = row.original.status;
-      return status ? (
-        <span
-          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[status]}`}
-        >
-          {statusLabels[status]}
-        </span>
-      ) : null;
-    },
-  },
-];
-
 function pageNumber(value: string | null) {
   const page = Number(value);
   return Number.isInteger(page) && page >= 0 && page <= 2_147_483_647
@@ -205,26 +101,6 @@ function pageNumber(value: string | null) {
 
 function groupKey(group: Group) {
   return JSON.stringify([group.auctionDate ?? "", group.market ?? ""]);
-}
-
-function rowKey(row: Result) {
-  return `${row.documentId}/${row.pageNumber}/${row.rowNumber}`;
-}
-
-function label(value: string | null | undefined) {
-  return value || "판독 불가";
-}
-
-function numberLabel(value: number | null | undefined, unit: string) {
-  return value == null
-    ? "판독 불가"
-    : `${value.toLocaleString("ko-KR")}${unit}`;
-}
-
-function memoLabel(row: Result) {
-  return (
-    row.memo ?? (row.reviewFields?.includes("memo") ? "판독 불가" : "빈칸")
-  );
 }
 
 function groupQueryString(values: Record<string, string | number>) {
@@ -346,15 +222,13 @@ export function SalesAuctionResultsPage() {
   });
 
   const rowSelection = params.get("row");
-  const selectedRow = rowSelection
-    ? rows.data?.items?.find(
-        (item) =>
-          rowKey(item) === rowSelection ||
-          String(item.resultId) === rowSelection,
-      )
-    : auctionNumber
-      ? rows.data?.items?.[0]
-      : undefined;
+  const resultRows = rows.data?.items ?? [];
+  const selectedRow =
+    resultRows.find(
+      (item) =>
+        rowKey(item) === rowSelection ||
+        (item.resultId != null && String(item.resultId) === rowSelection),
+    ) ?? resultRows[0];
 
   function selectGroup(group: Group) {
     write((next) => {
@@ -363,7 +237,8 @@ export function SalesAuctionResultsPage() {
     }, "push");
   }
 
-  function selectStatus(value: Status | "") {
+  function selectStatus(value: ResultFilter) {
+    if (value === status) return;
     write((next) => {
       if (value) next.set("status", value);
       else next.delete("status");
@@ -485,247 +360,42 @@ export function SalesAuctionResultsPage() {
             />
           </section>
 
-          <section className={panel} aria-label="경매 결과 상세">
-            {selected ? (
-              <>
-                <header className="space-y-2 border-b border-[#dbe3d9] p-3">
-                  <h2 className="font-semibold">
-                    {selected.auctionDate ?? "날짜 미확인"} ·{" "}
-                    {selected.market ?? "경매장 미확인"}
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      [
-                        "",
-                        "MATCH_PENDING",
-                        "REVIEW_REQUIRED",
-                        "CONFIRMED",
-                      ] as const
-                    ).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={
-                          status === value
-                            ? `${button} border-green-600 bg-green-50 text-green-900`
-                            : button
-                        }
-                        aria-pressed={status === value}
-                        onClick={() => selectStatus(value)}
-                      >
-                        {value ? statusLabels[value] : "전체"}{" "}
-                        {value === "MATCH_PENDING"
-                          ? selected.pendingCount
-                          : value === "CONFIRMED"
-                            ? (selected.confirmedCount ?? 0)
-                            : value
-                              ? selected.reviewCount
-                              : selected.resultCount}
-                      </button>
-                    ))}
-                  </div>
-                </header>
-                <div className="min-h-0 flex-1 overflow-auto">
-                  <ResultRows
-                    items={rows.data?.items ?? []}
-                    selected={selectedRow}
-                    loading={rows.isPending}
-                    errorMessage={rows.error?.message}
-                    onSelect={(row) =>
-                      write(
-                        (url) =>
-                          url.set(
-                            "row",
-                            row.resultId ? String(row.resultId) : rowKey(row),
-                          ),
-                        "push",
-                      )
-                    }
-                  />
-                  {(rowPage > 0 || rows.data?.hasNext) && (
-                    <Pagination
-                      page={rowPage}
-                      next={rows.data?.hasNext}
-                      onChange={(value) => {
-                        write((url) => {
-                          url.set("rowPage", String(value));
-                          url.delete("row");
-                        }, "push");
-                      }}
-                    />
-                  )}
-                  {selectedRow && <ResultDetail row={selectedRow} />}
-                </div>
-              </>
-            ) : (
-              <Message>
-                경매일과 경매장을 선택하면 세부 결과를 볼 수 있습니다.
-              </Message>
-            )}
-          </section>
+          <CollectedAuctionDetailPanel
+            key={selectedGroupKey}
+            group={selected}
+            rows={resultRows}
+            selected={selectedRow}
+            loading={rows.isPending}
+            error={rows.error?.message}
+            status={status}
+            showDocumentCount={
+              !status &&
+              !auctionNumber &&
+              rowPage === 0 &&
+              rows.data?.hasNext === false
+            }
+            page={rowPage}
+            hasNext={rows.data?.hasNext}
+            onStatusChange={selectStatus}
+            onSelect={(row) =>
+              write(
+                (url) =>
+                  url.set(
+                    "row",
+                    row.resultId == null ? rowKey(row) : String(row.resultId),
+                  ),
+                "push",
+              )
+            }
+            onPageChange={(value) =>
+              write((url) => {
+                url.set("rowPage", String(value));
+                url.delete("row");
+              }, "push")
+            }
+          />
         </TabSplit>
       </TabLayout>
     </main>
-  );
-}
-
-function ResultRows({
-  items,
-  selected,
-  loading,
-  errorMessage,
-  onSelect,
-}: {
-  items: Result[];
-  selected?: Result;
-  loading: boolean;
-  errorMessage?: string;
-  onSelect: (row: Result) => void;
-}) {
-  const documents = new Map<Result["documentId"], Result[]>();
-  for (const row of items) {
-    const document = documents.get(row.documentId);
-    if (document) document.push(row);
-    else documents.set(row.documentId, [row]);
-  }
-  const tables =
-    documents.size > 0
-      ? [...documents.entries()]
-      : [[undefined, [] as Result[]] as const];
-
-  return (
-    <div className="space-y-2 p-3">
-      {tables.map(([documentId, rows], index) => (
-        <DataTable
-          key={documentId ?? index}
-          title={
-            documentId
-              ? `팩스 결과지 · ${documentId.slice(0, 8)}`
-              : "경매 세부 행"
-          }
-          settingsKey="sales.faxAuctionResultRows"
-          columns={resultColumns}
-          data={rows}
-          getRowId={rowKey}
-          isLoading={loading}
-          errorMessage={errorMessage}
-          emptyMessage="조건에 맞는 세부 행이 없습니다."
-          selectedRowId={selected ? rowKey(selected) : undefined}
-          onRowClick={onSelect}
-        />
-      ))}
-    </div>
-  );
-}
-
-function ResultDetail({ row }: { row: Result }) {
-  const checks = [...(row.reviewFields ?? []), ...(row.checks ?? [])];
-  return (
-    <section
-      className="m-3 rounded-md border border-[#dbe3d9] p-3"
-      aria-label="선택한 결과 행"
-    >
-      <h3 className="font-semibold">{label(row.auctionNumber)} 결과 상세</h3>
-      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-        {row.shipmentDate && (
-          <div>
-            <dt className="text-gray-600">출하일</dt>
-            <dd>{row.shipmentDate}</dd>
-          </div>
-        )}
-        {row.quality && (
-          <div>
-            <dt className="text-gray-600">품질 원문</dt>
-            <dd>{row.quality}</dd>
-          </div>
-        )}
-        <div>
-          <dt className="text-gray-600">원본 위치</dt>
-          <dd>
-            {row.pageNumber}쪽 {row.rowNumber}행 · OCR v{row.version}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-gray-600">분당 단가</dt>
-          <dd>{numberLabel(row.unitPrice, "원")}</dd>
-        </div>
-        <div>
-          <dt className="text-gray-600">경매장 원문</dt>
-          <dd>{label(row.marketOriginal)}</dd>
-        </div>
-        <div>
-          <dt className="text-gray-600">메모 원문</dt>
-          <dd className="break-words whitespace-pre-wrap">{memoLabel(row)}</dd>
-        </div>
-        {row.effectiveItemName && row.effectiveItemName !== row.itemName && (
-          <div>
-            <dt className="text-gray-600">비교용 품종</dt>
-            <dd>{row.effectiveItemName}</dd>
-          </div>
-        )}
-        {row.effectiveMemo && row.effectiveMemo !== row.memo && (
-          <div>
-            <dt className="text-gray-600">비교용 메모</dt>
-            <dd>{row.effectiveMemo}</dd>
-          </div>
-        )}
-        <div className="break-all sm:col-span-2">
-          <dt className="text-gray-600">원본 파일</dt>
-          <dd>{row.originalPath}</dd>
-        </div>
-      </dl>
-      {checks.length > 0 && (
-        <p className="mt-3 text-sm text-amber-900">
-          확인 항목 ·{" "}
-          {checks.map((check) => reviewLabels[check] ?? check).join(", ")}
-        </p>
-      )}
-      {row.resultId && (
-        <CollectedAuctionReview key={row.resultId} resultId={row.resultId} />
-      )}
-    </section>
-  );
-}
-
-function Message({ children }: { children: ReactNode }) {
-  return (
-    <p className="p-3 text-sm text-gray-600" role="status">
-      {children}
-    </p>
-  );
-}
-
-function Pagination({
-  page,
-  next,
-  onChange,
-}: {
-  page: number;
-  next?: boolean;
-  onChange: (page: number) => void;
-}) {
-  return (
-    <div
-      className="flex items-center gap-2 border-t border-[#dbe3d9] p-3 text-sm"
-      aria-label="페이지 이동"
-    >
-      <button
-        className={button}
-        type="button"
-        disabled={page === 0}
-        onClick={() => onChange(page - 1)}
-      >
-        이전
-      </button>
-      <span>{page + 1}쪽</span>
-      <button
-        className={button}
-        type="button"
-        disabled={!next}
-        onClick={() => onChange(page + 1)}
-      >
-        다음
-      </button>
-    </div>
   );
 }
