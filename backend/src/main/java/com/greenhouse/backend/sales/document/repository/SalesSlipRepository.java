@@ -46,6 +46,16 @@ public interface SalesSlipRepository
   boolean existsByAuctionShipmentId(Long auctionShipmentId);
 
   @Query(
+      "select slip.auctionShipmentId as shipmentId, slip.id as documentId from SalesSlip slip where slip.auctionShipmentId in :shipmentIds and slip.salesType = com.greenhouse.backend.sales.api.document.SalesType.AUCTION")
+  List<AuctionDocumentIdRow> findAuctionDocumentsByShipmentIds(Collection<Long> shipmentIds);
+
+  interface AuctionDocumentIdRow {
+    Long getShipmentId();
+
+    Long getDocumentId();
+  }
+
+  @Query(
       """
 			select slip.auctionShipmentId from SalesSlip slip
 			where slip.auctionShipmentId in :shipmentIds

@@ -65,8 +65,7 @@ export function useAuctionTracking({
   });
   const selectedLot = detailQuery.data ?? null;
 
-  async function invalidateAuctionTracking(changed: AuctionLot) {
-    setSelectedId(changed.id);
+  async function invalidateAuctionTracking() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: salesQueryKeys.auction.all }),
       queryClient.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),
@@ -95,7 +94,10 @@ export function useAuctionTracking({
       lotId: number;
       payload: AuctionQuantityAdjustmentPayload;
     }) => adjustAuctionQuantity(lotId, payload),
-    onSuccess: invalidateAuctionTracking,
+    onSuccess: (changed) => {
+      setSelectedId(changed.id);
+      return invalidateAuctionTracking();
+    },
   });
 
   async function adjustQuantity(event: FormEvent<HTMLFormElement>) {
@@ -114,12 +116,11 @@ export function useAuctionTracking({
     });
   }
 
-  async function addResult(payload: AuctionResultFormPayload) {
-    if (!selectedLot) return;
+  async function addResult(lotId: number, payload: AuctionResultFormPayload) {
     await createResultMutation.mutateAsync({
-      lotId: selectedLot.id,
+      lotId,
       payload: {
-        idempotencyKey: requestKeys.get(selectedLot.id, "RESULT"),
+        idempotencyKey: requestKeys.get(lotId, "RESULT"),
         auctionDate: payload.auctionDate,
         attemptNo: null,
         attemptStatus: payload.attemptStatus,

@@ -5,8 +5,13 @@ import com.greenhouse.backend.common.api.PageResponse;
 import com.greenhouse.backend.sales.auction.application.AuctionArrivalCommand;
 import com.greenhouse.backend.sales.auction.application.AuctionFollowUpCommand;
 import com.greenhouse.backend.sales.auction.application.AuctionFollowUpService;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.MatchingContext;
 import com.greenhouse.backend.sales.auction.application.AuctionTrackingService;
 import com.greenhouse.backend.sales.auction.application.CancelAuctionArrivalCommand;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingWorkspaceConfirmation;
 import com.greenhouse.backend.sales.auction.application.RecordAuctionResultCommand;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionArrivalResponse;
@@ -18,6 +23,7 @@ import com.greenhouse.backend.sales.auction.web.dto.AuctionLotReturnRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionLotStatusRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionTrackingSummaryResponse;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +42,23 @@ public class AuctionTrackingController {
 
   private final AuctionTrackingService trackingService;
   private final AuctionFollowUpService followUpService;
+  private final AuctionMatchingWorkspaceService workspace;
+  private final CollectedAuctionReviewService collectedReview;
+
+  @GetMapping("/auction-lots/{id}/matching-context")
+  public ApiResponse<MatchingContext> matchingContext(@PathVariable long id) {
+    return ApiResponse.ok(workspace.context(id));
+  }
+
+  @PostMapping("/auction-lots/{id}/matching-context/confirm")
+  public ApiResponse<MatchingWorkspaceConfirmation> confirmMatchingContext(
+      @PathVariable long id,
+      @Valid @RequestBody ConfirmMatchingWorkspace request,
+      Principal principal) {
+    return ApiResponse.ok(
+        collectedReview.confirmWorkspace(
+            id, request, principal == null ? null : principal.getName()));
+  }
 
   @GetMapping("/auction-lots/{id}/follow-up")
   public ApiResponse<AuctionFollowUpResponse> getFollowUp(@PathVariable Long id) {

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type MouseEventHandler,
   type ReactNode,
 } from "react";
 import type { LucideProps } from "lucide-react";
@@ -30,12 +31,14 @@ export function DetailCard({
 
 export function DetailHeader({
   actions,
+  primaryAction,
   eyebrow,
   eyebrowAside,
   summary,
   title,
 }: {
   actions?: ReactNode;
+  primaryAction?: ReactNode;
   eyebrow?: ReactNode;
   eyebrowAside?: ReactNode;
   summary?: ReactNode;
@@ -59,7 +62,14 @@ export function DetailHeader({
             {title}
           </h2>
         </div>
-        {actions ? <DetailHeaderActions>{actions}</DetailHeaderActions> : null}
+        {primaryAction ? (
+          <div className="flex min-w-fit flex-1 items-center justify-end gap-2">
+            {primaryAction}
+            {actions && <DetailHeaderActions>{actions}</DetailHeaderActions>}
+          </div>
+        ) : actions ? (
+          <DetailHeaderActions>{actions}</DetailHeaderActions>
+        ) : null}
       </div>
       {summary ? (
         <div className="border-t border-[#edf0ec]">{summary}</div>
@@ -115,7 +125,7 @@ type DetailActionButtonProps = {
   href?: string;
   icon?: ComponentType<LucideProps>;
   tone?: DetailActionTone;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
 };
 
 export function DetailActionButton({

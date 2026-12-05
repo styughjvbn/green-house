@@ -6,6 +6,7 @@ import com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi;
 import com.greenhouse.backend.sales.document.domain.SalesSlipItem;
 import com.greenhouse.backend.sales.document.repository.SalesSlipRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -20,6 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
   private final SalesSlipRepository documents;
   private final SalesSlipAggregateLoader loader;
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<Long, Long> findDocumentIdsByShipmentIds(List<Long> shipmentIds) {
+    return documents.findAuctionDocumentsByShipmentIds(shipmentIds).stream()
+        .collect(
+            Collectors.toMap(
+                SalesSlipRepository.AuctionDocumentIdRow::getShipmentId,
+                SalesSlipRepository.AuctionDocumentIdRow::getDocumentId));
+  }
 
   @Override
   public Optional<Target> lockForLot(Long lotId) {

@@ -83,6 +83,18 @@ public class CollectedAuctionReviewService {
       Long correctionId,
       @NotEmpty @Size(max = 50) List<@NotNull @Valid CollectedAuctionAllocation> allocations) {}
 
+  public static final int WORKSPACE_BATCH_LIMIT = 50;
+
+  public record MatchingResultSelection(
+      @Positive long resultId, @Positive long observationId, Long correctionId) {}
+
+  public record ConfirmMatchingWorkspace(
+      @Positive long lotId,
+      @NotEmpty @Size(max = WORKSPACE_BATCH_LIMIT)
+          List<@NotNull @Valid MatchingResultSelection> results) {}
+
+  public record MatchingWorkspaceConfirmation(int confirmedCount) {}
+
   public record CorrectCollectedAuctionResult(
       @Positive long observationId,
       @NotBlank @Size(max = 500) String reason,
@@ -287,6 +299,74 @@ public class CollectedAuctionReviewService {
     return detail(collected.get(id));
   }
 
+  @Transactional
+  public MatchingWorkspaceConfirmation confirmWorkspace(
+      long referenceLotId, ConfirmMatchingWorkspace request, String actor) {
+    var reference =
+        lots.findWithDetailsById(referenceLotId).orElseThrow(CollectedAuctionReviewService::stale);
+    var target =
+        lots.findWithDetailsById(request.lotId()).orElseThrow(CollectedAuctionReviewService::stale);
+    var partnerId = reference.getShipment().getAuctionHouseId();
+    var referenceDate = reference.getShipment().getShipmentDate();
+    var shipmentDate = target.getShipment().getShipmentDate();
+    var market = partners.getInfo(partnerId).name();
+    if (!target.getShipment().getAuctionHouseId().equals(partnerId)
+        || shipmentDate.isBefore(referenceDate.minusMonths(1))
+        || shipmentDate.isAfter(referenceDate.plusMonths(1))
+        || !Objects.equals(marketId(market), partnerId)) throw stale();
+
+    var selections =
+        request.results().stream()
+            .sorted(Comparator.comparingLong(MatchingResultSelection::resultId))
+            .toList();
+    if (selections.stream().map(MatchingResultSelection::resultId).distinct().count()
+        != selections.size()) throw new IllegalArgumentException("같은 경매 결과는 한 번만 선택할 수 있습니다.");
+    var pending = new ArrayList<PendingConfirmation>();
+    for (var selection : selections) {
+      var current = lock(selection.resultId());
+      var correction = collected.latestCorrection(current.observationId());
+      var correctionId = correction == null ? null : correction.id();
+      if (current.observationId() != selection.observationId()
+          || !Objects.equals(correctionId, selection.correctionId())) throw stale();
+      var values = correction == null ? current.raw() : correction.values();
+      if (current.confirmedObservationId() != null) {
+        var saved = collected.allocations(current.id());
+        if (current.confirmedObservationId().equals(selection.observationId())
+            && saved.size() == 1
+            && saved.getFirst().lotId() == request.lotId()) continue;
+        throw stale();
+      }
+      if (AuctionMatchingWorkspaceService.state(current, values, correctionId)
+              != AuctionMatchingWorkspaceService.MatchingResultState.UNLINKED
+          || !market.equals(values.market())) throw stale();
+      var auctionDate = values.auctionDate();
+      if (auctionDate.isBefore(referenceDate)
+          || auctionDate.isAfter(referenceDate.plusMonths(1))
+          || auctionDate.isBefore(shipmentDate)
+          || auctionDate.isAfter(shipmentDate.plusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS))
+          || values.shipmentDate() != null && shipmentDate.isAfter(values.shipmentDate()))
+        throw new ConflictException(
+            "COLLECTED_RESULT_OUTSIDE_MATCHING_WINDOW", "선택한 경매 결과와 출하 LOT의 날짜를 확인해주세요.");
+      var allocation = new CollectedAuctionAllocation(target.getId(), values.quantity().intValue());
+      pending.add(
+          new PendingConfirmation(
+              current,
+              new ConfirmationSnapshot(
+                  values,
+                  CollectedAuctionNormalization.compare(values, values.memo()),
+                  null,
+                  null,
+                  null,
+                  List.of(),
+                  List.of(allocation),
+                  false,
+                  current.automaticReviewReasons())));
+    }
+    pending.sort(Comparator.comparing(p -> p.confirmation().values().auctionDate()));
+    if (!pending.isEmpty()) saveConfirmations(pending, partnerId, actor);
+    return new MatchingWorkspaceConfirmation(selections.size());
+  }
+
   record AutomaticMatchPlan(
       List<AutomaticMatch> matches,
       List<AutomaticReview> reviews,
@@ -387,38 +467,62 @@ public class CollectedAuctionReviewService {
 
   private void saveConfirmation(
       Current current, Long market, ConfirmationSnapshot confirmation, String actor) {
-    var values = confirmation.values();
-    var allocations = confirmation.allocations();
-    var lotIds = allocations.stream().map(CollectedAuctionAllocation::lotId).toList();
+    saveConfirmations(List.of(new PendingConfirmation(current, confirmation)), market, actor);
+  }
+
+  private record PendingConfirmation(Current current, ConfirmationSnapshot confirmation) {}
+
+  private record SavedAllocation(
+      long resultId, CollectedAuctionAllocation allocation, AuctionResultLine line) {}
+
+  private void saveConfirmations(List<PendingConfirmation> pending, Long market, String actor) {
+    var lotIds =
+        pending.stream()
+            .flatMap(p -> p.confirmation().allocations().stream())
+            .map(CollectedAuctionAllocation::lotId)
+            .distinct()
+            .sorted()
+            .toList();
     var targets = documents.lockForLots(lotIds);
-    var saved = new LinkedHashMap<CollectedAuctionAllocation, AuctionResultLine>();
-    var at = TimeConfig.utcNow(clock);
-    for (var allocation : allocations) {
-      var lot =
-          lots.findForUpdateById(allocation.lotId())
-              .orElseThrow(CollectedAuctionReviewService::stale);
+    var lockedLots = new LinkedHashMap<Long, AuctionShipmentLot>();
+    for (var lotId : lotIds) {
+      var lot = lots.findForUpdateById(lotId).orElseThrow(CollectedAuctionReviewService::stale);
       entityManager.refresh(lot, LockModeType.PESSIMISTIC_WRITE);
       if (!lot.getShipment().getAuctionHouseId().equals(market)) throw stale();
-      saved.put(
-          allocation,
-          lot.recordCollectedResult(
-              values.auctionDate(),
-              allocation.quantity(),
-              values.unitPrice() == null ? 0 : values.unitPrice().intValue(),
-              values.grade(),
-              confirmation.comparison().memo(),
-              at));
+      lockedLots.put(lotId, lot);
+    }
+    var saved = new ArrayList<SavedAllocation>();
+    var at = TimeConfig.utcNow(clock);
+    for (var item : pending) {
+      var confirmation = item.confirmation();
+      var values = confirmation.values();
+      for (var allocation : confirmation.allocations()) {
+        var line =
+            lockedLots
+                .get(allocation.lotId())
+                .recordCollectedResult(
+                    values.auctionDate(),
+                    allocation.quantity(),
+                    values.unitPrice() == null ? 0 : values.unitPrice().intValue(),
+                    values.grade(),
+                    confirmation.comparison().memo(),
+                    at);
+        saved.add(new SavedAllocation(item.current().id(), allocation, line));
+      }
     }
     lots.flush();
     saved.forEach(
-        (allocation, line) ->
+        item ->
             collected.allocate(
-                current.id(), allocation.lotId(), line.getId(), allocation.quantity()));
+                item.resultId(),
+                item.allocation().lotId(),
+                item.line().getId(),
+                item.allocation().quantity()));
     for (var target : targets) {
       documents.updateGrossAmount(
           target.documentId(), lines.sumGrossAmountByLotIds(target.lotIds()));
     }
-    collected.confirm(current, at, actor, confirmation);
+    pending.forEach(item -> collected.confirm(item.current(), at, actor, item.confirmation()));
   }
 
   record ConfirmationSnapshot(

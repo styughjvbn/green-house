@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { auctionStatusLabel } from "../../../lib/auctionDisplay";
+import type { MatchingShipmentGroup } from "./auctionMatchingQueries";
+import type { RegisterMatchingRow } from "./useConnectionPositions";
+import {
+  cell,
+  formatAmount,
+  headCell,
+  input,
+  pane,
+  scrollPane,
+  searchKey,
+  toggleKey,
+  toolButton,
+} from "./matchingPaneStyles";
+
+export function ShipmentLotPane({
+  groups,
+  market,
+  referenceId,
+  selectedId,
+  pending,
+  viewport,
+  onScroll,
+  register,
+  onSelect,
+}: {
+  groups: MatchingShipmentGroup[];
+  market: string;
+  referenceId: number;
+  selectedId: number;
+  pending: boolean;
+  viewport: RefObject<HTMLDivElement | null>;
+  onScroll: () => void;
+  register: RegisterMatchingRow;
+  onSelect: (id: number) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [waitingOnly, setWaitingOnly] = useState(false);
+  const [closed, setClosed] = useState(() => new Set<number>());
+  const requestedScroll = useRef<number>(referenceId);
+  const query = searchKey(search);
+  const shown = groups.flatMap((group) => {
+    const lots = (group.lots ?? []).filter(
+      (lot) =>
+        (!waitingOnly || (lot.waiting ?? 0) > 0) &&
+        searchKey(
+          `${group.slipId ?? group.shipmentId} ${lot.lotId} ${lot.variety} ${lot.genus} ${lot.grade ?? ""}`,
+        ).includes(query),
+    );
+    return lots.length ? [{ ...group, lots }] : [];
+  });
+  const visibleLots = shown.flatMap((group) =>
+    closed.has(group.shipmentId ?? 0) ? [] : group.lots,
+  );
+  const selectedIndex = visibleLots.findIndex(
+    (lot) => lot.lotId === selectedId,
+  );
+  const next =
+    visibleLots.slice(selectedIndex + 1).find((lot) => lot.selectable) ??
+    visibleLots
+      .slice(0, Math.max(0, selectedIndex))
+      .find((lot) => lot.selectable);
+
+  useEffect(() => {
+    if (requestedScroll.current !== selectedId) return;
+    const container = viewport.current;
+    const row = container?.querySelector(`[data-lot-id="${selectedId}"]`);
+    if (!container || !row) return;
+    const viewportBounds = container.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    if (
+      rowBounds.top < viewportBounds.top + 32 ||
+      rowBounds.bottom > viewportBounds.bottom
+    )
+      container.scrollBy({ top: rowBounds.top - viewportBounds.top - 36 });
+    requestedScroll.current = 0;
+  }, [selectedId, viewport]);
+
+  return (
+    <section
+      className={`${pane} col-start-1 row-start-1`}
+      aria-label="출하 LOT 목록"
+    >
+      <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold">출하 LOT 목록</h3>
+          <label className="flex items-center gap-1.5 text-xs text-[#5c6960]">
+            <input
+              type="checkbox"
+              className="accent-[#159447]"
+              checked={waitingOnly}
+              onChange={(event) => setWaitingOnly(event.target.checked)}
+            />
+            대기만
+          </label>
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className={input}
+            aria-label="출하 LOT 검색"
+            placeholder="LOT, 전표, 품종 검색"
+          />
+          <button
+            type="button"
+            className={toolButton}
+            disabled={pending || next?.lotId == null}
+            onClick={() => {
+              if (next?.lotId == null) return;
+              requestedScroll.current = next.lotId;
+              onSelect(next.lotId);
+            }}
+          >
+            다음 대기 LOT
+          </button>
+        </div>
+      </div>
+      <div ref={viewport} onScroll={onScroll} className={scrollPane}>
+        {shown.length === 0 && (
+          <p className="p-3 text-xs text-[#68756c]">
+            표시할 출하 LOT가 없습니다.
+          </p>
+        )}
+        <table className="w-full min-w-[360px] table-fixed text-xs">
+          <colgroup>
+            {[12, 26, 11, 11, 11, 11, 18].map((width, index) => (
+              <col key={index} style={{ width: `${width}%` }} />
+            ))}
+          </colgroup>
+          <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
+            <tr>
+              {["LOT", "품종 / 속", "등급", "출하", "판매", "대기", "상태"].map(
+                (label) => (
+                  <th scope="col" key={label} className={headCell}>
+                    {label}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          {shown.map((group) => {
+            const groupId = group.shipmentId ?? 0;
+            const expanded = !closed.has(groupId);
+            const Icon = expanded ? ChevronDown : ChevronRight;
+            const isReference = group.lots.some(
+              (lot) => lot.lotId === referenceId,
+            );
+            return (
+              <tbody key={groupId}>
+                <tr className={isReference ? "bg-[#eaf7eb]" : "bg-muted"}>
+                  <th colSpan={7} scope="rowgroup">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setClosed((current) => toggleKey(current, groupId))
+                      }
+                      className="flex w-full items-center gap-1.5 px-2 py-2 text-left text-xs"
+                    >
+                      <Icon size={14} aria-hidden="true" />
+                      <strong>
+                        {group.slipId == null
+                          ? `출하 #${groupId}`
+                          : `전표 #${group.slipId}`}
+                      </strong>
+                      <span className="text-[#5c6960]">
+                        {group.shipmentDate} · {market}
+                      </span>
+                      {isReference && (
+                        <span className="text-[#246b38]">기준</span>
+                      )}
+                      <span className="ml-auto whitespace-nowrap text-[#5c6960]">
+                        {group.processedCount ?? 0}/
+                        {groups.find(
+                          (candidate) => candidate.shipmentId === groupId,
+                        )?.lots?.length ?? 0}{" "}
+                        처리
+                      </span>
+                    </button>
+                  </th>
+                </tr>
+                {expanded &&
+                  group.lots.map((lot) => {
+                    const id = lot.lotId;
+                    if (id == null) return null;
+                    const selected = id === selectedId;
+                    return (
+                      <tr
+                        key={id}
+                        ref={(node) => register("lot", id, node)}
+                        data-lot-id={id}
+                        className={`border-b border-[#edf0ec] ${selected ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : "hover:bg-[#f0f8ef]"} ${pending ? "" : "cursor-pointer"}`}
+                        onClick={() => {
+                          if (!pending) onSelect(id);
+                        }}
+                      >
+                        <th scope="row" className={`${cell} text-left`}>
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            aria-label={`LOT #${id} 선택`}
+                            className="font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
+                            disabled={pending}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onSelect(id);
+                            }}
+                          >
+                            #{id}
+                          </button>
+                        </th>
+                        <td className={cell}>
+                          <span className="block truncate" title={lot.variety}>
+                            {lot.variety}
+                          </span>
+                          <span
+                            className="block truncate text-[10px] text-[#738077]"
+                            title={lot.genus}
+                          >
+                            {lot.genus}
+                          </span>
+                        </td>
+                        <td className={cell}>{lot.grade || "–"}</td>
+                        <td className={cell}>{formatAmount(lot.shipped)}</td>
+                        <td className={cell}>{formatAmount(lot.sold)}</td>
+                        <td className={`${cell} font-semibold`}>
+                          {formatAmount(lot.waiting)}
+                        </td>
+                        <td
+                          className={`${cell} ${lot.waiting === 0 ? "text-[#246b38]" : "text-[#435047]"}`}
+                        >
+                          {auctionStatusLabel(lot.status ?? "")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+    </section>
+  );
+}

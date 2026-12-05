@@ -549,6 +549,7 @@ METHOD	com.greenhouse.backend.sales.document.spi.DirectDocumentAccountingPort$Fi
 # Auction result transaction updates the owned Document query projection via value contracts.
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.documentId()
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.lotIds()
+METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.findDocumentIdsByShipmentIds(java.util.List)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLot(java.lang.Long)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLots(java.util.List)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.updateGrossAmount(java.lang.Long, long)

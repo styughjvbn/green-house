@@ -14,12 +14,15 @@ import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesServ
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MarketSettings;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MemoRule;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.UpdateRules;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CollectedAuctionAllocation;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmCollectedAuctionResult;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingResultSelection;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
@@ -57,6 +60,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @Autowired CollectedAuctionAutoMatchService autoMatch;
   @Autowired AuctionMatchingRulesService matchingRules;
   @Autowired CollectedAuctionReviewService review;
+  @Autowired AuctionMatchingWorkspaceService workspace;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
   @Autowired AuctionShipmentLotRepository lots;
@@ -371,6 +375,82 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(lots.findById(left.lot()).orElseThrow().getWaitingQuantity())
         .isEqualTo(unitPrice == 0 ? 12 : 0);
     assertThat(autoMatch.autoMatch("reviewer", null).confirmedCount()).isZero();
+  }
+
+  @Test
+  void reconcilesMultipleSalesInDateOrderAndRollsBackAnOverAllocation() throws Exception {
+    var partner =
+        partners.saveAndFlush(
+            new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
+    var target = shipment(partner.getId(), 30);
+    shipment(partner.getId(), 45);
+    imports.store(
+        new Document(
+            "workspace-one",
+            "workspace-one/fax.tif",
+            1,
+            Instant.EPOCH,
+            objectMapper.readTree(
+                """
+          {"schemaVersion":2,"auctionDate":"2026-06-21","market":"음성","rows":[
+            {"page":1,"row":1,"auctionNumber":"206-10","itemName":"기타란","quantity":12,"unitPrice":1000,"saleAmount":12000},
+            {"page":1,"row":2,"auctionNumber":"206-20","itemName":"기타란","quantity":1,"unitPrice":2000,"saleAmount":2000},
+            {"page":1,"row":3,"auctionNumber":"206-30","itemName":"기타란","quantity":1,"unitPrice":0,"saleAmount":0}]}
+          """)));
+    imports.store(
+        new Document(
+            "workspace-two",
+            "workspace-two/fax.tif",
+            1,
+            Instant.EPOCH,
+            objectMapper.readTree(
+                """
+          {"schemaVersion":2,"auctionDate":"2026-06-22","market":"음성","rows":[
+            {"page":1,"row":1,"auctionNumber":"208-10","itemName":"기타란","quantity":18,"unitPrice":1500,"saleAmount":27000}]}
+          """)));
+
+    var before = workspace.context(target.lot());
+    assertThat(before.referenceSlipId()).isEqualTo(target.slip());
+    assertThat(before.referenceDate()).isEqualTo(SHIPMENT);
+    assertThat(before.shipmentFrom()).isEqualTo(SHIPMENT.minusMonths(1));
+    assertThat(before.auctionTo()).isEqualTo(SHIPMENT.plusMonths(1));
+    assertThat(before.shipmentGroups()).hasSize(2);
+    assertThat(before.auctionGroups())
+        .extracting(AuctionMatchingWorkspaceService.MatchingAuctionGroup::round)
+        .containsExactly("206", "208");
+    var dayOne = before.auctionGroups().getFirst().results();
+    assertThat(dayOne.getLast().state())
+        .isEqualTo(AuctionMatchingWorkspaceService.MatchingResultState.FAILED);
+    var first =
+        new MatchingResultSelection(
+            dayOne.getFirst().resultId(), dayOne.getFirst().observationId(), null);
+    var extra =
+        new MatchingResultSelection(dayOne.get(1).resultId(), dayOne.get(1).observationId(), null);
+    var dayTwo = before.auctionGroups().getLast().results().getFirst();
+    var second = new MatchingResultSelection(dayTwo.resultId(), dayTwo.observationId(), null);
+
+    assertThatThrownBy(
+            () ->
+                review.confirmWorkspace(
+                    target.lot(),
+                    new ConfirmMatchingWorkspace(target.lot(), List.of(second, extra, first)),
+                    "reviewer"))
+        .isInstanceOf(ConflictException.class);
+    assertThat(workspace.context(target.lot()).connections()).isEmpty();
+    assertThat(lots.findById(target.lot()).orElseThrow().getWaitingQuantity()).isEqualTo(30);
+    assertThat(sales.getSalesSlip(target.slip()).totalAmount()).isZero();
+
+    var request = new ConfirmMatchingWorkspace(target.lot(), List.of(second, first));
+    assertThat(review.confirmWorkspace(target.lot(), request, "reviewer").confirmedCount())
+        .isEqualTo(2);
+    assertThat(review.confirmWorkspace(target.lot(), request, "reviewer").confirmedCount())
+        .isEqualTo(2);
+    var after = workspace.context(target.lot());
+    assertThat(after.connections())
+        .extracting(AuctionMatchingWorkspaceService.MatchingConnection::collectedResultId)
+        .containsExactly(first.resultId(), second.resultId());
+    assertThat(after.shipmentGroups().getFirst().lots().getFirst().waiting()).isZero();
+    assertThat(sales.getSalesSlip(target.slip()).totalAmount()).isEqualTo(39_000);
   }
 
   @Test

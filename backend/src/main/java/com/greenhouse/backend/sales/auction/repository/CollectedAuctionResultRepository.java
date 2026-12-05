@@ -107,6 +107,52 @@ public class CollectedAuctionResultRepository {
 
   public record Allocation(long lotId, int quantity) {}
 
+  public record WorkspaceRow(Current current, Long correctionId, CollectedAuctionRow values) {}
+
+  public record WorkspaceConnection(long collectedResultId, long lotId, int quantity) {}
+
+  public List<WorkspaceRow> workspaceRows(String market, LocalDate from, LocalDate to, int limit) {
+    return jdbc.sql(
+            CURRENT
+                + """
+        SELECT c.*, correction.id AS correction_id,
+               COALESCE(r.confirmation -> 'values', correction.corrected)::text AS effective
+        FROM current_rows c JOIN auction_collected_results r ON r.id = c.id
+        LEFT JOIN LATERAL (
+          SELECT id, corrected FROM auction_collected_corrections WHERE observation_id = c.observation_id
+          ORDER BY id DESC LIMIT 1
+        ) correction ON true
+        WHERE c.market = :market AND c.auction_date BETWEEN :from AND :to
+        ORDER BY c.auction_date, c.document_id, c.page_number, c.row_number, c.id LIMIT :limit
+        """)
+        .param("market", market)
+        .param("from", from)
+        .param("to", to)
+        .param("limit", limit)
+        .query(
+            (rs, index) -> {
+              var current = read(rs, "status");
+              var effective = rs.getString("effective");
+              return new WorkspaceRow(
+                  current,
+                  rs.getObject("correction_id", Long.class),
+                  effective == null ? current.raw() : decode(effective));
+            })
+        .list();
+  }
+
+  public List<WorkspaceConnection> workspaceConnections(List<Long> resultIds) {
+    if (resultIds.isEmpty()) return List.of();
+    return jdbc.sql(
+            """
+        SELECT result_id, lot_id, quantity FROM auction_collected_allocations
+        WHERE result_id IN (:ids) ORDER BY result_id, lot_id
+        """)
+        .param("ids", resultIds)
+        .query((rs, index) -> new WorkspaceConnection(rs.getLong(1), rs.getLong(2), rs.getInt(3)))
+        .list();
+  }
+
   public void importRow(String key, Source source, CollectedAuctionRow row, JsonNode original) {
     if (jdbc.sql(
             """
