@@ -340,8 +340,9 @@ class SanitizationPostgresTest(unittest.TestCase):
                 INSERT INTO auction_result_lines (id,auction_attempt_id,created_at,updated_at,amount,auction_date,inspection_status,quantity,unit_price)
                 VALUES (9301,9301,now(),now(),1199,'2026-09-03','AUTO_MATCHED',6,200);
                 INSERT INTO auction_result_lines (id,auction_attempt_id,created_at,updated_at,amount,auction_date,
-                    inspection_status,quantity,unit_price,inferred_failure_initial_quantity)
-                VALUES (9302,9301,now(),now(),0,'2026-09-03','NORMAL',3,0,4);
+                    inspection_status,quantity,unit_price,inferred_failure_initial_quantity,
+                    inferred_failure_confirmed_at,inferred_failure_confirmed_by)
+                VALUES (9302,9301,now(),now(),0,'2026-09-03','NORMAL',3,0,4,now(),'유찰개인확인자');
                 INSERT INTO auction_collected_results (id,identity_key,auction_date,market,auction_number)
                 VALUES (9401,'fax-private-identity','2026-09-03','운영경매장','233-10');
                 INSERT INTO auction_collected_observations
@@ -460,8 +461,9 @@ class SanitizationPostgresTest(unittest.TestCase):
             self.assertEqual(cursor.fetchall(), [(7194,5400,True),(None,None,False)])
             cursor.execute("SELECT quantity,unit_price,amount,inspection_status FROM auction_result_lines WHERE id=9301")
             self.assertEqual(cursor.fetchone(), (18,400,7194,'AUTO_MATCHED'))
-            cursor.execute("SELECT quantity,inferred_failure_initial_quantity FROM auction_result_lines WHERE id=9302")
-            self.assertEqual(cursor.fetchone(), (9,12))
+            cursor.execute("SELECT quantity,inferred_failure_initial_quantity,inferred_failure_confirmed_at IS NOT NULL,"
+                           "inferred_failure_confirmed_by FROM auction_result_lines WHERE id=9302")
+            self.assertEqual(cursor.fetchone(), (9,12,True,None))
             cursor.execute("SELECT new_sold_quantity,new_waiting_quantity,new_returned_quantity FROM auction_lot_status_history")
             self.assertEqual(cursor.fetchone(), (18,9,3))
             cursor.execute("SELECT response_snapshot FROM sales_creation_receipts")

@@ -3,6 +3,7 @@ package com.greenhouse.backend.sales.auction.web.dto;
 import com.greenhouse.backend.sales.auction.domain.AuctionInspectionStatus;
 import com.greenhouse.backend.sales.auction.domain.AuctionResultLine;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record AuctionResultLineResponse(
     Long id,
@@ -13,7 +14,9 @@ public record AuctionResultLineResponse(
     Integer amount,
     String note,
     AuctionInspectionStatus inspectionStatus,
-    boolean inferredFailure) {
+    boolean inferredFailure,
+    LocalDateTime inferredFailureConfirmedAt,
+    boolean failureConfirmationAllowed) {
   public static AuctionResultLineResponse from(AuctionResultLine line) {
     return new AuctionResultLineResponse(
         line.getId(),
@@ -24,6 +27,8 @@ public record AuctionResultLineResponse(
         line.getAmount(),
         line.getNote(),
         line.getInspectionStatus(),
-        line.isInferredFailure());
+        line.isInferredFailure(),
+        line.getInferredFailureConfirmedAt(),
+        line.isFailureConfirmationAllowed());
   }
 }

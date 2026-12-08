@@ -197,6 +197,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseAuctionLotResponse'
+  /api/auction-lots/{id}/results/{lineId}/confirm-failure:
+    post:
+      tags:
+      - auction-tracking-controller
+      operationId: confirmInferredFailure
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuctionFailureConfirmationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuctionLotResponse'
   /api/auction-lots/{id}/matching-context/confirm:
     post:
       tags:
@@ -1070,6 +1101,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuctionResultLineResponse'
+    AuctionFailureConfirmationRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+      required:
+      - quantity
     AuctionFollowUpCommand:
       type: object
       properties:
@@ -1528,11 +1567,16 @@ components:
           format: date
         auctionGrade:
           type: string
+        failureConfirmationAllowed:
+          type: boolean
         id:
           type: integer
           format: int64
         inferredFailure:
           type: boolean
+        inferredFailureConfirmedAt:
+          type: string
+          format: date-time
         inspectionStatus:
           type: string
           enum:

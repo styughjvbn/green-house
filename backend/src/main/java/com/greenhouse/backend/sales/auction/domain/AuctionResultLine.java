@@ -1,6 +1,7 @@
 package com.greenhouse.backend.sales.auction.domain;
 
 import com.greenhouse.backend.common.domain.BaseEntity;
+import com.greenhouse.backend.common.exception.ConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -62,6 +65,12 @@ public class AuctionResultLine extends BaseEntity {
   @Column(name = "inferred_failure_initial_quantity")
   private Integer inferredFailureInitialQuantity;
 
+  @Column(name = "inferred_failure_confirmed_at")
+  private LocalDateTime inferredFailureConfirmedAt;
+
+  @Column(name = "inferred_failure_confirmed_by", columnDefinition = "text")
+  private String inferredFailureConfirmedBy;
+
   public AuctionResultLine(
       LocalDate date,
       String grade,
@@ -95,8 +104,26 @@ public class AuctionResultLine extends BaseEntity {
     return inferredFailureInitialQuantity != null;
   }
 
+  public boolean isUnconfirmedInferredFailure() {
+    return isInferredFailure() && inferredFailureConfirmedAt == null;
+  }
+
+  public boolean isFailureConfirmationAllowed() {
+    return isUnconfirmedInferredFailure() && quantity > 0;
+  }
+
   public boolean isEffective() {
     return !isInferredFailure() || quantity > 0;
+  }
+
+  void confirmInferredFailure(int expectedQuantity, LocalDateTime at, String actor) {
+    if (!isInferredFailure() || quantity <= 0 || quantity != expectedQuantity)
+      throw new ConflictException(
+          "AUCTION_INFERRED_FAILURE_CHANGED", "추정 유찰 수량이 바뀌었습니다. 경매 이력을 다시 확인해 주세요.");
+    if (inferredFailureConfirmedAt == null) {
+      inferredFailureConfirmedAt = at.truncatedTo(ChronoUnit.MICROS);
+      inferredFailureConfirmedBy = actor;
+    }
   }
 
   void reconcileInferredFailure(int remaining) {

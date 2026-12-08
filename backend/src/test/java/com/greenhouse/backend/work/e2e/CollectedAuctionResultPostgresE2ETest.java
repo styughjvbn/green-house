@@ -136,6 +136,27 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
       roundFailures.register(date, roundFailures.preview(date).revision());
     }
 
+    var attempts = get("/api/auction-lots/" + lot).data().path("attempts");
+    var firstResult = attempts.get(0).path("resultLines").get(0);
+    long thirdLine = attempts.get(2).path("resultLines").get(0).path("id").asLong();
+    assertThat(firstResult.path("failureConfirmationAllowed").asBoolean()).isTrue();
+    var confirmPath =
+        "/api/auction-lots/"
+            + lot
+            + "/results/"
+            + firstResult.path("id").asLong()
+            + "/confirm-failure";
+    assertThat(post(confirmPath, "{\"quantity\":9}").status()).isEqualTo(409);
+    var confirmed = post(confirmPath, "{\"quantity\":10}");
+    assertThat(confirmed.status()).isEqualTo(200);
+    var confirmedLine = confirmed.data().path("attempts").get(0).path("resultLines").get(0);
+    assertThat(confirmedLine.path("failureConfirmationAllowed").asBoolean()).isFalse();
+    assertThat(confirmedLine.path("inferredFailureConfirmedAt").asText()).isNotBlank();
+    var retried = post(confirmPath, "{\"quantity\":10}");
+    assertThat(retried.status()).isEqualTo(200);
+    assertThat(retried.data().path("attempts").get(0).path("resultLines").get(0))
+        .isEqualTo(confirmedLine);
+
     long lateSale = importRoundSale(second, "241-20", 10);
     confirmRoundSale(lateSale, lot, 10);
 
@@ -143,8 +164,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     var available = get("/api/auction-lots/" + lot).data().path("attempts");
     assertThat(available.size()).isEqualTo(2);
     assertThat(available.get(0).path("attemptStatus").asText()).isEqualTo("FAILED");
-    assertThat(available.get(0).path("resultLines").get(0).path("inferredFailure").asBoolean())
-        .isTrue();
+    assertThat(available.get(0).path("resultLines").get(0)).isEqualTo(confirmedLine);
     assertThat(available.get(1).path("auctionDate").asText()).isEqualTo(second.toString());
     assertThat(available.get(1).path("attemptNo").asInt()).isEqualTo(2);
     assertThat(available.get(1).path("attemptStatus").asText()).isEqualTo("SOLD");
@@ -161,6 +181,12 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         .containsExactly(10, 10, 10, 10);
     assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isZero();
     assertThat(roundFailures.preview(fourth).candidates()).isEmpty();
+    assertThat(
+            post(
+                    "/api/auction-lots/" + lot + "/results/" + thirdLine + "/confirm-failure",
+                    "{\"quantity\":10}")
+                .status())
+        .isEqualTo(409);
   }
 
   @Test
@@ -175,6 +201,36 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
 
     assertThat(roundLines(lot)).containsExactly(10, 4, 6, 4);
     assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isEqualTo(4);
+    var laterLine =
+        get("/api/auction-lots/" + lot).data().path("attempts").get(2).path("resultLines").get(0);
+    assertThat(laterLine.path("failureConfirmationAllowed").asBoolean()).isTrue();
+    var path =
+        "/api/auction-lots/"
+            + lot
+            + "/results/"
+            + laterLine.path("id").asLong()
+            + "/confirm-failure";
+    assertThat(post(path, "{\"quantity\":10}").status()).isEqualTo(409);
+    assertThat(post(path, "{\"quantity\":4}").status()).isEqualTo(200);
+  }
+
+  @Test
+  void rejectsALateSaleThatContradictsAConfirmedLaterFailure() throws Exception {
+    long partner = auctionHouse("음성");
+    long lot = shipment(partner, 10).lot();
+    var later = AUCTION.plusDays(3);
+    confirmAuctionDay(partner, later);
+    roundFailures.register(later, roundFailures.preview(later).revision());
+    var line =
+        get("/api/auction-lots/" + lot).data().path("attempts").get(0).path("resultLines").get(0);
+    var path =
+        "/api/auction-lots/" + lot + "/results/" + line.path("id").asLong() + "/confirm-failure";
+    assertThat(post(path, "{\"quantity\":10}").status()).isEqualTo(200);
+
+    long sale = importRoundSale(AUCTION, "241-40", 10);
+    assertThatThrownBy(() -> confirmRoundSale(sale, lot, 10)).isInstanceOf(ConflictException.class);
+    assertThat(roundLines(lot)).containsExactly(10);
+    assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isEqualTo(10);
   }
 
   private long auctionHouse(String name) {

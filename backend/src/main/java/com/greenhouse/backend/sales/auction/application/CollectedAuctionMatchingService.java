@@ -278,7 +278,7 @@ class CollectedAuctionMatchingService {
     for (var attempt : history) {
       if (attempt.getAttemptStatus() == AuctionAttemptStatus.RETURN_INFERRED) continue;
       for (var line : attempt.getResultLines()) {
-        if (!line.isInferredFailure() && (line.getAmount() == 0) == failed)
+        if (!line.isUnconfirmedInferredFailure() && (line.getAmount() == 0) == failed)
           quantities.merge(attempt.getAuctionDate(), line.getQuantity(), Math::addExact);
       }
     }

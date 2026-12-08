@@ -1070,6 +1070,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-lots/{id}/results/{lineId}/confirm-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmInferredFailure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-lots/{id}/matching-context/confirm": {
         parameters: {
             query?: never;
@@ -4391,9 +4407,12 @@ export interface components {
             /** Format: date */
             auctionDate?: string;
             auctionGrade?: string;
+            failureConfirmationAllowed?: boolean;
             /** Format: int64 */
             id?: number;
             inferredFailure?: boolean;
+            /** Format: date-time */
+            inferredFailureConfirmedAt?: string;
             /** @enum {string} */
             inspectionStatus?: "NORMAL" | "AUTO_MATCHED" | "CORRECTED_MATCH" | "MANUAL_REVIEW" | "MATCH_FAILED" | "QUANTITY_MISMATCH" | "RETURN_INFERRED" | "SOURCE_ERROR";
             note?: string;
@@ -4426,6 +4445,10 @@ export interface components {
             previousWaitingQuantity?: number | null;
             reason?: string;
             worker?: string;
+        };
+        AuctionFailureConfirmationRequest: {
+            /** Format: int32 */
+            quantity: number;
         };
         ConfirmMatchingWorkspace: {
             /** Format: int64 */
@@ -8717,6 +8740,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AuctionLotResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    confirmInferredFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuctionFailureConfirmationRequest"];
             };
         };
         responses: {

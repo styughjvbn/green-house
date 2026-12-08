@@ -15,6 +15,7 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.RecordAuctionResultCommand;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionArrivalResponse;
+import com.greenhouse.backend.sales.auction.web.dto.AuctionFailureConfirmationRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionFollowUpResponse;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionFollowUpResult;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionLotAdjustmentRequest;
@@ -154,6 +155,17 @@ public class AuctionTrackingController {
   public ApiResponse<AuctionLotResponse> addResult(
       @PathVariable Long id, @Valid @RequestBody RecordAuctionResultCommand request) {
     return ApiResponse.ok(trackingService.addResult(id, request));
+  }
+
+  @PostMapping("/auction-lots/{id}/results/{lineId}/confirm-failure")
+  public ApiResponse<AuctionLotResponse> confirmInferredFailure(
+      @PathVariable Long id,
+      @PathVariable long lineId,
+      @Valid @RequestBody AuctionFailureConfirmationRequest request,
+      Principal principal) {
+    return ApiResponse.ok(
+        trackingService.confirmInferredFailure(
+            id, lineId, request.quantity(), principal == null ? null : principal.getName()));
   }
 
   @PatchMapping("/auction-lots/{id}/status")

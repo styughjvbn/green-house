@@ -2,6 +2,7 @@ package com.greenhouse.backend.sales.auction.domain;
 
 import com.greenhouse.backend.common.domain.BaseEntity;
 import com.greenhouse.backend.common.exception.ConflictException;
+import com.greenhouse.backend.common.exception.NotFoundException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -292,7 +293,7 @@ public class AuctionShipmentLot extends BaseEntity {
       long sold = 0;
       for (var attempt : day) {
         for (var line : attempt.getResultLines()) {
-          if (line.isInferredFailure()) continue;
+          if (line.isUnconfirmedInferredFailure()) continue;
           if (line.getAmount() == 0) failed += line.getQuantity();
           else sold += line.getQuantity();
         }
@@ -379,6 +380,17 @@ public class AuctionShipmentLot extends BaseEntity {
     }
   }
 
+  public void confirmInferredRoundFailure(
+      long resultLineId, int quantity, LocalDateTime at, String actor) {
+    var line =
+        attempts.stream()
+            .flatMap(attempt -> attempt.getResultLines().stream())
+            .filter(result -> Objects.equals(result.getId(), resultLineId))
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException("경매 결과 행을 찾을 수 없습니다."));
+    line.confirmInferredFailure(quantity, at, actor);
+  }
+
   private int roundFailureBalance(LocalDate date) {
     long accounted =
         attempts.stream()
@@ -386,7 +398,7 @@ public class AuctionShipmentLot extends BaseEntity {
             .flatMap(attempt -> attempt.getResultLines().stream())
             .filter(
                 line ->
-                    !line.isInferredFailure()
+                    !line.isUnconfirmedInferredFailure()
                         && (line.getAmount() > 0 || line.getAuctionDate().equals(date)))
             .mapToLong(AuctionResultLine::getQuantity)
             .sum();
@@ -397,7 +409,7 @@ public class AuctionShipmentLot extends BaseEntity {
     for (var attempt : attempts) {
       if (attempt.getAuctionDate().isBefore(from)) continue;
       for (var line : attempt.getResultLines()) {
-        if (line.isInferredFailure()) {
+        if (line.isUnconfirmedInferredFailure()) {
           line.reconcileInferredFailure(roundFailureBalance(attempt.getAuctionDate()));
           attempt.recalculateStatus();
         }

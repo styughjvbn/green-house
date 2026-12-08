@@ -113,7 +113,7 @@ public class AuctionAttempt extends BaseEntity {
 
   boolean isInferenceOnly() {
     return !resultLines.isEmpty()
-        && resultLines.stream().allMatch(AuctionResultLine::isInferredFailure);
+        && resultLines.stream().allMatch(AuctionResultLine::isUnconfirmedInferredFailure);
   }
 
   public boolean isCancelledInference() {

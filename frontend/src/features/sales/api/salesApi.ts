@@ -1,4 +1,5 @@
 import { readServerSentEvents } from "@/shared/api/serverSentEvents";
+import type { components } from "@/shared/api/generated/openapi";
 import type {
   DirectSaleChangeState,
   DirectReturnArrivalState,
@@ -259,6 +260,22 @@ export function confirmAuctionReturn(
       body: JSON.stringify(payload),
     },
     "반환 상태를 확정하지 못했습니다.",
+  );
+}
+
+export function confirmAuctionFailure(
+  lotId: number,
+  lineId: number,
+  payload: components["schemas"]["AuctionFailureConfirmationRequest"],
+) {
+  return requestJson<AuctionLot>(
+    `/auction-lots/${lotId}/results/${lineId}/confirm-failure`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    "유찰을 확인하지 못했습니다.",
   );
 }
 

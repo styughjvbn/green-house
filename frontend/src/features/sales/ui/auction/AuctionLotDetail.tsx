@@ -1,8 +1,11 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link2, Plus, SlidersHorizontal } from "lucide-react";
 import type { AuctionLot } from "@/entities/farm/types";
 import type { AuctionResultFormPayload } from "../../api/types";
+import { confirmAuctionFailure } from "../../api/salesApi";
 import { formatShortDate } from "@/shared/lib/dateFormat";
+import { salesQueryKeys } from "../../model/salesQueryKeys";
 import {
   auctionAttemptStatusLabel,
   followUpLabels,
@@ -14,11 +17,25 @@ import {
   DetailHeader,
   DetailSummary,
 } from "@/shared/ui/DetailCard";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 import { AuctionLotStatusBadge } from "@/features/sales/ui/common/SalesStatusBadge";
 import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
 import { AuctionResultDialog } from "./AuctionResultDialog";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
+
+type FailureToConfirm = {
+  lotId: number;
+  lineId: number;
+  auctionDate: string;
+  quantity: number;
+};
 
 export function AuctionLotDetail({
   lot,
@@ -41,6 +58,30 @@ export function AuctionLotDetail({
   const matchingTrigger = useRef<HTMLButtonElement>(null);
   const manualTrigger = useRef<HTMLButtonElement>(null);
   const [showQuantityAdjustment, setShowQuantityAdjustment] = useState(false);
+  const [failure, setFailure] = useState<FailureToConfirm | null>(null);
+  const failureTrigger = useRef<HTMLButtonElement>(null);
+  const timelineHeading = useRef<HTMLHeadingElement>(null);
+  const client = useQueryClient();
+  const confirmation = useMutation({
+    mutationFn: ({ lotId, lineId, quantity }: FailureToConfirm) =>
+      confirmAuctionFailure(lotId, lineId, { quantity }),
+    onSuccess: (updated) => {
+      setFailure(null);
+      client.setQueryData(salesQueryKeys.auction.lot(updated.id), updated);
+      void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
+      void client.invalidateQueries({
+        queryKey: ["sales", "collected-auction-review"],
+      });
+      void client.invalidateQueries({
+        queryKey: ["sales", "collected-auction-match-preview"],
+      });
+    },
+    onError: (_, request) => {
+      void client.invalidateQueries({
+        queryKey: salesQueryKeys.auction.lot(request.lotId),
+      });
+    },
+  });
 
   if (!lot) {
     return <DetailEmpty>조회할 lot를 선택하세요.</DetailEmpty>;
@@ -136,7 +177,13 @@ export function AuctionLotDetail({
           {({ openDecision, openReturn, decisionBlocked, selectedMethod }) => (
             <div className="grid gap-3 p-4">
               <div>
-                <h3 className="mb-2 text-sm font-bold">경매 진행 타임라인</h3>
+                <h3
+                  ref={timelineHeading}
+                  tabIndex={-1}
+                  className="mb-2 text-sm font-bold"
+                >
+                  경매 진행 타임라인
+                </h3>
                 <ol className="space-y-2 border-l-2 border-[#dce9da] pl-4">
                   <TimelineItem
                     date={currentLot.shipmentDate}
@@ -199,7 +246,10 @@ export function AuctionLotDetail({
                             {attempt.resultLines.length > 0 ? (
                               <ul className="space-y-1">
                                 {attempt.resultLines.map((line) => (
-                                  <li key={line.id} className="flex gap-2">
+                                  <li
+                                    key={line.id}
+                                    className="flex flex-wrap items-center gap-2"
+                                  >
                                     <span className="text-[#98a29a]">•</span>
                                     <span>
                                       {line.quantity.toLocaleString()}분 ·{" "}
@@ -212,12 +262,34 @@ export function AuctionLotDetail({
                                       ) : attempt.attemptStatus ===
                                         "RETURN_INFERRED" ? (
                                         "반환"
-                                      ) : line.inferredFailure ? (
+                                      ) : line.inferredFailure &&
+                                        line.inferredFailureConfirmedAt ==
+                                          null ? (
                                         "추정 유찰"
                                       ) : (
                                         "유찰"
                                       )}
                                     </span>
+                                    {line.failureConfirmationAllowed ===
+                                      true && (
+                                      <button
+                                        type="button"
+                                        className="rounded-md border border-[#b8d8be] bg-white px-2 py-1 text-xs font-semibold text-[#246b38]"
+                                        onClick={(event) => {
+                                          failureTrigger.current =
+                                            event.currentTarget;
+                                          confirmation.reset();
+                                          setFailure({
+                                            lotId: currentLot.id,
+                                            lineId: line.id,
+                                            auctionDate: attempt.auctionDate,
+                                            quantity: line.quantity,
+                                          });
+                                        }}
+                                      >
+                                        유찰 확인
+                                      </button>
+                                    )}
                                   </li>
                                 ))}
                               </ul>
@@ -240,6 +312,59 @@ export function AuctionLotDetail({
           )}
         </AuctionFollowUpPanel>
       </DetailCard>
+
+      <Dialog
+        open={failure?.lotId === currentLot.id}
+        onOpenChange={(open) => {
+          if (!open && !confirmation.isPending) setFailure(null);
+        }}
+      >
+        {failure && (
+          <DialogContent
+            className="max-w-sm space-y-4 rounded-lg p-5"
+            showCloseButton={false}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const trigger = failureTrigger.current;
+              (trigger?.isConnected
+                ? trigger
+                : timelineHeading.current
+              )?.focus();
+            }}
+          >
+            <DialogTitle className="text-lg font-bold">유찰 확인</DialogTitle>
+            <DialogDescription className="text-sm text-[#435047]">
+              {formatShortDate(failure.auctionDate)} 경매에서{" "}
+              {failure.quantity.toLocaleString()}분이 실제로 유찰됐는지 확인해
+              주세요.
+            </DialogDescription>
+            {confirmation.error && (
+              <p role="alert" className="text-sm text-red-700">
+                {confirmation.error.message}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <DialogClose asChild>
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  닫기
+                </button>
+              </DialogClose>
+              <button
+                type="button"
+                disabled={confirmation.isPending}
+                className="rounded-md bg-[#246b38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                onClick={() => confirmation.mutate(failure)}
+              >
+                {confirmation.isPending ? "확인 중…" : "실제 유찰로 확인"}
+              </button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       {showResultForm ? (
         <AuctionResultDialog
