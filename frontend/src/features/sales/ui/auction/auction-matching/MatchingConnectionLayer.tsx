@@ -20,7 +20,7 @@ export function MatchingConnectionLayer({
         return (
           <g
             key={key}
-            opacity={selected || draft ? 1 : 0.34}
+            opacity={selected || draft ? 1 : 0.24}
             data-connection={draft ? "draft" : "saved"}
             data-boundary={boundary}
           >
