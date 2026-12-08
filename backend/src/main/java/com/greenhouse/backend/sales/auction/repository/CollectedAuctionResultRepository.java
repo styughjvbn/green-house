@@ -111,10 +111,109 @@ public class CollectedAuctionResultRepository {
 
   public record WorkspaceConnection(long collectedResultId, long lotId, int quantity) {}
 
-  public List<WorkspaceRow> workspaceRows(String market, LocalDate from, LocalDate to, int limit) {
+  public record DatedWorkspaceConnection(
+      long resultId,
+      long lotId,
+      long shipmentId,
+      LocalDate shipmentDate,
+      LocalDate auctionDate,
+      String auctionNumber,
+      int quantity) {}
+
+  public List<DatedWorkspaceConnection> workspaceRelations(List<Long> ids, boolean shipments) {
+    if (ids.isEmpty()) return List.of();
     return jdbc.sql(
-            CURRENT
-                + """
+            """
+            SELECT a.result_id, a.lot_id, s.id, s.shipment_date,
+                   r.auction_date, r.auction_number, a.quantity
+            FROM auction_collected_allocations a
+            JOIN auction_collected_results r ON r.id = a.result_id
+            JOIN auction_shipment_lots l ON l.id = a.lot_id
+            JOIN auction_shipments s ON s.id = l.shipment_id
+            WHERE %s IN (:ids) ORDER BY a.result_id, a.lot_id
+            """
+                .formatted(shipments ? "a.lot_id" : "a.result_id"))
+        .param("ids", ids)
+        .query(
+            (rs, index) ->
+                new DatedWorkspaceConnection(
+                    rs.getLong(1),
+                    rs.getLong(2),
+                    rs.getLong(3),
+                    rs.getObject(4, LocalDate.class),
+                    rs.getObject(5, LocalDate.class),
+                    rs.getString(6),
+                    rs.getInt(7)))
+        .list();
+  }
+
+  private static final String RESULT_GROUP_KEY =
+      "CAST(auction_date AS text) || '/' || coalesce(substring(auction_number from '^(.+)-[^-]*$'), '')";
+
+  public List<String> workspaceGroupKeys(
+      long marketId,
+      String market,
+      String anchor,
+      boolean shipments,
+      boolean previous,
+      boolean inclusive,
+      int limit) {
+    String source =
+        shipments
+            ? """
+          SELECT CAST(s.shipment_date AS text) || '/' || lpad(CAST(s.id AS text), 19, '0') AS key
+          FROM auction_shipments s WHERE s.auction_house_id = :marketId
+            AND EXISTS (SELECT 1 FROM auction_shipment_lots l WHERE l.shipment_id = s.id)
+          """
+            : """
+          SELECT DISTINCT %s AS key FROM auction_collected_results
+          WHERE market = :market AND auction_date IS NOT NULL
+          """
+                .formatted(RESULT_GROUP_KEY);
+    String comparison = previous ? "<" : inclusive ? ">=" : ">";
+    var query =
+        jdbc.sql(
+                """
+        SELECT key FROM (%s) groups WHERE key COLLATE "C" %s :anchor
+        ORDER BY key COLLATE "C" %s LIMIT :limit
+        """
+                    .formatted(source, comparison, previous ? "DESC" : "ASC"))
+            .param("anchor", anchor)
+            .param("limit", limit);
+    return (shipments ? query.param("marketId", marketId) : query.param("market", market))
+        .query(String.class)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRowsForGroups(String market, List<String> groups, int limit) {
+    if (groups.isEmpty()) return List.of();
+    return workspaceRowsQuery(
+            "AND ("
+                + RESULT_GROUP_KEY
+                    .replace("auction_date", "c.auction_date")
+                    .replace("auction_number", "c.auction_number")
+                + ") IN (:groups)")
+        .param("market", market)
+        .param("groups", groups)
+        .param("limit", limit)
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRows(String market, LocalDate from, LocalDate to, int limit) {
+    return workspaceRowsQuery("AND c.auction_date BETWEEN :from AND :to")
+        .param("market", market)
+        .param("from", from)
+        .param("to", to)
+        .param("limit", limit)
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  private JdbcClient.StatementSpec workspaceRowsQuery(String predicate) {
+    return jdbc.sql(
+        CURRENT
+            + """
         SELECT c.*, correction.id AS correction_id,
                COALESCE(r.confirmation -> 'values', correction.corrected)::text AS effective
         FROM current_rows c JOIN auction_collected_results r ON r.id = c.id
@@ -122,23 +221,19 @@ public class CollectedAuctionResultRepository {
           SELECT id, corrected FROM auction_collected_corrections WHERE observation_id = c.observation_id
           ORDER BY id DESC LIMIT 1
         ) correction ON true
-        WHERE c.market = :market AND c.auction_date BETWEEN :from AND :to
+        WHERE c.market = :market %s
         ORDER BY c.auction_date, c.document_id, c.page_number, c.row_number, c.id LIMIT :limit
-        """)
-        .param("market", market)
-        .param("from", from)
-        .param("to", to)
-        .param("limit", limit)
-        .query(
-            (rs, index) -> {
-              var current = read(rs, "status");
-              var effective = rs.getString("effective");
-              return new WorkspaceRow(
-                  current,
-                  rs.getObject("correction_id", Long.class),
-                  effective == null ? current.raw() : decode(effective));
-            })
-        .list();
+        """
+                .formatted(predicate));
+  }
+
+  private WorkspaceRow workspaceRow(ResultSet rs, int index) throws SQLException {
+    var current = read(rs, "status");
+    var effective = rs.getString("effective");
+    return new WorkspaceRow(
+        current,
+        rs.getObject("correction_id", Long.class),
+        effective == null ? current.raw() : decode(effective));
   }
 
   public List<WorkspaceConnection> workspaceConnections(List<Long> resultIds) {

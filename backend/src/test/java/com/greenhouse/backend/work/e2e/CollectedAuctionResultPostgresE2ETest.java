@@ -661,6 +661,66 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
+  void matchingBatchesReturnBothEndpointsAndConfirmWithoutAnEntryLot() throws Exception {
+    long market = auctionHouse("음성");
+    var target = shipment(market, 10);
+    var auctionDate = AUCTION.plusDays(15);
+    long resultId = importRoundSale(auctionDate, "241-80", 10);
+    var observationId = results.get(resultId).observationId();
+    assertThat(workspace.entry(null, resultId).date()).isEqualTo(auctionDate);
+    assertThat(workspace.entry(target.lot(), null).marketId()).isEqualTo(market);
+
+    var request =
+        new ConfirmMatchingWorkspace(
+            target.lot(), List.of(new MatchingResultSelection(resultId, observationId, null)));
+    assertThat(review.confirmWorkspace(request, "reviewer").confirmedCount()).isEqualTo(1);
+    var mode = AuctionMatchingWorkspaceService.BatchDirection.INITIAL;
+    var shipmentPage = workspace.shipmentBatch(market, SHIPMENT + "/", mode);
+    var auctionPage = workspace.auctionBatch(market, auctionDate + "/241", mode);
+    var relation =
+        new AuctionMatchingWorkspaceService.MatchingRelation(
+            target.lot(),
+            target.slip(),
+            shipmentPage.shipmentGroups().getFirst().shipmentId(),
+            SHIPMENT,
+            resultId,
+            "241",
+            auctionDate,
+            10);
+    assertThat(shipmentPage.connections()).containsExactly(relation);
+    assertThat(auctionPage.connections()).containsExactly(relation);
+    assertThat(shipmentPage.hasNext()).isFalse();
+    assertThat(auctionPage.hasPrevious()).isFalse();
+  }
+
+  @Test
+  void matchingBatchesPageTenGroupsOnTheSameAuctionDateWithoutOverlap() throws Exception {
+    long market = auctionHouse("음성");
+    for (int round = 101; round <= 113; round++) {
+      importRoundSale(AUCTION, round + "-10", 1);
+    }
+    var first =
+        workspace.auctionBatch(
+            market, AUCTION + "/", AuctionMatchingWorkspaceService.BatchDirection.INITIAL);
+    assertThat(first.auctionGroups()).hasSize(10);
+    assertThat(first.auctionGroups().getLast().round()).isEqualTo("110");
+    assertThat(first.hasNext()).isTrue();
+
+    var next =
+        workspace.auctionBatch(
+            market, AUCTION + "/110", AuctionMatchingWorkspaceService.BatchDirection.AFTER);
+    assertThat(next.auctionGroups())
+        .extracting(AuctionMatchingWorkspaceService.MatchingAuctionGroup::round)
+        .containsExactly("111", "112", "113");
+    assertThat(next.hasNext()).isFalse();
+    var previous =
+        workspace.auctionBatch(
+            market, AUCTION + "/111", AuctionMatchingWorkspaceService.BatchDirection.BEFORE);
+    assertThat(previous.auctionGroups()).isEqualTo(first.auctionGroups());
+    assertThat(previous.hasPrevious()).isFalse();
+  }
+
+  @Test
   void separatesWeakEvidenceAndMemoReviewsFromSafeAutomaticConfirmations() throws Exception {
     var partner =
         partners.saveAndFlush(

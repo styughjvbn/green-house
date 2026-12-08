@@ -6,7 +6,11 @@ import com.greenhouse.backend.sales.auction.application.AuctionArrivalCommand;
 import com.greenhouse.backend.sales.auction.application.AuctionFollowUpCommand;
 import com.greenhouse.backend.sales.auction.application.AuctionFollowUpService;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.BatchDirection;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.MatchingAuctionBatch;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.MatchingContext;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.MatchingEntry;
+import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService.MatchingShipmentBatch;
 import com.greenhouse.backend.sales.auction.application.AuctionTrackingService;
 import com.greenhouse.backend.sales.auction.application.CancelAuctionArrivalCommand;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
@@ -45,6 +49,35 @@ public class AuctionTrackingController {
   private final AuctionFollowUpService followUpService;
   private final AuctionMatchingWorkspaceService workspace;
   private final CollectedAuctionReviewService collectedReview;
+
+  @GetMapping("/auction-matching/entry")
+  public ApiResponse<MatchingEntry> matchingEntry(
+      @RequestParam(required = false) Long lotId, @RequestParam(required = false) Long resultId) {
+    return ApiResponse.ok(workspace.entry(lotId, resultId));
+  }
+
+  @GetMapping("/auction-matching/shipments")
+  public ApiResponse<MatchingShipmentBatch> matchingShipmentBatch(
+      @RequestParam long marketId,
+      @RequestParam @jakarta.validation.constraints.Size(max = 180) String anchor,
+      @RequestParam(defaultValue = "INITIAL") BatchDirection direction) {
+    return ApiResponse.ok(workspace.shipmentBatch(marketId, anchor, direction));
+  }
+
+  @GetMapping("/auction-matching/results")
+  public ApiResponse<MatchingAuctionBatch> matchingAuctionBatch(
+      @RequestParam long marketId,
+      @RequestParam @jakarta.validation.constraints.Size(max = 180) String anchor,
+      @RequestParam(defaultValue = "INITIAL") BatchDirection direction) {
+    return ApiResponse.ok(workspace.auctionBatch(marketId, anchor, direction));
+  }
+
+  @PostMapping("/auction-matching/confirm")
+  public ApiResponse<MatchingWorkspaceConfirmation> confirmMatching(
+      @Valid @RequestBody ConfirmMatchingWorkspace request, Principal principal) {
+    return ApiResponse.ok(
+        collectedReview.confirmWorkspace(request, principal == null ? null : principal.getName()));
+  }
 
   @GetMapping("/auction-lots/{id}/matching-context")
   public ApiResponse<MatchingContext> matchingContext(@PathVariable long id) {

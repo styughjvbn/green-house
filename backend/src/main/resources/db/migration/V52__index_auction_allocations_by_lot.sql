@@ -1,0 +1,1 @@
+CREATE INDEX ix_auction_collected_allocations_lot ON auction_collected_allocations (lot_id);

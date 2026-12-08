@@ -2121,6 +2121,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseAuctionProceedsResponse'
+  /api/auction-matching/confirm:
+    post:
+      tags:
+      - auction-tracking-controller
+      operationId: confirmMatching
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmMatchingWorkspace'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMatchingWorkspaceConfirmation'
   /api/auction-lots/{id}/results:
     post:
       tags:
@@ -4735,6 +4753,103 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponsePageResponseAuctionProceedsResponse'
+  /api/auction-matching/shipments:
+    get:
+      tags:
+      - auction-tracking-controller
+      operationId: matchingShipmentBatch
+      parameters:
+      - name: marketId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: anchor
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 180
+          minLength: 0
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          default: INITIAL
+          enum:
+          - INITIAL
+          - BEFORE
+          - AFTER
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMatchingShipmentBatch'
+  /api/auction-matching/results:
+    get:
+      tags:
+      - auction-tracking-controller
+      operationId: matchingAuctionBatch
+      parameters:
+      - name: marketId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: anchor
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 180
+          minLength: 0
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          default: INITIAL
+          enum:
+          - INITIAL
+          - BEFORE
+          - AFTER
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMatchingAuctionBatch'
+  /api/auction-matching/entry:
+    get:
+      tags:
+      - auction-tracking-controller
+      operationId: matchingEntry
+      parameters:
+      - name: lotId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: resultId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMatchingEntry'
   /api/auction-lots:
     get:
       tags:
@@ -8792,6 +8907,45 @@ components:
       - shipmentGrade
       - unitPrice
       - varietyName
+    ConfirmMatchingWorkspace:
+      type: object
+      properties:
+        lotId:
+          type: integer
+          format: int64
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingResultSelection'
+          maxItems: 50
+          minItems: 0
+      required:
+      - results
+    MatchingResultSelection:
+      type: object
+      properties:
+        correctionId:
+          type: integer
+          format: int64
+        observationId:
+          type: integer
+          format: int64
+        resultId:
+          type: integer
+          format: int64
+    ApiResponseMatchingWorkspaceConfirmation:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MatchingWorkspaceConfirmation'
+        message:
+          type: string
+    MatchingWorkspaceConfirmation:
+      type: object
+      properties:
+        confirmedCount:
+          type: integer
+          format: int32
     AuctionLotResultLineRequest:
       type: object
       properties:
@@ -9118,45 +9272,6 @@ components:
           format: int32
       required:
       - quantity
-    ConfirmMatchingWorkspace:
-      type: object
-      properties:
-        lotId:
-          type: integer
-          format: int64
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingResultSelection'
-          maxItems: 50
-          minItems: 0
-      required:
-      - results
-    MatchingResultSelection:
-      type: object
-      properties:
-        correctionId:
-          type: integer
-          format: int64
-        observationId:
-          type: integer
-          format: int64
-        resultId:
-          type: integer
-          format: int64
-    ApiResponseMatchingWorkspaceConfirmation:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/MatchingWorkspaceConfirmation'
-        message:
-          type: string
-    MatchingWorkspaceConfirmation:
-      type: object
-      properties:
-        confirmedCount:
-          type: integer
-          format: int32
     AuctionFollowUpCommand:
       type: object
       properties:
@@ -12949,101 +13064,13 @@ components:
         totalPages:
           type: integer
           format: int32
-    ApiResponsePageResponseAuctionLotResponse:
+    ApiResponseMatchingShipmentBatch:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/PageResponseAuctionLotResponse'
+          $ref: '#/components/schemas/MatchingShipmentBatch'
         message:
           type: string
-    PageResponseAuctionLotResponse:
-      type: object
-      properties:
-        content:
-          type: array
-          items:
-            $ref: '#/components/schemas/AuctionLotResponse'
-        page:
-          type: integer
-          format: int32
-        size:
-          type: integer
-          format: int32
-        totalElements:
-          type: integer
-          format: int64
-        totalPages:
-          type: integer
-          format: int32
-    ApiResponseMatchingContext:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/MatchingContext'
-        message:
-          type: string
-    MatchingAuctionGroup:
-      type: object
-      properties:
-        auctionDate:
-          type: string
-          format: date
-        linkedCount:
-          type: integer
-          format: int32
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingResult'
-        round:
-          type: string
-    MatchingConnection:
-      type: object
-      properties:
-        collectedResultId:
-          type: integer
-          format: int64
-        lotId:
-          type: integer
-          format: int64
-        quantity:
-          type: integer
-          format: int32
-    MatchingContext:
-      type: object
-      properties:
-        auctionGroups:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingAuctionGroup'
-        auctionTo:
-          type: string
-          format: date
-        connections:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingConnection'
-        market:
-          type: string
-        maxSelections:
-          type: integer
-          format: int32
-        referenceDate:
-          type: string
-          format: date
-        referenceLotId:
-          type: integer
-          format: int64
-        referenceSlipId:
-          type: integer
-          format: int64
-        shipmentFrom:
-          type: string
-          format: date
-        shipmentGroups:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingShipmentGroup'
     MatchingLot:
       type: object
       properties:
@@ -13093,6 +13120,103 @@ components:
         waiting:
           type: integer
           format: int32
+    MatchingRelation:
+      type: object
+      properties:
+        auctionDate:
+          type: string
+          format: date
+        auctionRound:
+          type: string
+        lotId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+        resultId:
+          type: integer
+          format: int64
+        shipmentDate:
+          type: string
+          format: date
+        shipmentId:
+          type: integer
+          format: int64
+        slipId:
+          type: integer
+          format: int64
+    MatchingShipmentBatch:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingRelation'
+        hasNext:
+          type: boolean
+        hasPrevious:
+          type: boolean
+        shipmentGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingShipmentGroup'
+    MatchingShipmentGroup:
+      type: object
+      properties:
+        lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingLot'
+        processedCount:
+          type: integer
+          format: int32
+        shipmentDate:
+          type: string
+          format: date
+        shipmentId:
+          type: integer
+          format: int64
+        slipId:
+          type: integer
+          format: int64
+    ApiResponseMatchingAuctionBatch:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MatchingAuctionBatch'
+        message:
+          type: string
+    MatchingAuctionBatch:
+      type: object
+      properties:
+        auctionGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingAuctionGroup'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingRelation'
+        hasNext:
+          type: boolean
+        hasPrevious:
+          type: boolean
+    MatchingAuctionGroup:
+      type: object
+      properties:
+        auctionDate:
+          type: string
+          format: date
+        linkedCount:
+          type: integer
+          format: int32
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingResult'
+        round:
+          type: string
     MatchingResult:
       type: object
       properties:
@@ -13133,25 +13257,118 @@ components:
         unitPrice:
           type: integer
           format: int64
-    MatchingShipmentGroup:
+    ApiResponseMatchingEntry:
       type: object
       properties:
-        lots:
-          type: array
-          items:
-            $ref: '#/components/schemas/MatchingLot'
-        processedCount:
-          type: integer
-          format: int32
-        shipmentDate:
+        data:
+          $ref: '#/components/schemas/MatchingEntry'
+        message:
+          type: string
+    MatchingEntry:
+      type: object
+      properties:
+        date:
           type: string
           format: date
-        shipmentId:
+        groupKey:
+          type: string
+        lotId:
+          type: integer
+          format: int64
+        market:
+          type: string
+        marketId:
+          type: integer
+          format: int64
+        maxSelections:
+          type: integer
+          format: int32
+        resultId:
           type: integer
           format: int64
         slipId:
           type: integer
           format: int64
+    ApiResponsePageResponseAuctionLotResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PageResponseAuctionLotResponse'
+        message:
+          type: string
+    PageResponseAuctionLotResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuctionLotResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ApiResponseMatchingContext:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MatchingContext'
+        message:
+          type: string
+    MatchingConnection:
+      type: object
+      properties:
+        collectedResultId:
+          type: integer
+          format: int64
+        lotId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+    MatchingContext:
+      type: object
+      properties:
+        auctionGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingAuctionGroup'
+        auctionTo:
+          type: string
+          format: date
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingConnection'
+        market:
+          type: string
+        maxSelections:
+          type: integer
+          format: int32
+        referenceDate:
+          type: string
+          format: date
+        referenceLotId:
+          type: integer
+          format: int64
+        referenceSlipId:
+          type: integer
+          format: int64
+        shipmentFrom:
+          type: string
+          format: date
+        shipmentGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingShipmentGroup'
     ApiResponseAuctionFollowUpResponse:
       type: object
       properties:

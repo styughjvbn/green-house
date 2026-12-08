@@ -304,15 +304,33 @@ public class CollectedAuctionReviewService {
       long referenceLotId, ConfirmMatchingWorkspace request, String actor) {
     var reference =
         lots.findWithDetailsById(referenceLotId).orElseThrow(CollectedAuctionReviewService::stale);
+    return confirmWorkspace(
+        request,
+        actor,
+        reference.getShipment().getAuctionHouseId(),
+        reference.getShipment().getShipmentDate());
+  }
+
+  @Transactional
+  public MatchingWorkspaceConfirmation confirmWorkspace(
+      ConfirmMatchingWorkspace request, String actor) {
+    return confirmWorkspace(request, actor, null, null);
+  }
+
+  private MatchingWorkspaceConfirmation confirmWorkspace(
+      ConfirmMatchingWorkspace request,
+      String actor,
+      Long referencePartnerId,
+      LocalDate referenceDate) {
     var target =
         lots.findWithDetailsById(request.lotId()).orElseThrow(CollectedAuctionReviewService::stale);
-    var partnerId = reference.getShipment().getAuctionHouseId();
-    var referenceDate = reference.getShipment().getShipmentDate();
+    var partnerId = target.getShipment().getAuctionHouseId();
     var shipmentDate = target.getShipment().getShipmentDate();
     var market = partners.getInfo(partnerId).name();
-    if (!target.getShipment().getAuctionHouseId().equals(partnerId)
-        || shipmentDate.isBefore(referenceDate.minusMonths(1))
-        || shipmentDate.isAfter(referenceDate.plusMonths(1))
+    if ((referenceDate != null
+            && (!partnerId.equals(referencePartnerId)
+                || shipmentDate.isBefore(referenceDate.minusMonths(1))
+                || shipmentDate.isAfter(referenceDate.plusMonths(1))))
         || !Objects.equals(marketId(market), partnerId)) throw stale();
 
     var selections =
@@ -340,8 +358,9 @@ public class CollectedAuctionReviewService {
               != AuctionMatchingWorkspaceService.MatchingResultState.UNLINKED
           || !market.equals(values.market())) throw stale();
       var auctionDate = values.auctionDate();
-      if (auctionDate.isBefore(referenceDate)
-          || auctionDate.isAfter(referenceDate.plusMonths(1))
+      if ((referenceDate != null
+              && (auctionDate.isBefore(referenceDate)
+                  || auctionDate.isAfter(referenceDate.plusMonths(1))))
           || auctionDate.isBefore(shipmentDate)
           || auctionDate.isAfter(shipmentDate.plusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS))
           || values.shipmentDate() != null && shipmentDate.isAfter(values.shipmentDate()))

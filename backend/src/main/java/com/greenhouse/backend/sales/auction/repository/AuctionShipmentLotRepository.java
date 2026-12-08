@@ -95,6 +95,14 @@ public interface AuctionShipmentLotRepository
   List<AuctionShipmentLot> findWorkspaceLots(
       long partnerId, LocalDate from, LocalDate to, Pageable page);
 
+  @EntityGraph(attributePaths = {"shipment"})
+  @Query(
+      """
+      select lot from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.id in :shipmentIds order by shipment.shipmentDate, shipment.id, lot.id
+      """)
+  List<AuctionShipmentLot> findWorkspaceLotsByShipments(List<Long> shipmentIds, Pageable page);
+
   @Query(
       """
       select lot.id from AuctionShipmentLot lot join lot.shipment shipment
