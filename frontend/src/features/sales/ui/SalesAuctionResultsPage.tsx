@@ -26,7 +26,6 @@ import {
   type ResultFilter,
 } from "./auction/collectedAuctionDisplay";
 import { CollectedAuctionAutoMatch } from "./auction/CollectedAuctionAutoMatch";
-import { EumseongRoundFailures } from "./auction/EumseongRoundFailures";
 import { TabLayout, TabSplit } from "@/shared/ui/TabLayout";
 
 const emptyGroupFilters = () => ({
@@ -259,19 +258,9 @@ export function SalesAuctionResultsPage() {
             <DataTable
               title="경매 결과 목록"
               actions={
-                <div className="flex flex-wrap gap-2">
-                  <CollectedAuctionAutoMatch
-                    enabled={groups.data?.sourceConfigured === true}
-                  />
-                  <EumseongRoundFailures
-                    enabled={groups.data?.sourceConfigured === true}
-                    initialDate={
-                      selected?.market === "음성"
-                        ? (selected.auctionDate ?? undefined)
-                        : undefined
-                    }
-                  />
-                </div>
+                <CollectedAuctionAutoMatch
+                  enabled={groups.data?.sourceConfigured === true}
+                />
               }
               totalLabel={
                 groups.data?.sourceConfigured
