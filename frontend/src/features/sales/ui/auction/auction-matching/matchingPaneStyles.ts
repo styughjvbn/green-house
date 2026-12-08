@@ -1,5 +1,5 @@
 export const pane =
-  "flex min-h-0 min-w-0 flex-col rounded-lg border border-[#dfe5dc] bg-white";
+  "relative flex min-h-0 min-w-0 flex-col rounded-lg border border-[#dfe5dc] bg-white";
 export const input =
   "h-8 min-w-0 grow rounded border border-[#d9e0d8] bg-white px-2.5 text-xs text-[#233127] outline-none placeholder:text-[#738077] focus-visible:border-[#159447]";
 export const toolButton =

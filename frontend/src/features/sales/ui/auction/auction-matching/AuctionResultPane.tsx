@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { resultKey } from "./auctionMatchingQueries";
+import { BatchControls } from "./BatchControls";
+import type { BatchNavigation } from "./useMatchingBatches";
+import { useState, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type {
   MatchingAuctionGroup,
@@ -6,6 +9,8 @@ import type {
   MatchingResult,
 } from "./auctionMatchingQueries";
 import type { RegisterMatchingRow } from "./useConnectionPositions";
+import { ConnectionBoundaryOverlay } from "./ConnectionBoundaryOverlay";
+import type { ConnectionBoundary } from "./connectionGeometry";
 import {
   cell,
   formatAmount,
@@ -14,7 +19,6 @@ import {
   pane,
   scrollPane,
   searchKey,
-  toggleKey,
 } from "./matchingPaneStyles";
 
 const labels = {
@@ -32,6 +36,11 @@ export function AuctionResultPane({
   focusedResultId,
   links,
   viewport,
+  boundaries,
+  navigation,
+  onFocus,
+  highlighted,
+  onJump,
   onScroll,
   register,
   canSelect,
@@ -43,35 +52,19 @@ export function AuctionResultPane({
   focusedResultId?: number;
   links: ReadonlyMap<number, MatchingConnection[]>;
   viewport: RefObject<HTMLDivElement | null>;
+  boundaries: ConnectionBoundary[];
+  navigation: BatchNavigation;
+  onFocus: (id: number, date: string) => void;
+  highlighted: ReadonlySet<number>;
+  onJump: (boundary: ConnectionBoundary) => void;
   onScroll: () => void;
   register: RegisterMatchingRow;
   canSelect: (result: MatchingResult, date: string) => boolean;
-  onToggle: (id: number) => void;
+  onToggle: (row: MatchingResult, date: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
-  const [closed, setClosed] = useState(() => new Set<string>());
-  const focusedRow = useRef<HTMLTableRowElement>(null);
-  const revealed = useRef(false);
-  useEffect(() => {
-    const pane = viewport.current;
-    const row = focusedRow.current;
-    if (!pane || !row || revealed.current) return;
-    const paneBounds = pane.getBoundingClientRect();
-    const rowBounds = row.getBoundingClientRect();
-    if (
-      rowBounds.top < paneBounds.top ||
-      rowBounds.bottom > paneBounds.bottom
-    ) {
-      pane.scrollBy({
-        top:
-          rowBounds.top -
-          paneBounds.top -
-          (pane.clientHeight - rowBounds.height) / 2,
-      });
-    }
-    revealed.current = true;
-  }, [groups, viewport]);
+  const { closed, toggleGroup } = navigation;
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
     const results = (group.results ?? []).filter((row) => {
@@ -125,7 +118,13 @@ export function AuctionResultPane({
           placeholder="경매번호, 품목, 메모 검색"
         />
       </div>
-      <div ref={viewport} onScroll={onScroll} className={scrollPane}>
+      <BatchControls navigation={navigation} direction={-1} />
+      <div
+        ref={viewport}
+        onScroll={onScroll}
+        className={scrollPane}
+        tabIndex={-1}
+      >
         {shown.length === 0 && (
           <p className="p-3 text-xs text-[#68756c]">
             표시할 경매 결과가 없습니다.
@@ -161,15 +160,13 @@ export function AuctionResultPane({
             const expanded = !closed.has(groupId);
             const Icon = expanded ? ChevronDown : ChevronRight;
             return (
-              <tbody key={groupId}>
-                <tr className="bg-muted">
+              <tbody key={groupId} data-match-group-key={groupId}>
+                <tr className="bg-muted" data-match-anchor={`group-${groupId}`}>
                   <th colSpan={7} scope="rowgroup">
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      onClick={() =>
-                        setClosed((current) => toggleKey(current, groupId))
-                      }
+                      onClick={() => toggleGroup(groupId)}
                       className="flex w-full items-center gap-1.5 px-2 py-2 text-left text-xs"
                     >
                       <Icon size={14} aria-hidden="true" />
@@ -184,89 +181,106 @@ export function AuctionResultPane({
                     </button>
                   </th>
                 </tr>
-                {expanded &&
-                  group.results.map((row) => {
-                    const id = row.resultId;
-                    if (id == null) return null;
-                    const checked = selected.has(id);
-                    const focused = id === focusedResultId;
-                    const enabled = canSelect(row, group.auctionDate ?? "");
-                    const connected = links.get(id) ?? [];
-                    return (
-                      <tr
-                        key={id}
-                        ref={(node) => {
-                          register("result", id, node);
-                          if (focused) focusedRow.current = node;
-                        }}
-                        className={`border-b border-[#edf0ec] ${checked ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : focused ? "bg-accent" : enabled ? "hover:bg-[#f0f8ef]" : ""} ${enabled ? "cursor-pointer" : ""}`}
-                        onClick={() => {
-                          if (enabled) onToggle(id);
-                        }}
+                {group.results.map((row) => {
+                  const id = row.resultId;
+                  if (id == null) return null;
+                  const checked = selected.has(id);
+                  const focused = id === focusedResultId;
+                  const enabled = canSelect(row, group.auctionDate ?? "");
+                  const connected = links.get(id) ?? [];
+                  return (
+                    <tr
+                      key={id}
+                      hidden={!expanded}
+                      data-match-anchor={`row-${id}`}
+                      ref={(node) => {
+                        register("result", id, node);
+                      }}
+                      className={`border-b border-[#edf0ec] ${checked ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : focused ? "bg-accent ring-1 ring-[#159447] ring-inset" : highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} cursor-pointer`}
+                      onClick={() => {
+                        onFocus(
+                          id,
+                          resultKey(group.auctionDate ?? "", group.round),
+                        );
+                      }}
+                    >
+                      <td className={cell}>
+                        <input
+                          type="checkbox"
+                          className="accent-[#159447]"
+                          aria-label={`${row.auctionNumber} 선택`}
+                          checked={checked}
+                          disabled={!enabled}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={() =>
+                            onToggle(row, group.auctionDate ?? "")
+                          }
+                        />
+                      </td>
+                      <th
+                        scope="row"
+                        className={`${cell} text-left font-medium`}
                       >
-                        <td className={cell}>
-                          <input
-                            type="checkbox"
-                            className="accent-[#159447]"
-                            aria-label={`${row.auctionNumber} 선택`}
-                            checked={checked}
-                            disabled={!enabled}
-                            onClick={(event) => event.stopPropagation()}
-                            onChange={() => onToggle(id)}
-                          />
-                        </td>
-                        <th
-                          scope="row"
-                          className={`${cell} text-left font-medium`}
+                        <button
+                          type="button"
+                          aria-pressed={focused}
+                          className="text-left focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onFocus(
+                              id,
+                              resultKey(group.auctionDate ?? "", group.round),
+                            );
+                          }}
                         >
                           {row.auctionNumber}
-                          {focused && (
-                            <span className="sr-only"> · 확인 중인 결과</span>
-                          )}
-                        </th>
-                        <td className={cell}>
-                          <span className="block truncate" title={row.item}>
-                            {row.item || "미확인"}
+                        </button>
+                      </th>
+                      <td className={cell}>
+                        <span className="block truncate" title={row.item}>
+                          {row.item || "미확인"}
+                        </span>
+                        {row.memo?.trim() && (
+                          <span
+                            className="block truncate text-[11px] text-[#5c6960]"
+                            title={row.memo}
+                          >
+                            {row.memo}
                           </span>
-                          {row.memo?.trim() && (
-                            <span
-                              className="block truncate text-[11px] text-[#5c6960]"
-                              title={row.memo}
-                            >
-                              {row.memo}
-                            </span>
+                        )}
+                      </td>
+                      <td className={cell}>{row.grade || "–"}</td>
+                      <td className={cell}>{formatAmount(row.quantity)}</td>
+                      <td className={cell}>{formatAmount(row.unitPrice)}</td>
+                      <td
+                        className={`${cell} ${connected.length ? "text-[#246b38]" : "text-[#5c6960]"}`}
+                      >
+                        {connected.length
+                          ? connected.map((edge) => (
+                              <span
+                                key={edge.lotId}
+                                className="block whitespace-nowrap"
+                                title={`LOT #${edge.lotId} · ${edge.quantity}분`}
+                              >
+                                #{edge.lotId}
+                              </span>
+                            ))
+                          : labels[row.state ?? "REVIEW_REQUIRED"]}
+                        {row.state === "CORRECTION_REQUIRED" &&
+                          connected.length > 0 && (
+                            <span className="text-[#a64835]">정정 필요</span>
                           )}
-                        </td>
-                        <td className={cell}>{row.grade || "–"}</td>
-                        <td className={cell}>{formatAmount(row.quantity)}</td>
-                        <td className={cell}>{formatAmount(row.unitPrice)}</td>
-                        <td
-                          className={`${cell} ${connected.length ? "text-[#246b38]" : "text-[#5c6960]"}`}
-                        >
-                          {connected.length
-                            ? connected.map((edge) => (
-                                <span
-                                  key={edge.lotId}
-                                  className="block whitespace-nowrap"
-                                  title={`LOT #${edge.lotId} · ${edge.quantity}분`}
-                                >
-                                  #{edge.lotId}
-                                </span>
-                              ))
-                            : labels[row.state ?? "REVIEW_REQUIRED"]}
-                          {row.state === "CORRECTION_REQUIRED" &&
-                            connected.length > 0 && (
-                              <span className="text-[#a64835]">정정 필요</span>
-                            )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             );
           })}
         </table>
       </div>
+      <BatchControls navigation={navigation} direction={1} />
+      <ConnectionBoundaryOverlay boundaries={boundaries} onJump={onJump} />
     </section>
   );
 }

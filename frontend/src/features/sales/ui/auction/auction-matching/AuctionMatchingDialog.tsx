@@ -16,27 +16,30 @@ import { MatchingConnectionLayer } from "./MatchingConnectionLayer";
 import { ShipmentLotPane } from "./ShipmentLotPane";
 import {
   confirmMatchingContext,
-  matchingContextOptions,
+  matchingEntryOptions,
+  matchingBatchOptions,
+  shipmentKey,
+  resultKey,
+  type FocusedItem,
   type MatchingConnection,
-  type MatchingContext,
   type MatchingLot,
   type MatchingResult,
 } from "./auctionMatchingQueries";
-import { toggleKey, toolButton } from "./matchingPaneStyles";
+import { toolButton } from "./matchingPaneStyles";
 import { useConnectionPositions } from "./useConnectionPositions";
+import { useMatchingBatches } from "./useMatchingBatches";
+import type { ConnectionBoundary } from "./connectionGeometry";
 
 const emptyConnections: MatchingConnection[] = [];
 
 export function AuctionMatchingDialog({
-  referenceId,
-  focusedResultId,
+  entry,
   onClose,
   onRestoreFocus,
   onManualResult,
   loading,
 }: {
-  referenceId: number;
-  focusedResultId?: number;
+  entry: FocusedItem;
   onClose: () => void;
   onRestoreFocus: () => void;
   onManualResult: (
@@ -45,9 +48,7 @@ export function AuctionMatchingDialog({
   ) => Promise<void>;
   loading: boolean;
 }) {
-  const { data: context, error } = useQuery(
-    matchingContextOptions(referenceId),
-  );
+  const { data: context, error } = useQuery(matchingEntryOptions(entry));
   const [saving, setSaving] = useState(false);
 
   return (
@@ -72,22 +73,7 @@ export function AuctionMatchingDialog({
               경매 결과 대사
             </DialogTitle>
             <DialogDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-[#5c6960] tabular-nums">
-              <span className="font-semibold text-[#39483e]">
-                {context?.referenceSlipId == null
-                  ? `기준 LOT #${referenceId}`
-                  : `기준 전표 #${context.referenceSlipId}`}
-                {context && ` · ${context.referenceDate} · ${context.market}`}
-              </span>
-              {context && (
-                <>
-                  <span className="whitespace-nowrap">
-                    출하 {context.shipmentFrom} ~ {context.auctionTo}
-                  </span>
-                  <span className="whitespace-nowrap">
-                    경매 {context.referenceDate} ~ {context.auctionTo}
-                  </span>
-                </>
-              )}
+              {context?.market ?? "출하 및 경매 결과를 조회합니다."}
             </DialogDescription>
           </div>
           {context ? (
@@ -107,10 +93,14 @@ export function AuctionMatchingDialog({
             </button>
           )}
         </header>
-        {context ? (
+        {context?.date && context.marketId != null ? (
           <MatchingWorkspace
-            context={context}
-            focusedResultId={focusedResultId}
+            marketId={context.marketId}
+            market={context.market ?? ""}
+            initialDate={context.date}
+            initialGroup={context.groupKey ?? ""}
+            initialFocus={entry}
+            maxSelections={context.maxSelections ?? 50}
             onClose={onClose}
             loading={loading}
             onManualResult={onManualResult}
@@ -130,16 +120,27 @@ export function AuctionMatchingDialog({
   );
 }
 
+type DatedFocus = FocusedItem & { key: string };
+type PickedResult = { row: MatchingResult; date: string };
+
 function MatchingWorkspace({
-  context,
-  focusedResultId,
+  marketId,
+  market,
+  initialDate,
+  initialGroup,
+  initialFocus,
+  maxSelections,
   onClose,
   onSavingChange,
   onManualResult,
   loading,
 }: {
-  context: MatchingContext;
-  focusedResultId?: number;
+  marketId: number;
+  market: string;
+  initialDate: string;
+  initialGroup: string;
+  initialFocus: FocusedItem;
+  maxSelections: number;
   onClose: () => void;
   onSavingChange: (saving: boolean) => void;
   onManualResult: (
@@ -149,25 +150,74 @@ function MatchingWorkspace({
   loading: boolean;
 }) {
   const client = useQueryClient();
-  const referenceId = context.referenceLotId ?? 0;
-  const [lotId, setLotId] = useState(referenceId);
-  const [picked, setPicked] = useState(() => new Set<number>());
+  const initialKey = `${initialDate}/${initialGroup}`;
+  const [focus, setFocus] = useState<DatedFocus>({
+    ...initialFocus,
+    key: initialKey,
+  });
+  const [target, setTarget] = useState<{ id: number; key: string } | null>(
+    initialFocus.type === "lot"
+      ? { id: initialFocus.id, key: initialKey }
+      : null,
+  );
+  const lotId = target?.id ?? null;
+  const referenceId = initialFocus.type === "lot" ? initialFocus.id : 0;
+  const [picked, setPicked] = useState(() => new Map<number, PickedResult>());
   const [notice, setNotice] = useState("");
   const [directId, setDirectId] = useState<number | null>(null);
   const directTrigger = useRef<HTMLButtonElement>(null);
-  const shipmentGroups = context.shipmentGroups ?? [];
-  const auctionGroups = context.auctionGroups ?? [];
-  const connections = context.connections ?? emptyConnections;
-  const currentLot = shipmentGroups
-    .flatMap((group) => group.lots ?? [])
-    .find((lot) => lot.lotId === lotId);
-  const results = auctionGroups.flatMap((group) =>
-    (group.results ?? []).flatMap((row) =>
-      row.resultId != null && picked.has(row.resultId)
-        ? [{ row, date: group.auctionDate ?? "" }]
-        : [],
-    ),
+  const lotViewport = useRef<HTMLDivElement>(null);
+  const resultViewport = useRef<HTMLDivElement>(null);
+  const shipmentWindow = useMatchingBatches(
+    "lot",
+    marketId,
+    initialFocus.type === "lot" ? initialKey : `${initialDate}/`,
+    lotViewport,
+    referenceId || null,
   );
+  const resultWindow = useMatchingBatches(
+    "result",
+    marketId,
+    initialFocus.type === "result" ? initialKey : `${initialDate}/`,
+    resultViewport,
+    initialFocus.type === "result" ? initialFocus.id : null,
+  );
+  const focusInWindow = (
+    focus.type === "lot" ? shipmentWindow : resultWindow
+  ).cachedGroupKeys.includes(focus.key);
+  const focusBatch = useQuery({
+    ...matchingBatchOptions(focus.type, marketId, focus.key),
+    enabled: !focusInWindow,
+  });
+  const cachedShipmentGroups =
+    shipmentWindow.pages?.flatMap(
+      ({ shipmentGroups }) => shipmentGroups ?? [],
+    ) ?? [];
+  const shipmentKeys = new Set(shipmentWindow.groupKeys);
+  const auctionKeys = new Set(resultWindow.groupKeys);
+  const shipmentGroups = cachedShipmentGroups.filter(
+    ({ shipmentDate, shipmentId }) =>
+      shipmentKeys.has(shipmentKey(shipmentDate ?? "", shipmentId ?? 0)),
+  );
+  const auctionGroups =
+    resultWindow.pages?.flatMap(({ auctionGroups }) =>
+      (auctionGroups ?? []).filter(({ auctionDate, round }) =>
+        auctionKeys.has(resultKey(auctionDate ?? "", round)),
+      ),
+    ) ?? [];
+  const targetInWindow = cachedShipmentGroups.some(({ lots }) =>
+    lots?.some((lot) => lot.lotId === lotId),
+  );
+  const targetBatch = useQuery({
+    ...matchingBatchOptions("lot", marketId, target?.key ?? initialKey),
+    enabled: target !== null && !targetInWindow,
+  });
+  const currentLot = (
+    targetInWindow ? cachedShipmentGroups : targetBatch.data?.shipmentGroups
+  )
+    ?.flatMap((group) => group.lots ?? [])
+    .find((lot) => lot.lotId === lotId);
+  const results = [...picked.values()];
   const quantity = results.reduce(
     (total, { row }) => total + (row.quantity ?? 0),
     0,
@@ -176,17 +226,75 @@ function MatchingWorkspace({
     (total, { row }) => total + (row.saleAmount ?? 0),
     0,
   );
-  const links = useMemo(() => {
-    const byResult = new Map<number, MatchingConnection[]>();
-    for (const connection of connections) {
-      if (connection.collectedResultId == null) continue;
-      const group = byResult.get(connection.collectedResultId) ?? [];
-      group.push(connection);
-      byResult.set(connection.collectedResultId, group);
+  const { connections, links, byLot } = useMemo(() => {
+    const edges = new Map<string, MatchingConnection>();
+    for (const week of [
+      ...(shipmentWindow.pages ?? []),
+      ...(resultWindow.pages ?? []),
+      focusBatch.data,
+    ]) {
+      for (const edge of week?.connections ?? emptyConnections)
+        edges.set(`${edge.lotId}/${edge.resultId}`, edge);
     }
-    return byResult;
-  }, [connections]);
-  const lines = useConnectionPositions(connections, lotId, picked);
+    const byResult = new Map<number, MatchingConnection[]>();
+    const byLot = new Map<number, MatchingConnection[]>();
+    for (const edge of edges.values()) {
+      if (edge.lotId == null || edge.resultId == null) continue;
+      byResult.set(edge.resultId, [
+        ...(byResult.get(edge.resultId) ?? []),
+        edge,
+      ]);
+      byLot.set(edge.lotId, [...(byLot.get(edge.lotId) ?? []), edge]);
+    }
+    return { connections: [...edges.values()], links: byResult, byLot };
+  }, [shipmentWindow.pages, resultWindow.pages, focusBatch.data]);
+  const pickedIds = useMemo(() => new Set(picked.keys()), [picked]);
+  const focusedEdges =
+    focus.type === "lot" ? byLot.get(focus.id) : links.get(focus.id);
+  const highlightedLots = new Set(
+    focus.type === "lot"
+      ? [focus.id]
+      : focusedEdges?.flatMap(({ lotId }) => (lotId == null ? [] : [lotId])),
+  );
+  const highlightedResults = new Set(
+    focus.type === "result"
+      ? [focus.id]
+      : focusedEdges?.flatMap(({ resultId }) =>
+          resultId == null ? [] : [resultId],
+        ),
+  );
+  const lines = useConnectionPositions(connections, lotId, pickedIds, focus, {
+    lot: {
+      viewport: lotViewport,
+      from: shipmentWindow.groupKeys[0],
+      to: shipmentWindow.groupKeys.at(-1),
+    },
+    result: {
+      viewport: resultViewport,
+      from: resultWindow.groupKeys[0],
+      to: resultWindow.groupKeys.at(-1),
+    },
+  });
+
+  function jump(boundary: ConnectionBoundary) {
+    const edge = (boundary.side === "lot" ? byLot : links).get(
+      boundary.targetId,
+    )?.[0];
+    if (!edge) return;
+    if (boundary.side === "lot" && edge.shipmentDate && edge.shipmentId != null)
+      shipmentWindow.jump(
+        shipmentKey(edge.shipmentDate, edge.shipmentId),
+        boundary.targetId,
+        String(edge.shipmentId),
+      );
+    if (boundary.side === "result" && edge.auctionDate)
+      resultWindow.jump(
+        resultKey(edge.auctionDate, edge.auctionRound),
+        boundary.targetId,
+        `${edge.auctionDate}/${edge.auctionRound ?? ""}`,
+      );
+  }
+
   const direct = useQuery({
     queryKey: salesQueryKeys.auction.lot(directId ?? 0),
     queryFn: ({ signal }) => getAuctionLot(directId!, signal),
@@ -194,8 +302,8 @@ function MatchingWorkspace({
   });
   const mutation = useMutation({
     mutationFn: () =>
-      confirmMatchingContext(referenceId, {
-        lotId,
+      confirmMatchingContext({
+        lotId: lotId!,
         results: results.map(({ row }) => ({
           resultId: row.resultId,
           observationId: row.observationId,
@@ -207,7 +315,7 @@ function MatchingWorkspace({
       onSavingChange(true);
     },
     onSuccess: async (receipt) => {
-      setPicked(new Set());
+      setPicked(new Map());
       setNotice(
         `LOT #${lotId}에 ${receipt.confirmedCount ?? 0}건을 연결했습니다.`,
       );
@@ -224,7 +332,7 @@ function MatchingWorkspace({
     },
     onError: () => {
       void client.invalidateQueries({
-        queryKey: matchingContextOptions(referenceId).queryKey,
+        queryKey: salesQueryKeys.auction.all,
       });
     },
     onSettled: () => onSavingChange(false),
@@ -236,13 +344,14 @@ function MatchingWorkspace({
     results.every(({ row, date }) => eligible(currentLot, row, date)) &&
     quantity <= (currentLot?.waiting ?? 0);
 
-  function selectLot(next: number) {
+  function selectLot(next: number, key: string) {
+    setFocus({ type: "lot", id: next, key });
     if (next === lotId) return;
     mutation.reset();
     setNotice("");
     setDirectId(null);
-    setPicked(new Set());
-    setLotId(next);
+    setPicked(new Map());
+    setTarget({ id: next, key });
   }
 
   return (
@@ -250,11 +359,19 @@ function MatchingWorkspace({
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_clamp(28px,8vw,100px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[720px]:grid-cols-1 max-[720px]:grid-rows-2 max-[720px]:gap-2">
         <ShipmentLotPane
           groups={shipmentGroups}
-          market={context.market ?? ""}
+          market={market}
           selectedId={lotId}
           referenceId={referenceId}
-          viewport={lines.lotViewport}
-          onScroll={lines.onScroll}
+          viewport={lotViewport}
+          navigation={shipmentWindow.navigation}
+          onFocus={(id, key) => setFocus({ type: "lot", id, key })}
+          highlighted={highlightedLots}
+          boundaries={lines.boundaries.filter(({ side }) => side === "lot")}
+          onJump={jump}
+          onScroll={() => {
+            lines.onScroll();
+            shipmentWindow.onScroll();
+          }}
           register={lines.register}
           pending={mutation.isPending || (directId !== null && !direct.isError)}
           onSelect={selectLot}
@@ -265,25 +382,38 @@ function MatchingWorkspace({
         />
         <AuctionResultPane
           groups={auctionGroups}
-          market={context.market ?? ""}
-          selected={picked}
-          focusedResultId={focusedResultId}
+          market={market}
+          selected={pickedIds}
+          focusedResultId={focus.type === "result" ? focus.id : undefined}
           links={links}
-          viewport={lines.resultViewport}
-          onScroll={lines.onScroll}
+          viewport={resultViewport}
+          navigation={resultWindow.navigation}
+          onFocus={(id, key) => setFocus({ type: "result", id, key })}
+          highlighted={highlightedResults}
+          boundaries={lines.boundaries.filter(({ side }) => side === "result")}
+          onJump={jump}
+          onScroll={() => {
+            lines.onScroll();
+            resultWindow.onScroll();
+          }}
           register={lines.register}
           canSelect={(row, date) =>
             !mutation.isPending &&
             (directId === null || direct.isError) &&
             row.resultId != null &&
             (picked.has(row.resultId) ||
-              (picked.size < (context.maxSelections ?? 50) &&
-                eligible(currentLot, row, date)))
+              (picked.size < maxSelections && eligible(currentLot, row, date)))
           }
-          onToggle={(id) => {
+          onToggle={(row, date) => {
+            const id = row.resultId;
+            if (id == null) return;
             mutation.reset();
             setNotice("");
-            setPicked((current) => toggleKey(current, id));
+            setPicked((current) => {
+              const next = new Map(current);
+              if (!next.delete(id)) next.set(id, { row, date });
+              return next;
+            });
           }}
         />
       </div>
@@ -301,7 +431,7 @@ function MatchingWorkspace({
         }
         notice={
           notice ||
-          (picked.size === context.maxSelections
+          (picked.size === maxSelections
             ? `한 번에 ${picked.size}건까지 선택할 수 있습니다.`
             : undefined)
         }
@@ -327,7 +457,7 @@ function MatchingWorkspace({
           onRestoreFocus={() => directTrigger.current?.focus()}
           onSubmit={async (payload) => {
             await onManualResult(directId, payload);
-            setPicked(new Set());
+            setPicked(new Map());
             setNotice(`LOT #${directId}에 직접 입력한 결과를 저장했습니다.`);
           }}
         />

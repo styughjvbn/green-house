@@ -1,4 +1,92 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function mockMatchingBatches(
+  page: Page,
+  entry: object,
+  data: () => {
+    shipmentGroups?: { shipmentDate: string; shipmentId: number }[];
+    auctionGroups?: { auctionDate: string; round?: string }[];
+    connections?: {
+      shipmentDate: string;
+      shipmentId: number;
+      auctionDate: string;
+      auctionRound?: string;
+    }[];
+  },
+) {
+  await page.route("**/api/auction-matching/entry?**", (route) =>
+    route.fulfill({ json: { data: entry } }),
+  );
+  const lotKey = (row: { shipmentDate: string; shipmentId: number }) =>
+    `${row.shipmentDate}/${String(row.shipmentId).padStart(19, "0")}`;
+  const resultKey = (date: string, round?: string) => `${date}/${round ?? ""}`;
+  for (const side of ["shipments", "results"] as const) {
+    await page.route(`**/api/auction-matching/${side}?**`, (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const anchor = params.get("anchor")!;
+      const direction = params.get("direction");
+      const context = data();
+      const keys =
+        (side === "shipments"
+          ? context.shipmentGroups?.map(lotKey)
+          : context.auctionGroups?.map((group) =>
+              resultKey(group.auctionDate, group.round),
+            )
+        )?.sort() ?? [];
+      const cut = keys.findIndex((key) =>
+        direction === "AFTER" ? key > anchor : key >= anchor,
+      );
+      const boundary = cut < 0 ? keys.length : cut;
+      const start =
+        direction === "BEFORE"
+          ? Math.max(0, boundary - 10)
+          : direction === "AFTER"
+            ? boundary
+            : Math.min(
+                Math.max(0, boundary - 5),
+                Math.max(0, keys.length - 10),
+              );
+      const selected = new Set(
+        keys.slice(start, direction === "BEFORE" ? boundary : start + 10),
+      );
+      const groups =
+        side === "shipments"
+          ? {
+              shipmentGroups: (context.shipmentGroups ?? []).filter((group) =>
+                selected.has(lotKey(group)),
+              ),
+            }
+          : {
+              auctionGroups: (context.auctionGroups ?? [])
+                .filter((group) =>
+                  selected.has(resultKey(group.auctionDate, group.round)),
+                )
+                .sort((a, b) =>
+                  resultKey(a.auctionDate, a.round).localeCompare(
+                    resultKey(b.auctionDate, b.round),
+                  ),
+                ),
+            };
+      const connections = (context.connections ?? []).filter((edge) =>
+        selected.has(
+          side === "shipments"
+            ? lotKey(edge)
+            : resultKey(edge.auctionDate, edge.auctionRound),
+        ),
+      );
+      return route.fulfill({
+        json: {
+          data: {
+            ...groups,
+            connections,
+            hasPrevious: start > 0,
+            hasNext: start + selected.size < keys.length,
+          },
+        },
+      });
+    });
+  }
+}
 
 for (const proposedCount of [0, 1]) {
   test(`auto match refreshes the review count with ${proposedCount} automatic confirmations`, async ({
@@ -449,37 +537,32 @@ test("reviewer can split a collected result and confirm the allocation", async (
     });
   });
 
-  await page.route("**/api/auction-lots/51/matching-context", (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          referenceLotId: 51,
-          referenceDate: "2026-06-20",
-          market: "유통(양재)",
-          auctionGroups: [
+  await mockMatchingBatches(
+    page,
+    { marketId: 3, date: "2026-06-21", market: "유통(양재)", resultId: 42 },
+    () => ({
+      auctionGroups: [
+        {
+          auctionDate: "2026-06-21",
+          round: "233",
+          results: [
+            ...Array.from({ length: 26 }, (_, index) => ({
+              ...source,
+              resultId: 100 + index,
+              auctionNumber: `233-${100 + index}`,
+              item: "다른 품목",
+              state: "UNLINKED",
+            })),
             {
-              auctionDate: "2026-06-21",
-              round: "233",
-              results: [
-                ...Array.from({ length: 26 }, (_, index) => ({
-                  ...source,
-                  resultId: 100 + index,
-                  auctionNumber: `233-${100 + index}`,
-                  item: "다른 품목",
-                  state: "UNLINKED",
-                })),
-                {
-                  ...source,
-                  resultId: 42,
-                  auctionNumber: "233-10",
-                  item: "퍼플/02",
-                  state: "UNLINKED",
-                },
-              ],
+              ...source,
+              resultId: 42,
+              auctionNumber: "233-10",
+              item: "퍼플/02",
+              state: "UNLINKED",
             },
           ],
         },
-      },
+      ],
     }),
   );
 
@@ -505,7 +588,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await openMatching.click();
   const matching = page.getByRole("dialog", { name: "경매 결과 대사" });
   await expect(
-    matching.getByRole("rowheader", { name: "233-10 · 확인 중인 결과" }),
+    matching.getByRole("rowheader", { name: "233-10", exact: true }),
   ).toBeInViewport();
   await expect(
     matching.getByRole("checkbox", { name: "233-10 선택" }),
@@ -577,7 +660,8 @@ test("reconciles multiple results while retaining the reference and independent 
       lastAuctionDate: "2026-10-31",
     },
   ];
-  const sourceRows = Array.from({ length: 36 }, (_, index) => ({
+  const initiallyLinked = [1, 29, 55];
+  const sourceRows = Array.from({ length: 56 }, (_, index) => ({
     resultId: index + 1,
     observationId: index + 100,
     auctionNumber: `244-${(index + 1) * 10}`,
@@ -586,78 +670,146 @@ test("reconciles multiple results while retaining the reference and independent 
     quantity: 20,
     unitPrice: 4000,
     saleAmount: 80000,
-    state: index === 0 ? "LINKED" : "UNLINKED",
+    state: initiallyLinked.includes(index + 1) ? "LINKED" : "UNLINKED",
   }));
   let saved = false;
-  await page.route("**/api/auction-lots/42/matching-context", (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          referenceLotId: 42,
-          referenceSlipId: 128,
-          referenceDate: "2026-10-01",
-          shipmentFrom: "2026-09-01",
-          auctionTo: "2026-11-01",
-          market: "음성",
-          maxSelections: 50,
-          shipmentGroups: [
-            {
-              shipmentId: 1,
-              slipId: 128,
-              shipmentDate: "2026-10-01",
-              processedCount: 0,
-              lots: saved
-                ? [
-                    lots[0],
-                    {
-                      ...lots[1],
-                      sold: 40,
-                      waiting: 20,
-                      status: "PARTIALLY_SOLD",
-                    },
-                  ]
-                : lots,
-            },
-          ],
-          auctionGroups: [
-            {
-              auctionDate: "2026-10-07",
-              round: "244",
-              linkedCount: saved ? 3 : 1,
-              results: sourceRows.map((row) =>
-                saved && [2, 3].includes(row.resultId)
-                  ? { ...row, state: "LINKED" }
-                  : row,
-              ),
-            },
-          ],
-          connections: [
-            { lotId: 42, collectedResultId: 1, quantity: 20 },
-            ...(saved
-              ? [
-                  { lotId: 43, collectedResultId: 2, quantity: 20 },
-                  { lotId: 43, collectedResultId: 3, quantity: 20 },
-                ]
-              : []),
-          ],
+  await mockMatchingBatches(
+    page,
+    {
+      marketId: 4,
+      date: "2026-10-01",
+      market: "음성",
+      lotId: 42,
+      slipId: 128,
+      groupKey: "0000000000000000001",
+    },
+    () => ({
+      shipmentGroups: [
+        {
+          shipmentId: 1,
+          slipId: 128,
+          shipmentDate: "2026-10-01",
+          processedCount: 0,
+          lots: saved
+            ? [
+                lots[0],
+                {
+                  ...lots[1],
+                  sold: 40,
+                  waiting: 20,
+                  status: "PARTIALLY_SOLD",
+                },
+              ]
+            : lots,
         },
-      },
+        {
+          shipmentId: 2,
+          slipId: 129,
+          shipmentDate: "2026-10-02",
+          lots: Array.from({ length: 36 }, (_, index) => ({
+            ...lots[1],
+            lotId: 100 + index,
+            variety: "테스트 품종",
+          })),
+        },
+      ],
+      auctionGroups: [
+        ...(saved
+          ? Array.from({ length: 10 }, (_, index) => ({
+              auctionDate: `2026-10-${String(8 + index).padStart(2, "0")}`,
+              round: `245${index}`,
+              results: [
+                {
+                  ...sourceRows[8],
+                  resultId: 200 + index,
+                  auctionNumber: `245${index}-10`,
+                },
+              ],
+            }))
+          : []),
+        ...(saved
+          ? [
+              {
+                auctionDate: "2026-10-27",
+                round: "250",
+                linkedCount: 1,
+                results: [
+                  {
+                    ...sourceRows[0],
+                    resultId: 57,
+                    auctionNumber: "250-10",
+                    state: "LINKED",
+                  },
+                ],
+              },
+            ]
+          : []),
+        {
+          auctionDate: "2026-10-07",
+          round: "244",
+          linkedCount: saved ? 5 : 3,
+          results: sourceRows.map((row) =>
+            saved && [2, 3].includes(row.resultId)
+              ? { ...row, state: "LINKED" }
+              : row,
+          ),
+        },
+      ],
+      connections: [
+        ...initiallyLinked.map((id) => ({
+          lotId: 42,
+          resultId: id,
+          shipmentId: 1,
+          shipmentDate: "2026-10-01",
+          auctionDate: "2026-10-07",
+          auctionRound: "244",
+          quantity: 20,
+        })),
+        ...(saved
+          ? [
+              {
+                lotId: 43,
+                resultId: 57,
+                quantity: 20,
+                shipmentId: 1,
+                shipmentDate: "2026-10-01",
+                auctionDate: "2026-10-27",
+                auctionRound: "250",
+              },
+              {
+                lotId: 43,
+                resultId: 2,
+                quantity: 20,
+                shipmentId: 1,
+                shipmentDate: "2026-10-01",
+                auctionDate: "2026-10-07",
+                auctionRound: "244",
+              },
+              {
+                lotId: 43,
+                resultId: 3,
+                quantity: 20,
+                shipmentId: 1,
+                shipmentDate: "2026-10-01",
+                auctionDate: "2026-10-07",
+                auctionRound: "244",
+              },
+            ]
+          : []),
+      ],
     }),
   );
-  await page.route(
-    "**/api/auction-lots/42/matching-context/confirm",
-    (route) => {
-      expect(route.request().postDataJSON()).toEqual({
-        lotId: 43,
-        results: [
-          { resultId: 2, observationId: 101 },
-          { resultId: 3, observationId: 102 },
-        ],
-      });
-      saved = true;
-      return route.fulfill({ json: { data: { confirmedCount: 2 } } });
-    },
-  );
+  await page.route("**/api/auction-matching/confirm", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      lotId: 43,
+      results: [
+        { resultId: 2, observationId: 101 },
+        { resultId: 3, observationId: 102 },
+      ],
+    });
+    saved = true;
+    return route.fulfill({ json: { data: { confirmedCount: 2 } } });
+  });
 
   await page.goto("/sales/auction?lotId=42");
   await expect(
@@ -676,16 +828,16 @@ test("reconciles multiple results while retaining the reference and independent 
 
   const right = dialog.getByRole("region", { name: "경매 결과 목록" });
   const left = dialog.getByRole("region", { name: "출하 LOT 목록" });
-  await expect(left.getByText("전표 1건 · LOT 2개")).toBeVisible();
-  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
+  await expect(left.getByText("전표 2건 · LOT 38개")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 56행")).toBeVisible();
   const lotSearch = left.getByRole("searchbox", { name: "출하 LOT 검색" });
   await lotSearch.fill("단정학");
   await expect(left.getByText("전표 1건 · LOT 1개")).toBeVisible();
-  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 56행")).toBeVisible();
   await lotSearch.clear();
   const unlinkedOnly = right.getByRole("checkbox", { name: "미연결만" });
   await unlinkedOnly.check();
-  await expect(right.getByText("경매 묶음 1개 · 결과 35행")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 53행")).toBeVisible();
   await unlinkedOnly.uncheck();
   const leftScroll = left.locator("div.overflow-auto");
   const rightScroll = right.locator("div.overflow-auto");
@@ -694,18 +846,42 @@ test("reconciles multiple results while retaining the reference and independent 
       .getByRole("row", { name: /244-20/ })
       .getByText("미니퍼플 2송이", { exact: true }),
   ).toBeVisible();
-  await expect(dialog.locator('[data-connection="saved"]')).toHaveCount(1);
-  await rightScroll.evaluate((node) => {
-    node.scrollTop = 800;
+  const savedLines = dialog.locator(
+    '[data-connection="saved"]:not([data-boundary])',
+  );
+  const lowerResults = right.getByRole("button", {
+    name: /아래에 연결된 결과 2건/,
   });
-  await expect(dialog.locator('[data-connection="saved"]')).toHaveCount(0);
+  await expect(savedLines).toHaveCount(1);
+  await expect(dialog.locator('[data-boundary="BELOW"]')).toHaveCount(1);
+  await lowerResults.click();
+  await expect(right.getByRole("row", { name: /244-290/ })).toBeInViewport();
+  await expect(
+    right.getByRole("button", { name: /아래에 연결된 결과 1건/ }),
+  ).toBeVisible();
+  const upperResults = right.getByRole("button", {
+    name: /위에 연결된 결과 1건/,
+  });
+  await expect(upperResults).toBeVisible();
   await expect
     .poll(() => leftScroll.evaluate((node) => node.scrollTop))
     .toBe(0);
-  await rightScroll.evaluate((node) => {
-    node.scrollTop = 0;
+  await upperResults.click();
+  await expect(upperResults).toBeHidden();
+  await expect(savedLines).toHaveCount(1);
+
+  await leftScroll.evaluate((node) => {
+    node.scrollTop = 800;
   });
-  await expect(dialog.locator('[data-connection="saved"]')).toHaveCount(1);
+  const upperLots = left.getByRole("button", { name: /위에 연결된 LOT 1건/ });
+  await expect(upperLots).toBeVisible();
+  await expect(lowerResults).toBeHidden();
+  await upperLots.click();
+  await expect(upperLots).toBeHidden();
+  await expect(savedLines).toHaveCount(1);
+  await expect
+    .poll(() => rightScroll.evaluate((node) => node.scrollTop))
+    .toBe(0);
 
   await left.getByRole("button", { name: "LOT #43 선택" }).click();
   await right.getByRole("checkbox", { name: "244-20 선택" }).check();
@@ -713,10 +889,17 @@ test("reconciles multiple results while retaining the reference and independent 
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(2);
   await right.getByRole("button", { name: /경매 #244/ }).click();
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(0);
-  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 56행")).toBeVisible();
   await right.getByRole("button", { name: /경매 #244/ }).click();
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(2);
   await expect(dialog.getByText("160,000원")).toBeVisible();
+  await right.getByRole("button", { name: "244-10", exact: true }).click();
+  await expect(
+    right.getByRole("checkbox", { name: "244-20 선택" }),
+  ).toBeChecked();
+  await expect(
+    right.getByRole("checkbox", { name: "244-30 선택" }),
+  ).toBeChecked();
 
   await dialog.getByRole("button", { name: "2건 연결 확정" }).click();
   await expect(dialog.getByText("LOT #43에 2건을 연결했습니다.")).toBeVisible();
@@ -727,8 +910,120 @@ test("reconciles multiple results while retaining the reference and independent 
       .filter({ hasText: "#43" }),
   ).toBeVisible();
   await expect(dialog.locator('[data-connection="saved"]')).toHaveCount(3);
-  await expect(dialog.getByText(/기준 전표 #128/)).toBeVisible();
+  await expect(left.getByRole("button", { name: /전표 #128/ })).toBeVisible();
+  const leftCount = left.getByText("전표 2건 · LOT 38개");
+  await left.getByRole("button", { name: "LOT #43 선택" }).click();
+  await right
+    .getByRole("button", { name: /다음 목록에 연결된 결과 1건/ })
+    .click();
+  await expect(
+    right.getByRole("button", { name: "250-10", exact: true }),
+  ).toBeInViewport();
+  await expect(leftCount).toBeVisible();
+  await right.getByRole("button", { name: "250-10", exact: true }).click();
+  await left.getByRole("button", { name: /전표 #128/ }).click();
+  await left
+    .getByRole("button", { name: /접힌 묶음에 연결된 LOT 1건/ })
+    .click();
+  await expect(
+    left.getByRole("button", { name: "LOT #43 선택" }),
+  ).toBeInViewport();
+  await expect(right.getByText(/경매 묶음 10개/)).toBeVisible();
+  await right.getByRole("button", { name: "이전 묶음", exact: true }).click();
+  await expect(
+    right.getByRole("button", { name: "250-10", exact: true }),
+  ).toHaveCount(0);
+  await expect(right.getByText(/경매 묶음 10개/)).toBeVisible();
+  await expect(leftCount).toBeVisible();
+  await right.getByRole("button", { name: "다음 묶음", exact: true }).click();
+  await expect(
+    right.getByRole("button", { name: "250-10", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
+});
+
+test("prefetches both sides and slides the ten-group window one group at a time", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "JSESSIONID",
+      value: "isolated-ui-fixture",
+      url: "http://127.0.0.1:13100",
+    },
+  ]);
+  const requests = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const direction = url.searchParams.get("direction");
+    if (direction === "BEFORE" || direction === "AFTER")
+      requests.add(`${url.pathname}:${direction}`);
+  });
+  const groups = Array.from({ length: 40 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 9, index + 1)).toISOString().slice(0, 10),
+    index,
+  }));
+  await mockMatchingBatches(
+    page,
+    {
+      marketId: 4,
+      market: "음성",
+      date: "2026-10-20",
+      lotId: 42,
+      groupKey: String(119).padStart(19, "0"),
+    },
+    () => ({
+      shipmentGroups: groups.map(({ date, index }) => ({
+        shipmentDate: date,
+        shipmentId: 100 + index,
+        slipId: 300 + index,
+        lots: [
+          {
+            lotId: index === 19 ? 42 : 500 + index,
+            variety: "품종",
+            waiting: 10,
+            selectable: true,
+          },
+        ],
+      })),
+      auctionGroups: groups.map(({ date, index }) => ({
+        auctionDate: date,
+        round: String(100 + index),
+        results: Array.from({ length: 3 }, (_, row) => ({
+          resultId: index * 10 + row + 1,
+          auctionNumber: `${100 + index}-${row + 1}`,
+          quantity: 1,
+          state: "UNLINKED",
+        })),
+      })),
+    }),
+  );
+
+  await page.goto("/sales/auction?lotId=42");
+  await page.getByRole("button", { name: "경매 결과 입력" }).click();
+  const dialog = page.getByRole("dialog", { name: "경매 결과 대사" });
+  const left = dialog.getByRole("region", { name: "출하 LOT 목록" });
+  const right = dialog.getByRole("region", { name: "경매 결과 목록" });
+  await expect(left.getByText("전표 10건 · LOT 10개")).toBeVisible();
+  await expect(right.getByText("경매 묶음 10개 · 결과 30행")).toBeVisible();
+  await expect.poll(() => requests.size).toBe(4);
+
+  const rightGroups = right.getByRole("button", { name: /경매 #/ });
+  await expect(rightGroups.first()).toContainText("경매 #114");
+  await expect(rightGroups.last()).toContainText("경매 #123");
+  await right
+    .locator("div.overflow-auto")
+    .evaluate((pane) => (pane.scrollTop = pane.scrollHeight));
+  await expect(rightGroups.first()).toContainText("경매 #115");
+  await expect(rightGroups.last()).toContainText("경매 #124");
+  await expect(rightGroups).toHaveCount(10);
+  await expect(left.getByRole("button", { name: /전표 #314/ })).toBeVisible();
+
+  await right.getByRole("button", { name: "이전 묶음", exact: true }).click();
+  await expect(rightGroups.first()).toContainText("경매 #114");
+  await expect(rightGroups.last()).toContainText("경매 #123");
+  await expect(rightGroups).toHaveCount(10);
 });

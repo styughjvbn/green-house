@@ -353,7 +353,7 @@ export function AuctionLotDetail({
 
       {showMatching && (
         <AuctionMatchingDialog
-          referenceId={currentLot.id}
+          entry={{ type: "lot", id: currentLot.id }}
           onClose={() => setShowMatching(false)}
           onRestoreFocus={() => matchingTrigger.current?.focus()}
           onManualResult={onAddResult}

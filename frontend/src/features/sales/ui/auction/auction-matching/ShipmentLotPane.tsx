@@ -1,7 +1,12 @@
+import { shipmentKey } from "./auctionMatchingQueries";
+import { BatchControls } from "./BatchControls";
+import type { BatchNavigation } from "./useMatchingBatches";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { auctionStatusLabel } from "../../../lib/auctionDisplay";
 import type { MatchingShipmentGroup } from "./auctionMatchingQueries";
+import { ConnectionBoundaryOverlay } from "./ConnectionBoundaryOverlay";
+import type { ConnectionBoundary } from "./connectionGeometry";
 import type { RegisterMatchingRow } from "./useConnectionPositions";
 import {
   cell,
@@ -11,7 +16,6 @@ import {
   pane,
   scrollPane,
   searchKey,
-  toggleKey,
   toolButton,
 } from "./matchingPaneStyles";
 
@@ -22,6 +26,11 @@ export function ShipmentLotPane({
   selectedId,
   pending,
   viewport,
+  boundaries,
+  navigation,
+  onFocus,
+  highlighted,
+  onJump,
   onScroll,
   register,
   onSelect,
@@ -29,16 +38,21 @@ export function ShipmentLotPane({
   groups: MatchingShipmentGroup[];
   market: string;
   referenceId: number;
-  selectedId: number;
+  selectedId: number | null;
   pending: boolean;
   viewport: RefObject<HTMLDivElement | null>;
+  boundaries: ConnectionBoundary[];
+  navigation: BatchNavigation;
+  onFocus: (id: number, date: string) => void;
+  highlighted: ReadonlySet<number>;
+  onJump: (boundary: ConnectionBoundary) => void;
   onScroll: () => void;
   register: RegisterMatchingRow;
-  onSelect: (id: number) => void;
+  onSelect: (id: number, date: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [waitingOnly, setWaitingOnly] = useState(false);
-  const [closed, setClosed] = useState(() => new Set<number>());
+  const { closed, toggleGroup } = navigation;
   const requestedScroll = useRef<number>(referenceId);
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
@@ -55,7 +69,12 @@ export function ShipmentLotPane({
   const slipCount = shown.filter((group) => group.slipId != null).length;
   const withoutSlipCount = shown.length - slipCount;
   const visibleLots = shown.flatMap((group) =>
-    closed.has(group.shipmentId ?? 0) ? [] : group.lots,
+    closed.has(String(group.shipmentId ?? 0))
+      ? []
+      : group.lots.map((lot) => ({
+          ...lot,
+          key: shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0),
+        })),
   );
   const selectedIndex = visibleLots.findIndex(
     (lot) => lot.lotId === selectedId,
@@ -122,14 +141,20 @@ export function ShipmentLotPane({
             onClick={() => {
               if (next?.lotId == null) return;
               requestedScroll.current = next.lotId;
-              onSelect(next.lotId);
+              onSelect(next.lotId, next.key);
             }}
           >
             다음 대기 LOT
           </button>
         </div>
       </div>
-      <div ref={viewport} onScroll={onScroll} className={scrollPane}>
+      <BatchControls navigation={navigation} direction={-1} />
+      <div
+        ref={viewport}
+        onScroll={onScroll}
+        className={scrollPane}
+        tabIndex={-1}
+      >
         {shown.length === 0 && (
           <p className="p-3 text-xs text-[#68756c]">
             표시할 출하 LOT가 없습니다.
@@ -154,21 +179,28 @@ export function ShipmentLotPane({
           </thead>
           {shown.map((group) => {
             const groupId = group.shipmentId ?? 0;
-            const expanded = !closed.has(groupId);
+            const expanded = !closed.has(String(groupId));
             const Icon = expanded ? ChevronDown : ChevronRight;
             const isReference = group.lots.some(
               (lot) => lot.lotId === referenceId,
             );
             return (
-              <tbody key={groupId}>
-                <tr className={isReference ? "bg-[#eaf7eb]" : "bg-muted"}>
+              <tbody
+                key={groupId}
+                data-match-group-key={shipmentKey(
+                  group.shipmentDate ?? "",
+                  groupId,
+                )}
+              >
+                <tr
+                  data-match-anchor={`group-${groupId}`}
+                  className={isReference ? "bg-[#eaf7eb]" : "bg-muted"}
+                >
                   <th colSpan={7} scope="rowgroup">
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      onClick={() =>
-                        setClosed((current) => toggleKey(current, groupId))
-                      }
+                      onClick={() => toggleGroup(String(groupId))}
                       className="flex w-full items-center gap-1.5 px-2 py-2 text-left text-xs"
                     >
                       <Icon size={14} aria-hidden="true" />
@@ -193,66 +225,76 @@ export function ShipmentLotPane({
                     </button>
                   </th>
                 </tr>
-                {expanded &&
-                  group.lots.map((lot) => {
-                    const id = lot.lotId;
-                    if (id == null) return null;
-                    const selected = id === selectedId;
-                    return (
-                      <tr
-                        key={id}
-                        ref={(node) => register("lot", id, node)}
-                        data-lot-id={id}
-                        className={`border-b border-[#edf0ec] ${selected ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : "hover:bg-[#f0f8ef]"} ${pending ? "" : "cursor-pointer"}`}
-                        onClick={() => {
-                          if (!pending) onSelect(id);
-                        }}
-                      >
-                        <th scope="row" className={`${cell} text-left`}>
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            aria-label={`LOT #${id} 선택`}
-                            className="font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
-                            disabled={pending}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onSelect(id);
-                            }}
-                          >
-                            #{id}
-                          </button>
-                        </th>
-                        <td className={cell}>
-                          <span className="block truncate" title={lot.variety}>
-                            {lot.variety}
-                          </span>
-                          <span
-                            className="block truncate text-[10px] text-[#738077]"
-                            title={lot.genus}
-                          >
-                            {lot.genus}
-                          </span>
-                        </td>
-                        <td className={cell}>{lot.grade || "–"}</td>
-                        <td className={cell}>{formatAmount(lot.shipped)}</td>
-                        <td className={cell}>{formatAmount(lot.sold)}</td>
-                        <td className={`${cell} font-semibold`}>
-                          {formatAmount(lot.waiting)}
-                        </td>
-                        <td
-                          className={`${cell} ${lot.waiting === 0 ? "text-[#246b38]" : "text-[#435047]"}`}
+                {group.lots.map((lot) => {
+                  const id = lot.lotId;
+                  if (id == null) return null;
+                  const selected = id === selectedId;
+                  return (
+                    <tr
+                      key={id}
+                      hidden={!expanded}
+                      data-match-anchor={`row-${id}`}
+                      ref={(node) => register("lot", id, node)}
+                      data-lot-id={id}
+                      className={`border-b border-[#edf0ec] ${selected ? "ring-1 ring-[#159447] ring-inset" : ""} ${highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} ${pending ? "" : "cursor-pointer"}`}
+                      onClick={() => {
+                        if (!pending)
+                          onFocus(
+                            id,
+                            shipmentKey(group.shipmentDate ?? "", groupId),
+                          );
+                      }}
+                    >
+                      <th scope="row" className={`${cell} text-left`}>
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          aria-label={`LOT #${id} 선택`}
+                          className="font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          disabled={pending}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect(
+                              id,
+                              shipmentKey(group.shipmentDate ?? "", groupId),
+                            );
+                          }}
                         >
-                          {auctionStatusLabel(lot.status ?? "")}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          #{id}
+                        </button>
+                      </th>
+                      <td className={cell}>
+                        <span className="block truncate" title={lot.variety}>
+                          {lot.variety}
+                        </span>
+                        <span
+                          className="block truncate text-[10px] text-[#738077]"
+                          title={lot.genus}
+                        >
+                          {lot.genus}
+                        </span>
+                      </td>
+                      <td className={cell}>{lot.grade || "–"}</td>
+                      <td className={cell}>{formatAmount(lot.shipped)}</td>
+                      <td className={cell}>{formatAmount(lot.sold)}</td>
+                      <td className={`${cell} font-semibold`}>
+                        {formatAmount(lot.waiting)}
+                      </td>
+                      <td
+                        className={`${cell} ${lot.waiting === 0 ? "text-[#246b38]" : "text-[#435047]"}`}
+                      >
+                        {auctionStatusLabel(lot.status ?? "")}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             );
           })}
         </table>
       </div>
+      <BatchControls navigation={navigation} direction={1} />
+      <ConnectionBoundaryOverlay boundaries={boundaries} onJump={onJump} />
     </section>
   );
 }

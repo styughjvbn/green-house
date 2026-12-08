@@ -59,10 +59,7 @@ export function CollectedAuctionDetailPanel({
 }) {
   const resultsViewport = useRef<HTMLDivElement>(null);
   const matchingTrigger = useRef<HTMLButtonElement>(null);
-  const [matching, setMatching] = useState<{
-    lotId: number;
-    resultId?: number;
-  } | null>(null);
+  const [matching, setMatching] = useState<number | null>(null);
   const resultEntry = useAuctionResultEntry();
   const filters: { value: ResultFilter; count?: number }[] = group
     ? [
@@ -217,9 +214,9 @@ export function CollectedAuctionDetailPanel({
               <CollectedAuctionReview
                 key={rowKey(selected)}
                 row={selected}
-                onOpenMatching={(lotId, trigger) => {
+                onOpenMatching={(trigger) => {
                   matchingTrigger.current = trigger;
-                  setMatching({ lotId, resultId: selected.resultId });
+                  setMatching(selected.resultId ?? null);
                 }}
               />
             )}
@@ -230,10 +227,9 @@ export function CollectedAuctionDetailPanel({
           경매일과 경매장을 선택하면 세부 결과를 볼 수 있습니다.
         </p>
       )}
-      {matching && (
+      {matching !== null && (
         <AuctionMatchingDialog
-          referenceId={matching.lotId}
-          focusedResultId={matching.resultId}
+          entry={{ type: "result", id: matching }}
           onClose={() => setMatching(null)}
           onRestoreFocus={() => {
             if (matchingTrigger.current?.isConnected)
