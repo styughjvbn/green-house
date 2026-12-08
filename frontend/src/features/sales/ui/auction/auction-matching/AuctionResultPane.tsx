@@ -87,6 +87,10 @@ export function AuctionResultPane({
       ? [{ ...group, total: group.results?.length ?? 0, results }]
       : [];
   });
+  const resultCount = shown.reduce(
+    (count, group) => count + group.results.length,
+    0,
+  );
 
   return (
     <section
@@ -95,8 +99,14 @@ export function AuctionResultPane({
     >
       <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold">경매 결과 목록</h3>
-          <label className="flex items-center gap-1.5 text-xs text-[#5c6960]">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h3 className="text-sm font-bold">경매 결과 목록</h3>
+            <span className="text-xs text-[#5c6960] tabular-nums">
+              경매 묶음 {formatAmount(shown.length)}개 · 결과{" "}
+              {formatAmount(resultCount)}행
+            </span>
+          </div>
+          <label className="flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
               className="accent-[#159447]"

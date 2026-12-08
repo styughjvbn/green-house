@@ -45,7 +45,9 @@ export function AuctionMatchingDialog({
   ) => Promise<void>;
   loading: boolean;
 }) {
-  const query = useQuery(matchingContextOptions(referenceId));
+  const { data: context, error } = useQuery(
+    matchingContextOptions(referenceId),
+  );
   const [saving, setSaving] = useState(false);
 
   return (
@@ -57,33 +59,57 @@ export function AuctionMatchingDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="grid h-[min(870px,calc(100dvh-1.25rem))] max-w-[1140px] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-2.5 rounded-xl border border-[#dfe5dc] bg-white p-3.5 text-[#17251b]"
+        className="grid h-[min(870px,calc(100dvh-1.25rem))] max-w-[1140px] grid-rows-[auto_minmax(0,1fr)_auto] gap-2.5 rounded-xl border border-[#dfe5dc] bg-white p-3.5 text-[#17251b]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestoreFocus();
         }}
         onPointerDownOutside={(event) => event.preventDefault()}
       >
-        <header className="flex min-h-12 items-start justify-between gap-2 px-1 pt-1">
-          <div>
-            <DialogTitle className="text-lg font-bold">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[#e7ebe5] px-1 pb-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+            <DialogTitle className="shrink-0 text-lg font-bold">
               경매 결과 대사
             </DialogTitle>
-            <DialogDescription className="mt-0.5 text-xs text-[#5c6960]">
-              {query.data
-                ? `${query.data.referenceSlipId == null ? `기준 LOT #${referenceId}` : `기준 전표 #${query.data.referenceSlipId}`} · ${query.data.referenceDate} · ${query.data.market}`
-                : `기준 LOT #${referenceId}`}
+            <DialogDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-[#5c6960] tabular-nums">
+              <span className="font-semibold text-[#39483e]">
+                {context?.referenceSlipId == null
+                  ? `기준 LOT #${referenceId}`
+                  : `기준 전표 #${context.referenceSlipId}`}
+                {context && ` · ${context.referenceDate} · ${context.market}`}
+              </span>
+              {context && (
+                <>
+                  <span className="whitespace-nowrap">
+                    출하 {context.shipmentFrom} ~ {context.auctionTo}
+                  </span>
+                  <span className="whitespace-nowrap">
+                    경매 {context.referenceDate} ~ {context.auctionTo}
+                  </span>
+                </>
+              )}
             </DialogDescription>
           </div>
-          {!query.data && (
+          {context ? (
+            <div className="flex shrink-0 gap-3 text-xs text-[#5c6960] max-[720px]:hidden">
+              <span className="flex items-center gap-1.5">
+                <span className="w-5 border-t-2 border-[#159447]" />
+                기존 연결
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-5 border-t-2 border-dashed border-[#3d6f91]" />
+                선택 중
+              </span>
+            </div>
+          ) : (
             <button type="button" className={toolButton} onClick={onClose}>
               닫기
             </button>
           )}
         </header>
-        {query.data ? (
+        {context ? (
           <MatchingWorkspace
-            context={query.data}
+            context={context}
             focusedResultId={focusedResultId}
             onClose={onClose}
             loading={loading}
@@ -92,8 +118,8 @@ export function AuctionMatchingDialog({
           />
         ) : (
           <div className="rounded-md border border-[#dfe5dc] p-4 text-sm">
-            {query.error ? (
-              <p role="alert">{query.error.message}</p>
+            {error ? (
+              <p role="alert">{error.message}</p>
             ) : (
               <p role="status">대사 자료를 불러오는 중입니다.</p>
             )}
@@ -221,26 +247,6 @@ function MatchingWorkspace({
 
   return (
     <>
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-md border border-[#dfe5dc] bg-[#f7f9f6] px-3 py-2 text-xs">
-        <div className="flex flex-wrap gap-x-5 gap-y-1">
-          <span>
-            출하 {context.shipmentFrom} ~ {context.auctionTo}
-          </span>
-          <span>
-            경매 {context.referenceDate} ~ {context.auctionTo}
-          </span>
-        </div>
-        <div className="flex gap-3 text-[#5c6960] max-[720px]:hidden">
-          <span className="flex items-center gap-1.5">
-            <span className="w-5 border-t-2 border-[#159447]" />
-            기존 연결
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-5 border-t-2 border-dashed border-[#3d6f91]" />
-            선택 중
-          </span>
-        </div>
-      </div>
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_clamp(28px,8vw,100px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[720px]:grid-cols-1 max-[720px]:grid-rows-2 max-[720px]:gap-2">
         <ShipmentLotPane
           groups={shipmentGroups}

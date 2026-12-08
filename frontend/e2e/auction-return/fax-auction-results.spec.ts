@@ -660,11 +660,33 @@ test("reconciles multiple results while retaining the reference and independent 
   );
 
   await page.goto("/sales/auction?lotId=42");
-  const trigger = page.getByRole("button", { name: "경매 결과 대사" });
+  await expect(
+    page.getByRole("button", { name: "경매 결과 대사", exact: true }),
+  ).toHaveCount(0);
+  const trigger = page.getByRole("button", { name: "경매 결과 입력" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "경매 결과 대사" });
+  const manualTrigger = dialog.getByRole("button", { name: "직접 입력" });
+  await manualTrigger.click();
+  const manualForm = page.getByRole("dialog", { name: "경매 결과 입력" });
+  await expect(manualForm.getByLabel("경매일")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(manualForm).toBeHidden();
+  await expect(manualTrigger).toBeFocused();
+
   const right = dialog.getByRole("region", { name: "경매 결과 목록" });
   const left = dialog.getByRole("region", { name: "출하 LOT 목록" });
+  await expect(left.getByText("전표 1건 · LOT 2개")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
+  const lotSearch = left.getByRole("searchbox", { name: "출하 LOT 검색" });
+  await lotSearch.fill("단정학");
+  await expect(left.getByText("전표 1건 · LOT 1개")).toBeVisible();
+  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
+  await lotSearch.clear();
+  const unlinkedOnly = right.getByRole("checkbox", { name: "미연결만" });
+  await unlinkedOnly.check();
+  await expect(right.getByText("경매 묶음 1개 · 결과 35행")).toBeVisible();
+  await unlinkedOnly.uncheck();
   const leftScroll = left.locator("div.overflow-auto");
   const rightScroll = right.locator("div.overflow-auto");
   await expect(
@@ -691,6 +713,7 @@ test("reconciles multiple results while retaining the reference and independent 
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(2);
   await right.getByRole("button", { name: /경매 #244/ }).click();
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(0);
+  await expect(right.getByText("경매 묶음 1개 · 결과 36행")).toBeVisible();
   await right.getByRole("button", { name: /경매 #244/ }).click();
   await expect(dialog.locator('[data-connection="draft"]')).toHaveCount(2);
   await expect(dialog.getByText("160,000원")).toBeVisible();

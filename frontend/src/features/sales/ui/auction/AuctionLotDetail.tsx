@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link2, Plus, SlidersHorizontal } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import type { AuctionLot } from "@/entities/farm/types";
 import type { AuctionResultFormPayload } from "../../api/types";
 import { confirmAuctionFailure } from "../../api/salesApi";
@@ -27,7 +27,6 @@ import {
 import { AuctionLotStatusBadge } from "@/features/sales/ui/common/SalesStatusBadge";
 import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
-import { AuctionResultDialog } from "./AuctionResultDialog";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
 
 type FailureToConfirm = {
@@ -53,10 +52,8 @@ export function AuctionLotDetail({
   arrivalPage: number;
   onAdjust: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const [showResultForm, setShowResultForm] = useState(false);
   const [showMatching, setShowMatching] = useState(false);
   const matchingTrigger = useRef<HTMLButtonElement>(null);
-  const manualTrigger = useRef<HTMLButtonElement>(null);
   const [showQuantityAdjustment, setShowQuantityAdjustment] = useState(false);
   const [failure, setFailure] = useState<FailureToConfirm | null>(null);
   const failureTrigger = useRef<HTMLButtonElement>(null);
@@ -137,25 +134,13 @@ export function AuctionLotDetail({
               ]}
             />
           }
-          primaryAction={
-            <DetailActionButton
-              icon={Link2}
-              tone="primary"
-              onClick={(event) => {
-                matchingTrigger.current = event.currentTarget;
-                setShowMatching(true);
-              }}
-            >
-              경매 결과 대사
-            </DetailActionButton>
-          }
           actions={
             <>
               <DetailActionButton
                 icon={Plus}
                 onClick={(event) => {
-                  manualTrigger.current = event.currentTarget;
-                  setShowResultForm(true);
+                  matchingTrigger.current = event.currentTarget;
+                  setShowMatching(true);
                 }}
               >
                 경매 결과 입력
@@ -365,17 +350,6 @@ export function AuctionLotDetail({
           </DialogContent>
         )}
       </Dialog>
-
-      {showResultForm ? (
-        <AuctionResultDialog
-          key={currentLot.id}
-          lot={currentLot}
-          loading={loading}
-          onClose={() => setShowResultForm(false)}
-          onRestoreFocus={() => manualTrigger.current?.focus()}
-          onSubmit={(payload) => onAddResult(currentLot.id, payload)}
-        />
-      ) : null}
 
       {showMatching && (
         <AuctionMatchingDialog

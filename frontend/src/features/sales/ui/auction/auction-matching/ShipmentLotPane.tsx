@@ -51,6 +51,9 @@ export function ShipmentLotPane({
     );
     return lots.length ? [{ ...group, lots }] : [];
   });
+  const lotCount = shown.reduce((count, group) => count + group.lots.length, 0);
+  const slipCount = shown.filter((group) => group.slipId != null).length;
+  const withoutSlipCount = shown.length - slipCount;
   const visibleLots = shown.flatMap((group) =>
     closed.has(group.shipmentId ?? 0) ? [] : group.lots,
   );
@@ -85,8 +88,15 @@ export function ShipmentLotPane({
     >
       <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold">출하 LOT 목록</h3>
-          <label className="flex items-center gap-1.5 text-xs text-[#5c6960]">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h3 className="text-sm font-bold">출하 LOT 목록</h3>
+            <span className="text-xs text-[#5c6960] tabular-nums">
+              전표 {formatAmount(slipCount)}건 · LOT {formatAmount(lotCount)}개
+              {withoutSlipCount > 0 &&
+                ` · 전표 없는 출하 ${formatAmount(withoutSlipCount)}건`}
+            </span>
+          </div>
+          <label className="flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
               className="accent-[#159447]"
