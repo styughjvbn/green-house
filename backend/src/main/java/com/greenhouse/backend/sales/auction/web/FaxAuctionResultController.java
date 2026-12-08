@@ -16,6 +16,9 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CollectedAuctionResultDetail;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.EumseongRoundFailurePreview;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.EumseongRoundFailureRegistration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -40,6 +43,7 @@ public class FaxAuctionResultController {
   private final CollectedAuctionReadService source;
   private final CollectedAuctionReviewService review;
   private final CollectedAuctionAutoMatchService autoMatch;
+  private final EumseongRoundFailureService roundFailures;
 
   @GetMapping("/groups")
   public ApiResponse<FaxAuctionResultGroupPage> groups(
@@ -104,6 +108,20 @@ public class FaxAuctionResultController {
     source.requireReviewEnabled();
     return ApiResponse.ok(
         autoMatch.autoMatch(principal == null ? null : principal.getName(), rulesVersion));
+  }
+
+  @GetMapping("/eumseong-round-failures")
+  public ApiResponse<EumseongRoundFailurePreview> previewEumseongRoundFailures(
+      @RequestParam LocalDate auctionDate) {
+    source.requireReviewEnabled();
+    return ApiResponse.ok(roundFailures.preview(auctionDate));
+  }
+
+  @PostMapping("/eumseong-round-failures")
+  public ApiResponse<EumseongRoundFailureRegistration> registerEumseongRoundFailures(
+      @RequestParam LocalDate auctionDate, @RequestParam String revision) {
+    source.requireReviewEnabled();
+    return ApiResponse.ok(roundFailures.register(auctionDate, revision));
   }
 
   @PostMapping("/{id}/corrections")

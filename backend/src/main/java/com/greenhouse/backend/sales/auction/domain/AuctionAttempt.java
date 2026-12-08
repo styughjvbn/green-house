@@ -99,7 +99,8 @@ public class AuctionAttempt extends BaseEntity {
 
   public void recalculateStatus() {
     boolean hasSold = resultLines.stream().anyMatch(line -> line.getAmount() > 0);
-    boolean hasFailed = resultLines.stream().anyMatch(line -> line.getAmount() == 0);
+    boolean hasFailed =
+        resultLines.stream().anyMatch(line -> line.isEffective() && line.getAmount() == 0);
     boolean hasReturn =
         resultLines.stream()
             .anyMatch(
@@ -108,5 +109,14 @@ public class AuctionAttempt extends BaseEntity {
     else if (hasSold && hasFailed) attemptStatus = AuctionAttemptStatus.PARTIALLY_SOLD;
     else if (hasSold) attemptStatus = AuctionAttemptStatus.SOLD;
     else attemptStatus = AuctionAttemptStatus.FAILED;
+  }
+
+  boolean isInferenceOnly() {
+    return !resultLines.isEmpty()
+        && resultLines.stream().allMatch(AuctionResultLine::isInferredFailure);
+  }
+
+  public boolean isCancelledInference() {
+    return isInferenceOnly() && resultLines.stream().noneMatch(AuctionResultLine::isEffective);
   }
 }

@@ -12,7 +12,8 @@ public record AuctionResultLineResponse(
     Integer unitPrice,
     Integer amount,
     String note,
-    AuctionInspectionStatus inspectionStatus) {
+    AuctionInspectionStatus inspectionStatus,
+    boolean inferredFailure) {
   public static AuctionResultLineResponse from(AuctionResultLine line) {
     return new AuctionResultLineResponse(
         line.getId(),
@@ -22,6 +23,7 @@ public record AuctionResultLineResponse(
         line.getUnitPrice(),
         line.getAmount(),
         line.getNote(),
-        line.getInspectionStatus());
+        line.getInspectionStatus(),
+        line.isInferredFailure());
   }
 }

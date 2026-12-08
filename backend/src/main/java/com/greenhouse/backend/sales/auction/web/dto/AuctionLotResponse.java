@@ -45,6 +45,8 @@ public record AuctionLotResponse(
       String auctionMarket,
       List<AuctionAttempt> attempts,
       List<AuctionLotStatusHistory> statusHistory) {
+    var effectiveAttempts =
+        attempts.stream().filter(attempt -> !attempt.isCancelledInference()).toList();
     var lines = attempts.stream().flatMap(attempt -> attempt.getResultLines().stream()).toList();
     var inspection =
         lines.stream()
@@ -66,21 +68,21 @@ public record AuctionLotResponse(
         lot.getReturnConfirmableQuantity(),
         lot.getReturnConfirmedDate(),
         lot.getCurrentStatus(),
-        attempts.stream()
+        effectiveAttempts.stream()
             .map(attempt -> attempt.getAuctionDate())
             .max(LocalDate::compareTo)
             .orElse(null),
         (int)
-            attempts.stream()
+            effectiveAttempts.stream()
                 .filter(attempt -> attempt.getAttemptStatus().name().contains("FAILED"))
                 .count(),
         lines.stream().mapToInt(line -> line.getAmount()).sum(),
         inspection,
         lot.getMemo(),
-        attempts.stream().map(AuctionAttemptResponse::from).toList(),
+        effectiveAttempts.stream().map(AuctionAttemptResponse::from).toList(),
         statusHistory.stream().map(AuctionStatusHistoryResponse::from).toList(),
         lot.isQuantityAdjustmentAllowed(!attempts.isEmpty()),
-        attempts.stream()
+        effectiveAttempts.stream()
             .max(AuctionAttempt.CHRONOLOGICAL_ORDER)
             .filter(attempt -> attempt.getAttemptStatus() != AuctionAttemptStatus.RETURN_INFERRED)
             .filter(

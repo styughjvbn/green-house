@@ -58,6 +58,10 @@ public class AuctionResultLine extends BaseEntity {
   @Column(name = "inspection_status", nullable = false)
   private AuctionInspectionStatus inspectionStatus;
 
+  // The current quantity can shrink when an earlier or same-day result is linked.
+  @Column(name = "inferred_failure_initial_quantity")
+  private Integer inferredFailureInitialQuantity;
+
   public AuctionResultLine(
       LocalDate date,
       String grade,
@@ -77,5 +81,25 @@ public class AuctionResultLine extends BaseEntity {
 
   void setAuctionAttempt(AuctionAttempt attempt) {
     auctionAttempt = attempt;
+  }
+
+  static AuctionResultLine inferredFailure(LocalDate date, int quantity) {
+    var line =
+        new AuctionResultLine(
+            date, null, quantity, 0, 0, "결과지 미표기 유찰", AuctionInspectionStatus.NORMAL);
+    line.inferredFailureInitialQuantity = quantity;
+    return line;
+  }
+
+  public boolean isInferredFailure() {
+    return inferredFailureInitialQuantity != null;
+  }
+
+  public boolean isEffective() {
+    return !isInferredFailure() || quantity > 0;
+  }
+
+  void reconcileInferredFailure(int remaining) {
+    quantity = Math.min(inferredFailureInitialQuantity, remaining);
   }
 }

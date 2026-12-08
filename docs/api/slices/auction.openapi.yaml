@@ -85,6 +85,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseCollectedAuctionResultDetail'
+  /api/auction-results/eumseong-round-failures:
+    get:
+      tags:
+      - fax-auction-result-controller
+      operationId: previewEumseongRoundFailures
+      parameters:
+      - name: auctionDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseEumseongRoundFailurePreview'
+    post:
+      tags:
+      - fax-auction-result-controller
+      operationId: registerEumseongRoundFailures
+      parameters:
+      - name: auctionDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseEumseongRoundFailureRegistration'
   /api/auction-results/auto-match:
     post:
       tags:
@@ -836,6 +878,20 @@ components:
           $ref: '#/components/schemas/CollectedAuctionResultDetail'
         message:
           type: string
+    ApiResponseEumseongRoundFailurePreview:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/EumseongRoundFailurePreview'
+        message:
+          type: string
+    ApiResponseEumseongRoundFailureRegistration:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/EumseongRoundFailureRegistration'
+        message:
+          type: string
     ApiResponseFaxAuctionResultGroupPage:
       type: object
       properties:
@@ -1475,6 +1531,8 @@ components:
         id:
           type: integer
           format: int64
+        inferredFailure:
+          type: boolean
         inspectionStatus:
           type: string
           enum:
@@ -1901,6 +1959,31 @@ components:
       properties:
         error:
           $ref: '#/components/schemas/ErrorBody'
+    EumseongRoundFailurePreview:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundFailureCandidate'
+        pendingCount:
+          type: integer
+          format: int64
+        readiness:
+          type: string
+          enum:
+          - READY
+          - ROUND_UNCONFIRMED
+          - RESULTS_PENDING
+          - SEARCH_LIMIT_REACHED
+        revision:
+          type: string
+    EumseongRoundFailureRegistration:
+      type: object
+      properties:
+        registeredCount:
+          type: integer
+          format: int32
     FaxAuctionResultGroup:
       type: object
       properties:
@@ -2449,6 +2532,20 @@ components:
         totalPages:
           type: integer
           format: int32
+    RoundFailureCandidate:
+      type: object
+      properties:
+        lotId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+        shipmentDate:
+          type: string
+          format: date
+        varietyName:
+          type: string
     UpdateRules:
       type: object
       properties:

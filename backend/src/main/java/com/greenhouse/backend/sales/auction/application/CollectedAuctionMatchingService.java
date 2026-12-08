@@ -10,6 +10,7 @@ import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Ca
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher.Reason;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchingRules;
 import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
+import com.greenhouse.backend.sales.auction.repository.AtAuctionObservationRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepositoryCustom.ShipmentWindow;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,7 @@ class CollectedAuctionMatchingService {
   static final int DOCUMENT_CONTEXT_LIMIT = 16_000;
   private static final int HISTORY_LOAD_BATCH = 500;
   private final CollectedAuctionResultRepository collected;
+  private final AtAuctionObservationRepository auctionDays;
   private final AuctionShipmentLotRepository lots;
   private final AuctionAttemptRepository attempts;
   private final VarietySearchApi varieties;
@@ -90,7 +93,15 @@ class CollectedAuctionMatchingService {
           Map.of(),
           configuration.version());
     }
-    var dates = collected.matchingDates(market);
+    var confirmedDates = new TreeSet<>(collected.matchingDates(market));
+    var dateRange =
+        matching.stream().map(row -> row.current().raw().auctionDate()).sorted().toList();
+    confirmedDates.addAll(
+        auctionDays.confirmedDates(
+            partnerId,
+            dateRange.getFirst().minusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS),
+            dateRange.getLast()));
+    var dates = List.copyOf(confirmedDates);
     var originals =
         collected.documentRows(
             matching.stream().map(row -> row.current().observationId()).toList(),
@@ -267,7 +278,7 @@ class CollectedAuctionMatchingService {
     for (var attempt : history) {
       if (attempt.getAttemptStatus() == AuctionAttemptStatus.RETURN_INFERRED) continue;
       for (var line : attempt.getResultLines()) {
-        if ((line.getAmount() == 0) == failed)
+        if (!line.isInferredFailure() && (line.getAmount() == 0) == failed)
           quantities.merge(attempt.getAuctionDate(), line.getQuantity(), Math::addExact);
       }
     }

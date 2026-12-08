@@ -1005,6 +1005,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/eumseong-round-failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewEumseongRoundFailures"];
+        put?: never;
+        post: operations["registerEumseongRoundFailures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-results/auto-match": {
         parameters: {
             query?: never;
@@ -4223,6 +4239,14 @@ export interface components {
             /** Format: int64 */
             observationId?: number;
         };
+        ApiResponseEumseongRoundFailureRegistration: {
+            data?: components["schemas"]["EumseongRoundFailureRegistration"];
+            message?: string;
+        };
+        EumseongRoundFailureRegistration: {
+            /** Format: int32 */
+            registeredCount?: number;
+        };
         ApiResponseAutoMatchResult: {
             data?: components["schemas"]["AutoMatchResult"];
             message?: string;
@@ -4369,6 +4393,7 @@ export interface components {
             auctionGrade?: string;
             /** Format: int64 */
             id?: number;
+            inferredFailure?: boolean;
             /** @enum {string} */
             inspectionStatus?: "NORMAL" | "AUTO_MATCHED" | "CORRECTED_MATCH" | "MANUAL_REVIEW" | "MATCH_FAILED" | "QUANTITY_MISMATCH" | "RETURN_INFERRED" | "SOURCE_ERROR";
             note?: string;
@@ -6262,6 +6287,27 @@ export interface components {
             sourceConfigured?: boolean;
             /** Format: int64 */
             totalElements?: number;
+        };
+        ApiResponseEumseongRoundFailurePreview: {
+            data?: components["schemas"]["EumseongRoundFailurePreview"];
+            message?: string;
+        };
+        EumseongRoundFailurePreview: {
+            candidates?: components["schemas"]["RoundFailureCandidate"][];
+            /** Format: int64 */
+            pendingCount?: number;
+            /** @enum {string} */
+            readiness?: "READY" | "ROUND_UNCONFIRMED" | "RESULTS_PENDING" | "SEARCH_LIMIT_REACHED";
+            revision?: string;
+        };
+        RoundFailureCandidate: {
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            varietyName?: string;
         };
         ApiResponseAutoMatchPreview: {
             data?: components["schemas"]["AutoMatchPreview"];
@@ -8562,6 +8608,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseCollectedAuctionResultDetail"];
+                };
+            };
+        };
+    };
+    previewEumseongRoundFailures: {
+        parameters: {
+            query: {
+                auctionDate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseEumseongRoundFailurePreview"];
+                };
+            };
+        };
+    };
+    registerEumseongRoundFailures: {
+        parameters: {
+            query: {
+                auctionDate: string;
+                revision: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseEumseongRoundFailureRegistration"];
                 };
             };
         };

@@ -628,7 +628,7 @@ export type AuctionResultLine = {
   amount: number;
   note: string | null;
   inspectionStatus: AuctionInspectionStatus;
-};
+} & Pick<ApiSchemas["AuctionResultLineResponse"], "inferredFailure">;
 
 export type AuctionAttemptStatus =
   | "SOLD"

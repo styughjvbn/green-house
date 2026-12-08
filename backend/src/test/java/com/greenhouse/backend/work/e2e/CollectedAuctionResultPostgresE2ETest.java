@@ -10,6 +10,7 @@ import com.greenhouse.backend.farm.variety.domain.Variety;
 import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
 import com.greenhouse.backend.sales.api.document.SalesType;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
+import com.greenhouse.backend.sales.auction.application.AtAuctionObservationService;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MarketSettings;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MemoRule;
@@ -23,7 +24,12 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingResultSelection;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.RoundFailureCandidate;
+import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.RoundFailureReadiness;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
+import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation;
+import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation.Source;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
@@ -60,6 +66,8 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @Autowired CollectedAuctionAutoMatchService autoMatch;
   @Autowired AuctionMatchingRulesService matchingRules;
   @Autowired CollectedAuctionReviewService review;
+  @Autowired AtAuctionObservationService observations;
+  @Autowired EumseongRoundFailureService roundFailures;
   @Autowired AuctionMatchingWorkspaceService workspace;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
@@ -74,6 +82,149 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @BeforeEach
   void clearFixture() {
     reset.reset();
+  }
+
+  @Test
+  void registersOnlyUnaccountedQuantitiesForAConfirmedEumseongRound() throws Exception {
+    long eumseong = auctionHouse("음성");
+    long soldLot = shipment(eumseong, 10).lot();
+    long noSale = shipment(eumseong, 7, "2송이", "핑크러브").lot();
+    shipment(auctionHouse("유통(양재)"), 10);
+    assertThat(roundFailures.preview(AUCTION).readiness())
+        .isEqualTo(RoundFailureReadiness.ROUND_UNCONFIRMED);
+    observations.store(
+        eumseong,
+        Source.REALTIME,
+        Instant.parse("2026-06-21T00:30:00Z"),
+        List.of(new AtAuctionObservation(AUCTION, true, null)));
+    assertThat(roundFailures.preview(AUCTION).readiness())
+        .isEqualTo(RoundFailureReadiness.ROUND_UNCONFIRMED);
+    confirmAuctionDay(eumseong, AUCTION);
+    long sale = importRoundSale(AUCTION, "241-10", 6);
+    assertThat(roundFailures.preview(AUCTION).readiness())
+        .isEqualTo(RoundFailureReadiness.RESULTS_PENDING);
+    confirmRoundSale(sale, soldLot, 6);
+
+    var preview = roundFailures.preview(AUCTION);
+    assertThat(preview.candidates())
+        .containsExactly(
+            new RoundFailureCandidate(soldLot, SHIPMENT, "미니퍼플", 4),
+            new RoundFailureCandidate(noSale, SHIPMENT, "핑크러브", 7));
+    assertThat(roundFailures.register(AUCTION, preview.revision()).registeredCount()).isEqualTo(2);
+    assertThatThrownBy(() -> roundFailures.register(AUCTION, preview.revision()))
+        .isInstanceOf(ConflictException.class);
+    assertThat(roundFailures.preview(AUCTION).candidates()).isEmpty();
+    assertThat(lots.findById(soldLot).orElseThrow().getWaitingQuantity()).isEqualTo(4);
+    assertThat(lots.findById(noSale).orElseThrow().getWaitingQuantity()).isEqualTo(7);
+    assertThat(roundLines(soldLot)).containsExactly(6, 4);
+    assertThat(roundLines(noSale)).containsExactly(7);
+
+    long nextRoundSale = importRoundSale(AUCTION.plusDays(3), "241-30", 4);
+    confirmRoundSale(nextRoundSale, soldLot, 4);
+    assertThat(roundLines(soldLot)).containsExactly(6, 4, 4);
+  }
+
+  @Test
+  void recordsEarlierRoundsAndReconcilesAnInferredFailureWhenASaleArrivesLate() throws Exception {
+    long partner = auctionHouse("음성");
+    long lot = shipment(partner, 10).lot();
+    var second = AUCTION.plusDays(3);
+    var third = AUCTION.plusDays(6);
+    var fourth = AUCTION.plusDays(9);
+    for (var date : List.of(fourth, AUCTION, second, third)) {
+      confirmAuctionDay(partner, date);
+      roundFailures.register(date, roundFailures.preview(date).revision());
+    }
+
+    long lateSale = importRoundSale(second, "241-20", 10);
+    confirmRoundSale(lateSale, lot, 10);
+
+    assertThat(roundLines(lot)).containsExactly(10, 0, 10, 0, 0);
+    var available = get("/api/auction-lots/" + lot).data().path("attempts");
+    assertThat(available.size()).isEqualTo(2);
+    assertThat(available.get(0).path("attemptStatus").asText()).isEqualTo("FAILED");
+    assertThat(available.get(0).path("resultLines").get(0).path("inferredFailure").asBoolean())
+        .isTrue();
+    assertThat(available.get(1).path("auctionDate").asText()).isEqualTo(second.toString());
+    assertThat(available.get(1).path("attemptNo").asInt()).isEqualTo(2);
+    assertThat(available.get(1).path("attemptStatus").asText()).isEqualTo("SOLD");
+    assertThat(
+            jdbc.queryForList(
+                """
+                SELECT line.inferred_failure_initial_quantity
+                  FROM auction_result_lines line JOIN auction_attempts attempt ON attempt.id = line.auction_attempt_id
+                 WHERE attempt.shipment_lot_id = ? AND line.inferred_failure_initial_quantity IS NOT NULL
+                 ORDER BY attempt.auction_date
+                """,
+                Integer.class,
+                lot))
+        .containsExactly(10, 10, 10, 10);
+    assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isZero();
+    assertThat(roundFailures.preview(fourth).candidates()).isEmpty();
+  }
+
+  @Test
+  void keepsOnlyTheUnsoldBalanceInLaterInferredFailures() throws Exception {
+    long partner = auctionHouse("음성");
+    long lot = shipment(partner, 10).lot();
+    for (var date : List.of(AUCTION, AUCTION.plusDays(3), AUCTION.plusDays(6))) {
+      confirmAuctionDay(partner, date);
+      roundFailures.register(date, roundFailures.preview(date).revision());
+    }
+    confirmRoundSale(importRoundSale(AUCTION.plusDays(3), "241-25", 6), lot, 6);
+
+    assertThat(roundLines(lot)).containsExactly(10, 4, 6, 4);
+    assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isEqualTo(4);
+  }
+
+  private long auctionHouse(String name) {
+    return partners
+        .saveAndFlush(new BusinessPartner(name, PartnerType.AUCTION_HOUSE, null, null, null, null))
+        .getId();
+  }
+
+  private void confirmAuctionDay(long partnerId, LocalDate date) {
+    observations.store(
+        partnerId,
+        Source.STATISTICS,
+        Instant.parse("2026-06-30T01:00:00Z"),
+        List.of(new AtAuctionObservation(date, true, 200L)));
+  }
+
+  private long importRoundSale(LocalDate date, String number, int quantity) throws Exception {
+    var payload =
+        new ObjectMapper()
+            .readTree(
+                """
+                {"schemaVersion":2,"auctionDate":"%s","market":"음성","rows":[
+                   {"page":1,"row":1,"auctionNumber":"%s","itemName":"미니퍼플","grade":"2송이",
+                    "quantity":%d,"unitPrice":1000,"saleAmount":%d}]}
+                """
+                    .formatted(date, number, quantity, quantity * 1000));
+    imports.store(
+        new Document(
+            number, number + "/fax.tif", 1, Instant.parse("2026-06-30T01:00:00Z"), payload));
+    return results.rows(date, "음성", number, null, 0, 1).getFirst().id();
+  }
+
+  private void confirmRoundSale(long resultId, long lotId, int quantity) {
+    var source = results.get(resultId);
+    review.confirm(
+        resultId,
+        new ConfirmCollectedAuctionResult(
+            source.observationId(), null, List.of(new CollectedAuctionAllocation(lotId, quantity))),
+        "operator");
+  }
+
+  private List<Integer> roundLines(long lotId) {
+    return jdbc.queryForList(
+        """
+        SELECT line.quantity FROM auction_result_lines line
+        JOIN auction_attempts attempt ON attempt.id = line.auction_attempt_id
+        WHERE attempt.shipment_lot_id = ? ORDER BY attempt.auction_date, line.id
+        """,
+        Integer.class,
+        lotId);
   }
 
   @Test

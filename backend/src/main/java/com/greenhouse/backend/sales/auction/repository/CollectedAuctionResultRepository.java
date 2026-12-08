@@ -353,6 +353,35 @@ public class CollectedAuctionResultRepository {
         .list();
   }
 
+  public long countUnsettledResults(String market, LocalDate from, LocalDate through) {
+    return jdbc.sql(
+            CURRENT
+                + """
+                SELECT count(*) FROM current_rows
+                 WHERE market = :market AND auction_date BETWEEN :from AND :through
+                   AND status <> 'CONFIRMED'
+                """)
+        .param("market", market)
+        .param("from", from)
+        .param("through", through)
+        .query(Long.class)
+        .single();
+  }
+
+  public void lockRoundResults(String market, LocalDate from, LocalDate through) {
+    jdbc.sql(
+            """
+            SELECT id FROM auction_collected_results
+             WHERE market = :market AND auction_date BETWEEN :from AND :through
+             ORDER BY id FOR UPDATE
+            """)
+        .param("market", market)
+        .param("from", from)
+        .param("through", through)
+        .query(Long.class)
+        .list();
+  }
+
   public List<MatchingRow> matchingRows(String market, int limit) {
     return jdbc.sql(
             CURRENT

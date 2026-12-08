@@ -3,12 +3,14 @@ package com.greenhouse.backend.sales.auction.repository;
 import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation;
 import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation.Source;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -16,6 +18,39 @@ import org.springframework.stereotype.Repository;
 public class AtAuctionObservationRepository {
 
   private final NamedParameterJdbcTemplate jdbc;
+  private final JdbcClient query;
+
+  public boolean hasConfirmedStatistics(long partnerId, LocalDate date) {
+    return query
+        .sql(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM auction_at_orchid_observations
+               WHERE partner_id = :partner AND auction_date = :date
+                 AND source = 'STATISTICS' AND last_confirmed_at IS NOT NULL
+            )
+            """)
+        .param("partner", partnerId)
+        .param("date", date)
+        .query(Boolean.class)
+        .single();
+  }
+
+  public List<LocalDate> confirmedDates(long partnerId, LocalDate from, LocalDate through) {
+    return query
+        .sql(
+            """
+            SELECT DISTINCT auction_date FROM auction_at_orchid_observations
+             WHERE partner_id = :partner AND auction_date BETWEEN :from AND :through
+               AND last_confirmed_at IS NOT NULL
+             ORDER BY auction_date
+            """)
+        .param("partner", partnerId)
+        .param("from", from)
+        .param("through", through)
+        .query(LocalDate.class)
+        .list();
+  }
 
   public void upsert(
       long partnerId, Source source, Instant checkedAt, List<AtAuctionObservation> observations) {

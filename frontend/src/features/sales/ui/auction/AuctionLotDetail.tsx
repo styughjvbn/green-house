@@ -212,6 +212,8 @@ export function AuctionLotDetail({
                                       ) : attempt.attemptStatus ===
                                         "RETURN_INFERRED" ? (
                                         "반환"
+                                      ) : line.inferredFailure ? (
+                                        "추정 유찰"
                                       ) : (
                                         "유찰"
                                       )}

@@ -917,6 +917,7 @@ def scaling_fits(cursor: Any, quantity_factor: int, price_factor: int) -> bool:
             "SELECT sold_quantity FROM auction_shipment_lots UNION ALL "
             "SELECT waiting_quantity FROM auction_shipment_lots UNION ALL "
             "SELECT quantity FROM auction_result_lines UNION ALL "
+            "SELECT inferred_failure_initial_quantity FROM auction_result_lines UNION ALL "
             "SELECT priced_quantity FROM direct_sale_prices UNION ALL "
             "SELECT quantity FROM auction_follow_up_decisions UNION ALL "
             "SELECT quantity FROM auction_return_arrivals UNION ALL "
@@ -1064,10 +1065,11 @@ def scale_business_values(cursor: Any, quantity_factor: int, price_factor: int) 
         """
         UPDATE auction_result_lines
         SET quantity=quantity*%s,
+            inferred_failure_initial_quantity=inferred_failure_initial_quantity*%s,
             unit_price=unit_price*%s,
             amount=amount*%s
         """,
-        (quantity_factor, price_factor, combined),
+        (quantity_factor, quantity_factor, price_factor, combined),
     )
     cursor.execute("UPDATE direct_sale_prices SET priced_quantity=priced_quantity*%s,unit_price=unit_price*%s,amount=amount*%s", (quantity_factor,price_factor,combined))
     cursor.execute("UPDATE direct_sales SET total_amount=total_amount*%s",(combined,))
