@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
+import { DataTableCreateButton } from "@/shared/ui/DataTableCreateButton";
 import {
   Dialog,
   DialogClose,
@@ -63,13 +64,12 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
       }}
     >
       <DialogTrigger asChild>
-        <button
-          type="button"
-          className="rounded-md bg-[#159447] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#117d3c] disabled:opacity-40"
+        <DataTableCreateButton
+          className="hover:bg-[#117d3c] disabled:opacity-40"
           disabled={!enabled}
         >
           자동 매칭
-        </button>
+        </DataTableCreateButton>
       </DialogTrigger>
       <DialogContent
         className="max-w-md space-y-4 rounded-lg p-5"
@@ -79,8 +79,8 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           경매 결과 자동 매칭
         </DialogTitle>
         <DialogDescription className="text-sm text-[#435047]">
-          음성과 유통(양재)의 전체 미연결 결과를 확인합니다. 바로 연결할 행은
-          확정하고, 사람이 확인할 행은 검토 필요로 표시합니다.
+          전체 미연결 결과를 확인합니다. 바로 연결할 행은 확정하고, 사람이
+          확인할 행은 검토 필요로 표시합니다.
         </DialogDescription>
         {!match.data && !match.isPending && (
           <div aria-live="polite" className="text-sm text-[#435047]">
