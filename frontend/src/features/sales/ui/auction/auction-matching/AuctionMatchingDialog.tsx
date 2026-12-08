@@ -173,14 +173,16 @@ function MatchingWorkspace({
     marketId,
     initialFocus.type === "lot" ? initialKey : `${initialDate}/`,
     lotViewport,
-    referenceId || null,
+    initialFocus.type === "lot" ? { id: initialFocus.id } : undefined,
   );
   const resultWindow = useMatchingBatches(
     "result",
     marketId,
     initialFocus.type === "result" ? initialKey : `${initialDate}/`,
     resultViewport,
-    initialFocus.type === "result" ? initialFocus.id : null,
+    initialFocus.type === "result"
+      ? { id: initialFocus.id }
+      : { groupAnchor: `${initialDate}/` },
   );
   const focusInWindow = (
     focus.type === "lot" ? shipmentWindow : resultWindow

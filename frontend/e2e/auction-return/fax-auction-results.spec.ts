@@ -1012,11 +1012,16 @@ test("prefetches both sides and slides the ten-group window one group at a time"
   await expect.poll(() => requests.size).toBe(4);
 
   const rightGroups = right.getByRole("button", { name: /경매 #/ });
+  const viewport = right.locator("div.overflow-auto");
   await expect(rightGroups.first()).toContainText("경매 #114");
   await expect(rightGroups.last()).toContainText("경매 #123");
-  await right
-    .locator("div.overflow-auto")
-    .evaluate((pane) => (pane.scrollTop = pane.scrollHeight));
+  await expect(
+    right.getByRole("button", { name: /경매 #119/ }),
+  ).toBeInViewport();
+  await expect
+    .poll(() => viewport.evaluate((pane) => pane.scrollTop))
+    .toBeGreaterThan(0);
+  await viewport.evaluate((pane) => (pane.scrollTop = pane.scrollHeight));
   await expect(rightGroups.first()).toContainText("경매 #115");
   await expect(rightGroups.last()).toContainText("경매 #124");
   await expect(rightGroups).toHaveCount(10);

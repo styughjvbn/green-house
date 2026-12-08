@@ -17,6 +17,8 @@ import { toggleKey } from "./matchingPaneStyles";
 
 const WINDOW_SIZE = 10;
 
+type ScrollTarget = { id: number } | { groupAnchor: string };
+
 export type BatchNavigation = {
   pending: boolean;
   error: string;
@@ -52,14 +54,14 @@ export function useMatchingBatches<Side extends MatchingSide>(
   marketId: number,
   initialKey: string,
   viewport: RefObject<HTMLDivElement | null>,
-  initialId?: number | null,
+  initialTarget?: ScrollTarget,
 ) {
   const [anchorKey, setAnchorKey] = useState(initialKey);
   const [windowStart, setWindowStart] = useState<string | null>(null);
   const [closed, setClosed] = useState(() => new Set<string>());
   const [jumpVersion, setJumpVersion] = useState(0);
-  const reveal = useRef(
-    initialId == null ? null : { id: initialId, focus: false },
+  const reveal = useRef<(ScrollTarget & { focus: boolean }) | null>(
+    initialTarget ? { ...initialTarget, focus: false } : null,
   );
   const anchor = useRef<ReturnType<typeof scrollAnchor>>(null);
   const shifting = useRef(false);
@@ -143,18 +145,32 @@ export function useMatchingBatches<Side extends MatchingSide>(
     const pane = viewport.current;
     if (!pane || !pages) return;
     if (reveal.current) {
-      const { id, focus } = reveal.current;
+      const target = reveal.current;
       reveal.current = null;
-      const row = pane.querySelector<HTMLElement>(
-        `[data-match-anchor="row-${id}"]`,
-      );
+      let row;
+      if ("id" in target) {
+        row = pane.querySelector<HTMLElement>(
+          `[data-match-anchor="row-${target.id}"]`,
+        );
+      } else {
+        const groups = pane.querySelectorAll<HTMLElement>(
+          "[data-match-group-key]",
+        );
+        const group =
+          Array.from(groups).find(
+            ({ dataset }) =>
+              dataset.matchGroupKey &&
+              dataset.matchGroupKey >= target.groupAnchor,
+          ) ?? groups[groups.length - 1];
+        row = group?.querySelector("tr");
+      }
       if (row) {
         const box = pane.getBoundingClientRect();
         const bounds = row.getBoundingClientRect();
         pane.scrollBy({
           top: (bounds.top + bounds.bottom - box.top - box.bottom) / 2,
         });
-        if (focus) pane.focus({ preventScroll: true });
+        if (target.focus) pane.focus({ preventScroll: true });
       }
     } else if (anchor.current) {
       const { key, top } = anchor.current;
