@@ -119,7 +119,7 @@ public class AuctionResultLine extends BaseEntity {
   void confirmInferredFailure(int expectedQuantity, LocalDateTime at, String actor) {
     if (!isInferredFailure() || quantity <= 0 || quantity != expectedQuantity)
       throw new ConflictException(
-          "AUCTION_INFERRED_FAILURE_CHANGED", "추정 유찰 수량이 바뀌었습니다. 경매 이력을 다시 확인해 주세요.");
+          "AUCTION_INFERRED_FAILURE_CHANGED", "유찰 추정 수량이 바뀌었습니다. 경매 이력을 다시 확인해 주세요.");
     if (inferredFailureConfirmedAt == null) {
       inferredFailureConfirmedAt = at.truncatedTo(ChronoUnit.MICROS);
       inferredFailureConfirmedBy = actor;

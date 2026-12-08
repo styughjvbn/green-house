@@ -250,7 +250,7 @@ export function AuctionLotDetail({
                                       ) : line.inferredFailure &&
                                         line.inferredFailureConfirmedAt ==
                                           null ? (
-                                        "추정 유찰"
+                                        "유찰 추정"
                                       ) : (
                                         "유찰"
                                       )}

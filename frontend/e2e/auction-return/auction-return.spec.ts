@@ -109,7 +109,7 @@ test("confirms an inferred failure and updates the timeline without a reload", a
   const trigger = page.getByRole("button", { name: "유찰 확인", exact: true });
   const dialog = page.getByRole("dialog", { name: "유찰 확인" });
   await expect(
-    page.getByText("30분 · 추정 유찰", { exact: true }),
+    page.getByText("30분 · 유찰 추정", { exact: true }),
   ).toBeVisible();
   await trigger.click();
   await page.keyboard.press("Escape");

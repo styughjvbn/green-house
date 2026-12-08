@@ -94,7 +94,7 @@ export function EumseongRoundFailures({
           음성 회차 유찰 등록
         </DialogTitle>
         <DialogDescription className="text-sm text-[#435047]">
-          선택한 회차의 낙찰 결과를 확인한 뒤, 결과지에 빠진 잔량을 추정 유찰로
+          선택한 회차의 낙찰 결과를 확인한 뒤, 결과지에 빠진 잔량을 유찰 추정로
           등록합니다.
         </DialogDescription>
         <label className="flex items-center gap-3 text-sm font-medium">

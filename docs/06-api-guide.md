@@ -101,7 +101,7 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 
 `GET /api/auction-results/eumseong-round-failures`는 선택한 음성 경매일의 개최 확인, 결과 대사 상태, 미표기 유찰 대상과 수량을 조회한다. 판매 결과를 확인한 후 같은 경로의 `POST`에 미리보기 버전을 전달한다. 후보가 바뀌었으면 `409 / AUCTION_ROUND_FAILURES_CHANGED`로 다시 조회한다.
 
-`POST /api/auction-lots/{id}/results/{lineId}/confirm-failure`는 화면에서 본 추정 유찰 수량을 받아 현재 LOT 상세를 반환한다. 대사 결과로 수량이 줄거나 추정이 취소됐으면 `409 / AUCTION_INFERRED_FAILURE_CHANGED`로 응답한다. 같은 수량으로 다시 확인하면 최초 확인 이력을 유지한다.
+`POST /api/auction-lots/{id}/results/{lineId}/confirm-failure`는 화면에서 본 유찰 추정 수량을 받아 현재 LOT 상세를 반환한다. 대사 결과로 수량이 줄거나 추정이 취소됐으면 `409 / AUCTION_INFERRED_FAILURE_CHANGED`로 응답한다. 같은 수량으로 다시 확인하면 최초 확인 이력을 유지한다.
 
 경매 결과 입력:
 
