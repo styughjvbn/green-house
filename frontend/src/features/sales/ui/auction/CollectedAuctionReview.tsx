@@ -78,7 +78,7 @@ export function CollectedAuctionReview({
   onOpenMatching,
 }: {
   row: Result;
-  onOpenMatching: (trigger: HTMLButtonElement) => void;
+  onOpenMatching: (trigger: HTMLButtonElement, preferredLotId?: number) => void;
 }) {
   const resultId = row.resultId;
   const client = useQueryClient();
@@ -158,7 +158,7 @@ function ReviewForm({
   pending: boolean;
   onCorrect: (value: Correction) => void;
   onConfirm: (value: Confirm) => void;
-  onOpenMatching: (trigger: HTMLButtonElement) => void;
+  onOpenMatching: (trigger: HTMLButtonElement, preferredLotId?: number) => void;
 }) {
   const [draftAllocations, setDraftAllocations] = useState<Record<
     number,
@@ -333,8 +333,10 @@ function ReviewForm({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={pending}
-                  onClick={(event) => onOpenMatching(event.currentTarget)}
+                  disabled={pending || loading}
+                  onClick={(event) =>
+                    onOpenMatching(event.currentTarget, primaryLotId)
+                  }
                 >
                   LOT 매칭 화면 열기
                 </Button>

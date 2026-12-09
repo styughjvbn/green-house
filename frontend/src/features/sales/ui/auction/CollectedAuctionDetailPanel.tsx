@@ -59,7 +59,10 @@ export function CollectedAuctionDetailPanel({
 }) {
   const resultsViewport = useRef<HTMLDivElement>(null);
   const matchingTrigger = useRef<HTMLButtonElement>(null);
-  const [matching, setMatching] = useState<number | null>(null);
+  const [matching, setMatching] = useState<{
+    resultId: number;
+    preferredLotId?: number;
+  } | null>(null);
   const resultEntry = useAuctionResultEntry();
   const filters: { value: ResultFilter; count?: number }[] = group
     ? [
@@ -214,9 +217,10 @@ export function CollectedAuctionDetailPanel({
               <CollectedAuctionReview
                 key={rowKey(selected)}
                 row={selected}
-                onOpenMatching={(trigger) => {
+                onOpenMatching={(trigger, preferredLotId) => {
+                  if (selected.resultId == null) return;
                   matchingTrigger.current = trigger;
-                  setMatching(selected.resultId ?? null);
+                  setMatching({ resultId: selected.resultId, preferredLotId });
                 }}
               />
             )}
@@ -229,7 +233,8 @@ export function CollectedAuctionDetailPanel({
       )}
       {matching !== null && (
         <AuctionMatchingDialog
-          entry={{ type: "result", id: matching }}
+          entry={{ type: "result", id: matching.resultId }}
+          preferredLotId={matching.preferredLotId}
           onClose={() => setMatching(null)}
           onRestoreFocus={() => {
             if (matchingTrigger.current?.isConnected)

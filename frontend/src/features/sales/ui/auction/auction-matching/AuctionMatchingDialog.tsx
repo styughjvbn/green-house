@@ -34,12 +34,14 @@ const emptyConnections: MatchingConnection[] = [];
 
 export function AuctionMatchingDialog({
   entry,
+  preferredLotId,
   onClose,
   onRestoreFocus,
   onManualResult,
   loading,
 }: {
   entry: FocusedItem;
+  preferredLotId?: number;
   onClose: () => void;
   onRestoreFocus: () => void;
   onManualResult: (
@@ -49,6 +51,21 @@ export function AuctionMatchingDialog({
   loading: boolean;
 }) {
   const { data: context, error } = useQuery(matchingEntryOptions(entry));
+  const hasPreferredLot = entry.type === "result" && preferredLotId != null;
+  const preferredEntry = useQuery({
+    ...matchingEntryOptions({ type: "lot", id: preferredLotId ?? 0 }),
+    enabled: hasPreferredLot,
+  });
+  const waitingForLot = hasPreferredLot && preferredEntry.isPending;
+  const lot = preferredEntry.data;
+  const preferredShipment =
+    hasPreferredLot &&
+    lot?.lotId === preferredLotId &&
+    lot?.marketId === context?.marketId &&
+    lot?.date &&
+    lot.groupKey
+      ? { id: preferredLotId, key: shipmentKey(lot.date, lot.groupKey) }
+      : undefined;
   const [saving, setSaving] = useState(false);
 
   return (
@@ -76,7 +93,7 @@ export function AuctionMatchingDialog({
               {context?.market ?? "출하 및 경매 결과를 조회합니다."}
             </DialogDescription>
           </div>
-          {context ? (
+          {context && !waitingForLot ? (
             <div className="flex shrink-0 gap-3 text-xs text-[#5c6960] max-[720px]:hidden">
               <span className="flex items-center gap-1.5">
                 <span className="w-5 border-t-2 border-[#159447]" />
@@ -93,13 +110,14 @@ export function AuctionMatchingDialog({
             </button>
           )}
         </header>
-        {context?.date && context.marketId != null ? (
+        {context?.date && context.marketId != null && !waitingForLot ? (
           <MatchingWorkspace
             marketId={context.marketId}
             market={context.market ?? ""}
             initialDate={context.date}
             initialGroup={context.groupKey ?? ""}
             initialFocus={entry}
+            preferredShipment={preferredShipment}
             maxSelections={context.maxSelections ?? 50}
             onClose={onClose}
             loading={loading}
@@ -129,6 +147,7 @@ function MatchingWorkspace({
   initialDate,
   initialGroup,
   initialFocus,
+  preferredShipment,
   maxSelections,
   onClose,
   onSavingChange,
@@ -140,6 +159,7 @@ function MatchingWorkspace({
   initialDate: string;
   initialGroup: string;
   initialFocus: FocusedItem;
+  preferredShipment?: { id: number; key: string };
   maxSelections: number;
   onClose: () => void;
   onSavingChange: (saving: boolean) => void;
@@ -171,9 +191,15 @@ function MatchingWorkspace({
   const shipmentWindow = useMatchingBatches(
     "lot",
     marketId,
-    initialFocus.type === "lot" ? initialKey : `${initialDate}/`,
+    initialFocus.type === "lot"
+      ? initialKey
+      : (preferredShipment?.key ?? `${initialDate}/`),
     lotViewport,
-    initialFocus.type === "lot" ? { id: initialFocus.id } : undefined,
+    initialFocus.type === "lot"
+      ? { id: initialFocus.id }
+      : preferredShipment
+        ? { id: preferredShipment.id }
+        : { groupAnchor: `${initialDate}/` },
   );
   const resultWindow = useMatchingBatches(
     "result",
@@ -258,6 +284,12 @@ function MatchingWorkspace({
       ? [focus.id]
       : focusedEdges?.flatMap(({ lotId }) => (lotId == null ? [] : [lotId])),
   );
+  if (
+    focus.type === "result" &&
+    focus.id === initialFocus.id &&
+    preferredShipment
+  )
+    highlightedLots.add(preferredShipment.id);
   const highlightedResults = new Set(
     focus.type === "result"
       ? [focus.id]

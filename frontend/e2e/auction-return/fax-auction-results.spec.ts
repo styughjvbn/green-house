@@ -541,6 +541,20 @@ test("reviewer can split a collected result and confirm the allocation", async (
     page,
     { marketId: 3, date: "2026-06-21", market: "유통(양재)", resultId: 42 },
     () => ({
+      shipmentGroups: Array.from({ length: 16 }, (_, index) => ({
+        shipmentDate: `2026-06-${String(index + 1).padStart(2, "0")}`,
+        shipmentId: index + 1,
+        lots:
+          index === 0
+            ? [
+                ...Array.from({ length: 26 }, (_, lot) => ({
+                  lotId: 200 + lot,
+                  variety: "다른 품종",
+                })),
+                { lotId: 51, variety: "미니퍼플", selectable: true },
+              ]
+            : [{ lotId: 300 + index, variety: "다른 품종" }],
+      })),
       auctionGroups: [
         {
           auctionDate: "2026-06-21",
@@ -565,6 +579,18 @@ test("reviewer can split a collected result and confirm the allocation", async (
       ],
     }),
   );
+  await page.route("**/api/auction-matching/entry?lotId=51", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          marketId: 3,
+          date: "2026-06-01",
+          lotId: 51,
+          groupKey: String(1).padStart(19, "0"),
+        },
+      },
+    }),
+  );
 
   await page.goto("/sales/auction-results");
   await page.getByRole("button", { name: /233-10.*상세 보기/ }).click();
@@ -587,6 +613,9 @@ test("reviewer can split a collected result and confirm the allocation", async (
   });
   await openMatching.click();
   const matching = page.getByRole("dialog", { name: "경매 결과 대사" });
+  const preferredLot = matching.getByRole("button", { name: "LOT #51 선택" });
+  await expect(preferredLot).toBeInViewport();
+  await expect(preferredLot).toHaveAttribute("aria-pressed", "false");
   await expect(
     matching.getByRole("rowheader", { name: "233-10", exact: true }),
   ).toBeInViewport();
