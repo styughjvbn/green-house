@@ -622,6 +622,7 @@ function MatchingWorkspace({
             : undefined)
         }
         manualAction={
+          /* TODO: 직접 입력 방식을 정리한 뒤 매칭 하단의 진입 버튼을 복구한다.
           <button
             ref={directTrigger}
             type="button"
@@ -638,6 +639,8 @@ function MatchingWorkspace({
               ? "출하 품목 조회 중…"
               : "직접 입력"}
           </button>
+          */
+          null
         }
         onConfirm={confirmSelection}
       />
