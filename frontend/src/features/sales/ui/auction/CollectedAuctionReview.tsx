@@ -29,18 +29,20 @@ const matchingReasonLabels: Record<
   NonNullable<Review["matchingReason"]>,
   string
 > = {
-  UNIQUE_SPLIT: "여러 lot의 남은 수량을 합치면 결과 수량과 정확히 일치합니다.",
+  UNIQUE_SPLIT:
+    "여러 출하 품목의 남은 수량을 합치면 결과 수량과 정확히 일치합니다.",
   COMMON_FEASIBLE_BATCH:
-    "경매일 순으로 수량을 비교해 연결 가능한 lot를 추천했습니다.",
+    "경매일 순으로 수량을 비교해 연결 가능한 출하 품목을 추천했습니다.",
   UNIQUE_FAILED_CANDIDATE:
     "경매일 당시 잔량과 품종·등급이 맞는 유찰 후보입니다.",
-  NO_CANDIDATES: "경매 회차와 품종·등급 조건에 맞는 lot가 없습니다.",
+  NO_CANDIDATES: "경매 회차와 품종·등급 조건에 맞는 출하 품목이 없습니다.",
   INSUFFICIENT_QUANTITY:
-    "후보 lot 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
+    "후보 품목 한 건의 잔량으로 결과 전량을 연결하기 어렵습니다.",
   MULTIPLE_ALLOCATIONS:
-    "가능한 배분이 여러 가지입니다. 연결할 lot를 확인해주세요.",
+    "가능한 배분이 여러 가지입니다. 연결할 출하 품목을 확인해주세요.",
   SEARCH_LIMIT: "한 번에 비교할 자료가 많아 수동 검토가 필요합니다.",
-  HISTORICAL_REVIEW: "당시 잔량으로 찾은 lot에 이후 경매 이력이 있습니다.",
+  HISTORICAL_REVIEW:
+    "당시 잔량으로 찾은 출하 품목에 이후 경매 이력이 있습니다.",
   REVIEW_REQUIRED: "원문이나 정정값을 확인해주세요.",
 };
 
@@ -49,14 +51,14 @@ const automaticReviewReasonLabels: Record<
   string
 > = {
   WEAK_VARIETY_AND_GRADE:
-    "원문의 품종과 등급만으로 추천 LOT를 확인하기 어렵습니다.",
+    "원문의 품종과 등급만으로 추천 품목을 확인하기 어렵습니다.",
   MEMO_CONFLICTS_WITH_PRINTED_VARIETY:
     "원문에 인쇄된 품종과 메모로 해석한 품종이 다릅니다.",
   INHERITED_MEMO: "이전 행의 메모를 적용했습니다.",
-  MULTIPLE_LOTS: "결과 수량을 여러 LOT에 나눠야 합니다.",
+  MULTIPLE_LOTS: "결과 수량을 여러 출하 품목에 나눠야 합니다.",
   HISTORICAL_ALLOCATION: "기존 경매 이력을 확인해야 합니다.",
   EARLIER_RESULT_REQUIRES_REVIEW:
-    "같은 LOT의 더 이른 경매 결과를 먼저 확인해주세요.",
+    "같은 출하 품목의 더 이른 경매 결과를 먼저 확인해주세요.",
 };
 
 const field = "min-w-0 rounded-md border border-input px-2 py-1.5 text-sm";
@@ -201,9 +203,9 @@ function ReviewForm({
           <OriginalReading row={row} review={review} />
           <section
             className="border-border flex min-w-0 flex-col gap-2 border-t pt-2.5 @[28rem]:border-t-0 @[28rem]:border-l @[28rem]:pt-0 @[28rem]:pl-3"
-            aria-label="LOT 연결 정보"
+            aria-label="출하 품목 연결 정보"
           >
-            <h4 className="text-xs font-semibold">LOT 연결 정보</h4>
+            <h4 className="text-xs font-semibold">출하 품목 연결 정보</h4>
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
               <DetailItem name="연결 상태">
                 <span className={status && statusStyles[status]}>
@@ -215,7 +217,7 @@ function ReviewForm({
                 {numberLabel(values?.quantity ?? row.quantity, "분")}
               </DetailItem>
               {existing.length > 0 ? (
-                <DetailItem name="연결 LOT">
+                <DetailItem name="연결된 품목">
                   <ul className="space-y-1">
                     {existing.map(
                       ({ lotId, quantity }) =>
@@ -231,7 +233,7 @@ function ReviewForm({
               ) : (
                 primaryLotId != null && (
                   <DetailItem
-                    name={recommended.length ? "추천 LOT" : "후보 LOT"}
+                    name={recommended.length ? "추천 품목" : "후보 품목"}
                   >
                     <LotLink id={primaryLotId} />
                     {primaryCandidate?.varietyName &&
@@ -264,12 +266,12 @@ function ReviewForm({
             )}
             {loading && (
               <p role="status" className="text-muted-foreground text-xs">
-                LOT 연결 정보를 불러오는 중입니다.
+                출하 품목 연결 정보를 불러오는 중입니다.
               </p>
             )}
             {review.correctable && !loading && !lotRows.length && (
               <p className="text-muted-foreground text-xs">
-                연결할 출하 LOT 후보가 없습니다.
+                연결할 출하 품목 후보가 없습니다.
               </p>
             )}
             {error && (
@@ -287,7 +289,7 @@ function ReviewForm({
                     onOpenMatching(event.currentTarget, primaryLotId)
                   }
                 >
-                  LOT 매칭 화면 열기
+                  출하 품목 매칭 화면 열기
                 </Button>
               </div>
             )}
@@ -504,7 +506,7 @@ function DetailItem({ name, children }: { name: string; children: ReactNode }) {
 function LotLink({ id }: { id: number }) {
   return (
     <Link className={link} href={salesHref("auction", { lotId: id }) as Route}>
-      LOT #{id}
+      출하 품목 #{id}
     </Link>
   );
 }

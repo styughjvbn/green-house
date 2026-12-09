@@ -228,7 +228,7 @@ function auctionItemColumns(): ColumnDef<SalesSlipItem, unknown>[] {
     ),
     {
       id: "auctionLotLink",
-      header: "lot",
+      header: "출하 품목",
       size: 90,
       cell: ({ row }) =>
         row.original.auctionShipmentLotId == null ? (

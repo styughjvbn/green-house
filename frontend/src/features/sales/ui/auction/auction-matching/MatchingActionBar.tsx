@@ -40,7 +40,7 @@ export function MatchingActionBar({
   const busy = pending || directPending;
   const confirmDescription =
     lot && count > 0
-      ? `LOT #${lot.lotId}에 결과 ${count}건 · ${formatAmount(quantity)}분 연결`
+      ? `출하 품목 #${lot.lotId}에 결과 ${count}건 · ${formatAmount(quantity)}분 연결`
       : undefined;
 
   return (
@@ -48,12 +48,12 @@ export function MatchingActionBar({
       aria-label="연결할 항목"
       className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1.5 rounded-lg border border-[#dfe5dc] bg-[#f7f9f6] px-3 py-2.5 min-[721px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] min-[721px]:gap-x-4"
     >
-      <section aria-label="연결할 LOT" className="min-w-0">
-        <h3 className="text-xs font-medium text-[#5c6960]">연결할 LOT</h3>
+      <section aria-label="연결할 출하 품목" className="min-w-0">
+        <h3 className="text-xs font-medium text-[#5c6960]">연결할 출하 품목</h3>
         {lot ? (
           <>
             <p className="mt-0.5 text-sm font-semibold break-words">
-              LOT #{lot.lotId}
+              출하 품목 #{lot.lotId}
               {lot.variety && ` · ${lot.variety}`}
             </p>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-[#5c6960]">
@@ -61,7 +61,7 @@ export function MatchingActionBar({
                 연결 가능 {formatAmount(waiting)}분
               </span>
               <details>
-                <summary className="cursor-pointer">LOT 상세</summary>
+                <summary className="cursor-pointer">출하 품목 상세</summary>
                 <p className="tabular-nums">
                   출하 {formatAmount(lot.shipped)}분 · 판매{" "}
                   {formatAmount(lot.sold)}분 · 반환 {formatAmount(lot.returned)}
@@ -74,7 +74,9 @@ export function MatchingActionBar({
             </div>
           </>
         ) : (
-          <p className="mt-0.5 text-sm text-[#68756c]">출하 LOT를 선택하세요</p>
+          <p className="mt-0.5 text-sm text-[#68756c]">
+            출하 품목을 선택하세요
+          </p>
         )}
       </section>
       <ArrowLeft size={18} aria-hidden="true" className="mt-4 text-[#7c8a7f]" />

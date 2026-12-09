@@ -154,13 +154,13 @@ export function AuctionResultDialog({
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
-              LOT #{lot.id}
+              출하 품목 #{lot.id}
             </p>
             <DialogTitle className="mt-1 text-xl font-semibold">
               경매 결과 입력
             </DialogTitle>
             <DialogDescription className="sr-only">
-              선택한 LOT의 경매 결과를 직접 입력합니다.
+              선택한 출하 품목의 경매 결과를 직접 입력합니다.
             </DialogDescription>
           </div>
         </div>

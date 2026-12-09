@@ -130,7 +130,7 @@ export function AuctionMatchingDialog({
                       aria-hidden="true"
                       className={`h-3 w-5 rounded-sm border ${background} ${swatchBorder}`}
                     />
-                    {label} LOT
+                    {label} 품목
                   </span>
                 ),
               )}
@@ -436,8 +436,8 @@ function MatchingWorkspace({
       setPicked(new Map());
       setNotice(
         confirmation.allocations.length === 1
-          ? `LOT #${confirmation.allocations[0].lotId}에 1건을 연결했습니다.`
-          : `${confirmation.allocations.length}개 LOT에 ${formatAmount(confirmed.values?.quantity)}분을 배분했습니다.`,
+          ? `출하 품목 #${confirmation.allocations[0].lotId}에 1건을 연결했습니다.`
+          : `${confirmation.allocations.length}개 출하 품목에 ${formatAmount(confirmed.values?.quantity)}분을 배분했습니다.`,
       );
       await refreshMatching();
     },
@@ -464,7 +464,7 @@ function MatchingWorkspace({
     onSuccess: async (receipt) => {
       setPicked(new Map());
       setNotice(
-        `LOT #${lotId}에 ${receipt.confirmedCount ?? 0}건을 연결했습니다.`,
+        `출하 품목 #${lotId}에 ${receipt.confirmedCount ?? 0}건을 연결했습니다.`,
       );
       await refreshMatching();
     },
@@ -502,9 +502,9 @@ function MatchingWorkspace({
 
     const available = candidate?.availableQuantity ?? currentLot.waiting ?? 0;
     if (quantity > available)
-      return `선택 수량이 LOT 연결 가능 수량보다 ${formatAmount(quantity - available)}분 많습니다.`;
+      return `선택 수량이 출하 품목의 연결 가능 수량보다 ${formatAmount(quantity - available)}분 많습니다.`;
 
-    return "선택한 결과의 판독값과 LOT 출하일을 확인해 주세요.";
+    return "선택한 결과의 판독값과 출하 품목의 출하일을 확인해 주세요.";
   })();
 
   function confirmSelection() {
@@ -633,15 +633,15 @@ function MatchingWorkspace({
             }}
           >
             {directId !== null && direct.isPending
-              ? "LOT 조회 중…"
+              ? "출하 품목 조회 중…"
               : "직접 입력"}
           </button>
         }
         onConfirm={confirmSelection}
       />
-      {/* TODO: 분할 배분 UX를 재검토한 뒤 LOT 요약의 진입 버튼과 다이얼로그를 연결한다.
+      {/* TODO: 분할 배분 UX를 재검토한 뒤 출하 품목 요약의 진입 버튼과 다이얼로그를 연결한다.
         <button type="button" onClick={() => setSplitOpen(true)}>
-          여러 LOT로 나누기
+          여러 품목으로 나누기
         </button>
         {splitOpen && resultId != null && (
           <ResultSplitAllocationDialog
@@ -665,7 +665,9 @@ function MatchingWorkspace({
           onSubmit={async (payload) => {
             await onManualResult(directId, payload);
             setPicked(new Map());
-            setNotice(`LOT #${directId}에 직접 입력한 결과를 저장했습니다.`);
+            setNotice(
+              `출하 품목 #${directId}에 직접 입력한 결과를 저장했습니다.`,
+            );
           }}
         />
       )}

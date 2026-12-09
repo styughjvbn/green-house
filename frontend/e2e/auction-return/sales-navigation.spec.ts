@@ -50,6 +50,10 @@ test.skip("one sales menu keeps auction settlement and adds payments", async ({
 test("auction slip editor omits price and total fields", async ({ page }) => {
   await page.goto("/sales/slips");
   await page.getByRole("button", { name: "전표 작성", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "전표 등록", exact: true })
+    .getByRole("button", { name: /^직접 입력/ })
+    .click();
   const form = page.getByRole("dialog", { name: "전표 작성", exact: true });
   await expect(
     form.getByRole("spinbutton", { name: "단가", exact: true }),
@@ -102,7 +106,9 @@ test.skip("payments keep receipt selection across views, allocation and target t
   ).toBeVisible();
   await page.getByRole("link", { name: "배분 대상 보기", exact: true }).click();
   await expect(page).toHaveURL(/\/sales\/slips\?slipId=11&paymentPage=0$/);
-  await expect(page.getByText("LOT #TEST-11", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("출하 품목 #TEST-11", { exact: true }),
+  ).toBeVisible();
   const history = page
     .locator("p")
     .filter({ hasText: /^수납 이력 · 총/ })
@@ -141,7 +147,7 @@ test.skip("payment workspace uses separate panels on desktop and stacks without 
   ).toBeFocused();
 });
 
-test("auction documents show linked lot facts and navigate to the exact lot", async ({
+test("auction documents show the linked shipment item and open its details", async ({
   page,
   request,
 }) => {
@@ -158,6 +164,9 @@ test("auction documents show linked lot facts and navigate to the exact lot", as
     await expect(
       page.getByRole("columnheader", { name: /^반환 / }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: /^출하 품목 / }),
+    ).toBeVisible();
     const cells = row.getByRole("cell");
     await expect(cells.nth(5)).toHaveText("0");
     await expect(cells.nth(6)).toHaveText("30");
@@ -165,7 +174,9 @@ test("auction documents show linked lot facts and navigate to the exact lot", as
     const link = row.getByRole("link", { name: "상세 보기", exact: true });
     await expect(link).toHaveAttribute("href", "/sales/auction?lotId=42");
     await link.click();
-    await expect(page.getByText("LOT #42", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("출하 품목 #42", { exact: true }),
+    ).toBeVisible();
     await page.goBack();
     await expect(row.getByText("재경매대기", { exact: true })).toBeVisible();
   }

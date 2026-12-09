@@ -104,7 +104,7 @@ export function AuctionFollowUpDialog({
       >
         <DialogTitle className="pr-10 text-lg font-bold">{title}</DialogTitle>
         <DialogDescription className="mt-2 text-sm text-[#68756c]">
-          LOT #{lot.id} · {lot.varietyName}
+          출하 품목 #{lot.id} · {lot.varietyName}
         </DialogDescription>
         {mode === "arrival" ? (
           <SalesReturnArrivalForm

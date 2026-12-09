@@ -231,7 +231,7 @@ public class AuctionFollowUpService {
   }
 
   private NotFoundException missingLot() {
-    return new NotFoundException("경매 출하 lot를 찾을 수 없습니다.");
+    return new NotFoundException("경매 출하 품목을 찾을 수 없습니다.");
   }
 
   private String fingerprint(String key, Object value) {

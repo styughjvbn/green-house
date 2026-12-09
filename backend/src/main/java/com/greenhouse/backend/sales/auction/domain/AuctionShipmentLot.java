@@ -174,7 +174,7 @@ public class AuctionShipmentLot extends BaseEntity {
       throw new ConflictException(
           "COLLECTED_RESULT_ALREADY_RECORDED", "같은 경매일에 수집 결과가 이미 반영되었습니다.");
     if (getWaitingQuantity() <= 0)
-      throw new IllegalArgumentException("대기 수량이 없는 lot에는 경매 결과를 추가할 수 없습니다.");
+      throw new IllegalArgumentException("대기 수량이 없는 출하 품목에는 경매 결과를 추가할 수 없습니다.");
     int waitingQuantity = getWaitingQuantity();
     int attemptNo = resolveAttemptNo(requestedAttemptNo);
     validateAttemptNo(auctionDate, attemptNo);
@@ -322,7 +322,7 @@ public class AuctionShipmentLot extends BaseEntity {
         || quantity < 1
         || quantity > collectedResultCapacity(date, attempts, unitPrice > 0 && !automatic))
       throw new ConflictException(
-          "COLLECTED_RESULT_CAPACITY_CHANGED", "lot의 경매 결과 반영 가능 수량이 바뀌었습니다.");
+          "COLLECTED_RESULT_CAPACITY_CHANGED", "출하 품목의 경매 결과 반영 가능 수량이 바뀌었습니다.");
     int amount = soldAmount(quantity, unitPrice);
     var attempt = collectedAttempt(date);
     var line =
@@ -694,7 +694,7 @@ public class AuctionShipmentLot extends BaseEntity {
     }
     if (!isQuantityAdjustmentAllowed()) {
       throw new ConflictException(
-          "AUCTION_QUANTITY_ADJUSTMENT_LOCKED", "경매 결과 또는 반환 확인 이력이 있는 lot의 수량은 직접 보정할 수 없습니다.");
+          "AUCTION_QUANTITY_ADJUSTMENT_LOCKED", "경매 결과 또는 반환 확인 이력이 있는 출하 품목의 수량은 직접 보정할 수 없습니다.");
     }
     int previousSold = soldQuantity;
     int previousWaiting = waitingQuantity;

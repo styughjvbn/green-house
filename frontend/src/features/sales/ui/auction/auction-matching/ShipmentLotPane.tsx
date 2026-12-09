@@ -104,14 +104,14 @@ export function ShipmentLotPane({
   return (
     <section
       className={`${pane} col-start-1 row-start-1`}
-      aria-label="출하 LOT 목록"
+      aria-label="출하 품목 목록"
     >
       <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 className="text-sm font-bold">출하 LOT 목록</h3>
+            <h3 className="text-sm font-bold">출하 품목 목록</h3>
             <span className="text-xs text-[#5c6960] tabular-nums">
-              전표 {formatAmount(slipCount)}건 · LOT {formatAmount(lotCount)}개
+              전표 {formatAmount(slipCount)}건 · 품목 {formatAmount(lotCount)}개
               {withoutSlipCount > 0 &&
                 ` · 전표 없는 출하 ${formatAmount(withoutSlipCount)}건`}
             </span>
@@ -132,8 +132,8 @@ export function ShipmentLotPane({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className={input}
-            aria-label="출하 LOT 검색"
-            placeholder="LOT, 전표, 품종 검색"
+            aria-label="출하 품목 검색"
+            placeholder="품목 번호, 전표, 품종 검색"
           />
         </div>
       </div>
@@ -146,7 +146,7 @@ export function ShipmentLotPane({
       >
         {shown.length === 0 && (
           <p className="p-3 text-xs text-[#68756c]">
-            표시할 출하 LOT가 없습니다.
+            표시할 출하 품목이 없습니다.
           </p>
         )}
         <table className="w-full min-w-[360px] table-fixed border-separate border-spacing-0 text-xs">
@@ -157,13 +157,19 @@ export function ShipmentLotPane({
           </colgroup>
           <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
             <tr>
-              {["LOT", "품종 / 속", "등급", "출하", "판매", "대기", "상태"].map(
-                (label) => (
-                  <th scope="col" key={label} className={headCell}>
-                    {label}
-                  </th>
-                ),
-              )}
+              {[
+                "번호",
+                "품종 / 속",
+                "등급",
+                "출하",
+                "판매",
+                "대기",
+                "상태",
+              ].map((label) => (
+                <th scope="col" key={label} className={headCell}>
+                  {label}
+                </th>
+              ))}
             </tr>
           </thead>
           {shown.map((group) => {
@@ -242,8 +248,8 @@ export function ShipmentLotPane({
                         <button
                           type="button"
                           aria-pressed={selected}
-                          aria-label={`LOT #${id} 선택`}
-                          aria-description={candidate && `${candidate} LOT`}
+                          aria-label={`출하 품목 #${id} 선택`}
+                          aria-description={candidate && `${candidate} 품목`}
                           className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
                           disabled={pending}
                           onClick={(event) => {

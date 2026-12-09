@@ -146,7 +146,7 @@ export function AuctionResultPane({
                 "등급",
                 "수량",
                 "단가",
-                "연결 LOT",
+                "연결 품목",
               ].map((label) => (
                 <th scope="col" key={label} className={headCell}>
                   <span className={label === "선택" ? "sr-only" : undefined}>
@@ -261,7 +261,7 @@ export function AuctionResultPane({
                               <span
                                 key={edge.lotId}
                                 className="block whitespace-nowrap"
-                                title={`LOT #${edge.lotId} · ${edge.quantity}분`}
+                                title={`출하 품목 #${edge.lotId} · ${edge.quantity}분`}
                               >
                                 #{edge.lotId}
                               </span>

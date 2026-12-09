@@ -105,7 +105,7 @@ public class AuctionMatchingWorkspaceService {
   public MatchingContext context(long referenceLotId) {
     var reference =
         lots.findWithDetailsById(referenceLotId)
-            .orElseThrow(() -> new NotFoundException("기준 출하 LOT를 찾을 수 없습니다."));
+            .orElseThrow(() -> new NotFoundException("기준 출하 품목을 찾을 수 없습니다."));
     var shipment = reference.getShipment();
     var date = shipment.getShipmentDate();
     var from = date.minusMonths(1);
@@ -191,11 +191,11 @@ public class AuctionMatchingWorkspaceService {
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public MatchingEntry entry(Long lotId, Long resultId) {
     if ((lotId == null) == (resultId == null))
-      throw new IllegalArgumentException("출하 LOT 또는 경매 결과 중 하나를 선택해주세요.");
+      throw new IllegalArgumentException("출하 품목 또는 경매 결과 중 하나를 선택해 주세요.");
     if (lotId != null) {
       var lot =
           lots.findWithDetailsById(lotId)
-              .orElseThrow(() -> new NotFoundException("기준 출하 LOT를 찾을 수 없습니다."));
+              .orElseThrow(() -> new NotFoundException("기준 출하 품목을 찾을 수 없습니다."));
       var shipment = lot.getShipment();
       long partnerId = shipment.getAuctionHouseId();
       var slipId =

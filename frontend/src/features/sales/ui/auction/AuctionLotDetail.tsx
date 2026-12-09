@@ -81,7 +81,7 @@ export function AuctionLotDetail({
   });
 
   if (!lot) {
-    return <DetailEmpty>조회할 lot를 선택하세요.</DetailEmpty>;
+    return <DetailEmpty>조회할 출하 품목을 선택하세요.</DetailEmpty>;
   }
 
   const currentLot = lot;
@@ -103,7 +103,7 @@ export function AuctionLotDetail({
     <>
       <DetailCard>
         <DetailHeader
-          eyebrow={`LOT #${currentLot.id}`}
+          eyebrow={`출하 품목 #${currentLot.id}`}
           eyebrowAside={
             <AuctionLotStatusBadge
               size="compact"

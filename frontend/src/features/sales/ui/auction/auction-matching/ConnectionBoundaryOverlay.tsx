@@ -12,7 +12,7 @@ export function ConnectionBoundaryOverlay({
   return boundaries.map((boundary) => {
     const above = boundary.direction === "ABOVE";
     const Arrow = above ? ArrowUp : ArrowDown;
-    const target = boundary.side === "lot" ? "LOT" : "결과";
+    const target = boundary.side === "lot" ? "출하 품목" : "결과";
     return (
       <button
         key={boundary.direction}

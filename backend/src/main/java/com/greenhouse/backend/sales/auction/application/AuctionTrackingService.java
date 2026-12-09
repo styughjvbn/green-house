@@ -297,7 +297,7 @@ public class AuctionTrackingService {
   private AuctionShipmentLot findLot(Long id) {
     return lotRepository
         .findWithDetailsById(id)
-        .orElseThrow(() -> new NotFoundException("경매 출하 lot를 찾을 수 없습니다."));
+        .orElseThrow(() -> new NotFoundException("경매 출하 품목을 찾을 수 없습니다."));
   }
 
   private void loadWriteResponseDetails(AuctionShipmentLot lot) {
@@ -309,7 +309,7 @@ public class AuctionTrackingService {
   private AuctionShipmentLot findLotForUpdate(Long id) {
     return lotRepository
         .findForUpdateById(id)
-        .orElseThrow(() -> new NotFoundException("경매 출하 lot를 찾을 수 없습니다."));
+        .orElseThrow(() -> new NotFoundException("경매 출하 품목을 찾을 수 없습니다."));
   }
 
   private List<AuctionLotResponse> assembleLots(List<AuctionShipmentLot> lots) {

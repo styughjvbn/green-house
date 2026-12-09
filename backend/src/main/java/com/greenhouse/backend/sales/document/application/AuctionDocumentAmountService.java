@@ -40,7 +40,7 @@ public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
             id -> {
               var target = lockDocument(id);
               if (!target.lotIds().contains(lotId))
-                throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+                throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
               return target;
             });
   }
@@ -51,14 +51,14 @@ public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
         documents.findAuctionDocumentIdsByLotIds(lotIds).stream().map(this::lockDocument).toList();
     var linked =
         targets.stream().flatMap(target -> target.lotIds().stream()).collect(Collectors.toSet());
-    if (!linked.containsAll(lotIds)) throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+    if (!linked.containsAll(lotIds)) throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
     return targets;
   }
 
   private Target lockDocument(Long id) {
     var document = loader.getForUpdate(id);
     if (document.getSalesType() != SalesType.AUCTION)
-      throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+      throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
     var lotIds =
         document.getItems().stream()
             .map(SalesSlipItem::getAuctionShipmentLotId)

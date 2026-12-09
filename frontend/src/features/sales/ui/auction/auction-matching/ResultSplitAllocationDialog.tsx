@@ -97,7 +97,9 @@ export function ResultSplitAllocationDialog({
         }}
       >
         <header className="space-y-1 border-b border-[#dfe5dc] px-4 py-3">
-          <DialogTitle className="font-semibold">여러 LOT로 나누기</DialogTitle>
+          <DialogTitle className="font-semibold">
+            여러 품목으로 나누기
+          </DialogTitle>
           <DialogDescription className="text-muted-foreground text-sm">
             {resultNumber && `${resultNumber} · `}경매 결과{" "}
             {formatAmount(quantity)}분
@@ -123,7 +125,7 @@ export function ResultSplitAllocationDialog({
                   >
                     <div className="min-w-0">
                       <p className="font-medium">
-                        LOT #{lotId}
+                        출하 품목 #{lotId}
                         {varietyName && ` · ${varietyName}`}
                         {recommended[lotId] && " · 추천"}
                       </p>
@@ -141,7 +143,7 @@ export function ResultSplitAllocationDialog({
                     <label className="flex shrink-0 items-center gap-1">
                       배분
                       <input
-                        aria-label={`LOT #${lotId} 배분 수량`}
+                        aria-label={`출하 품목 #${lotId} 배분 수량`}
                         type="number"
                         min={0}
                         max={availableQuantity}
