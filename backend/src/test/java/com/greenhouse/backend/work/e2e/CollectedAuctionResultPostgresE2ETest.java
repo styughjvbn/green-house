@@ -721,7 +721,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void separatesWeakEvidenceAndMemoReviewsFromSafeAutomaticConfirmations() throws Exception {
+  void automaticallyConfirmsInheritedMemosWithoutOtherReviewReasons() throws Exception {
     var partner =
         partners.saveAndFlush(
             new BusinessPartner("음성", PartnerType.AUCTION_HOUSE, null, null, null, null));
@@ -730,7 +730,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     var ca15 = new AuctionShipmentLot("카틀레야", "CA15", "2송이", null, 45);
     shipment.addLot(ca15);
     shipments.saveAndFlush(shipment);
-    shipment(partner.getId(), 15, "상-", "레니마커스");
+    var safeLot = shipment(partner.getId(), 30, "상-", "레니마커스").lot();
     varieties.saveAndFlush(
         new Variety("FAX-PRINTED", "카틀레야", "원문품종", null, "3치", true, null, null));
     var payload =
@@ -743,19 +743,53 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
            "grade":"2송이","quantity":15,"unitPrice":5000,"saleAmount":75000},
           {"page":1,"row":3,"auctionNumber":"244-10","itemName":"퍼플",
            "grade":"특상","quantity":15,"unitPrice":5000,"saleAmount":75000},
-          {"page":1,"row":4,"auctionNumber":"244-20","itemName":"레니마커스",
+          {"page":1,"row":4,"auctionNumber":"244-20","itemName":"기타란",
+           "grade":"상","memo":"레니마커스","quantity":15,"unitPrice":5000,"saleAmount":75000},
+          {"page":1,"row":5,"auctionNumber":"244-30","itemName":"기타란",
            "grade":"상","quantity":15,"unitPrice":5000,"saleAmount":75000},
-          {"page":1,"row":5,"auctionNumber":"246-10","itemName":"원문 품종",
+          {"page":1,"row":6,"auctionNumber":"246-10","itemName":"원문 품종",
            "grade":"2송이","memo":"CA15","quantity":15,"unitPrice":5000,"saleAmount":75000}]}
         """);
     imports.store(
         new Document("review-policy", "review-policy/fax.tif", 1, Instant.EPOCH, payload));
 
+    long safeInheritedId = results.rows(AUCTION, "음성", "244-30", null, 0, 1).getFirst().id();
+    long conflictingInheritedId = results.rows(AUCTION, "음성", "241-70", null, 0, 1).getFirst().id();
     var preview = autoMatch.preview();
-    assertThat(preview.proposedCount()).isEqualTo(1);
+    assertThat(
+            results.recordMatchReview(
+                results.get(safeInheritedId),
+                null,
+                preview.rulesVersion(),
+                List.of(AutomaticReviewReason.INHERITED_MEMO)))
+        .isTrue();
+    assertThat(
+            results.recordMatchReview(
+                results.get(conflictingInheritedId),
+                null,
+                preview.rulesVersion(),
+                List.of(
+                    AutomaticReviewReason.INHERITED_MEMO,
+                    AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY)))
+        .isTrue();
+    assertThat(results.rows(AUCTION, "음성", "244-30", "MATCH_PENDING", 0, 1)).hasSize(1);
+    assertThat(review.detail(safeInheritedId).automaticReviewReasons()).isEmpty();
+    assertThat(results.rows(AUCTION, "음성", "241-70", "REVIEW_REQUIRED", 0, 1)).hasSize(1);
+    assertThat(results.get(conflictingInheritedId).automaticReviewReasons())
+        .containsExactly(AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY);
+
+    assertThat(preview.proposedCount()).isEqualTo(2);
     assertThat(preview.reviewCount()).isEqualTo(4);
     assertThat(autoMatch.autoMatch("reviewer", preview.rulesVersion()).confirmedCount())
-        .isEqualTo(1);
+        .isEqualTo(2);
+    assertThat(review.detail(safeInheritedId).allocations())
+        .containsExactly(new CollectedAuctionAllocation(safeLot, 15));
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT confirmation #>> '{appliedMemoSource,row}' FROM auction_collected_results WHERE id = ?",
+                String.class,
+                safeInheritedId))
+        .isEqualTo("4");
     var rows = results.rows(AUCTION, "음성", null, "REVIEW_REQUIRED", 0, 10);
     assertThat(rows)
         .extracting(row -> row.raw().auctionNumber())
@@ -768,9 +802,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     assertThat(conflict.confirmable()).isTrue();
     var inherited = review.detail(rows.get(1).id());
     assertThat(inherited.automaticReviewReasons())
-        .containsExactlyInAnyOrder(
-            AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY,
-            AutomaticReviewReason.INHERITED_MEMO);
+        .containsExactly(AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY);
     assertThat(inherited.appliedMemoSource().row()).isEqualTo(1);
     var weak = review.detail(rows.get(2).id());
     assertThat(weak.automaticReviewReasons())

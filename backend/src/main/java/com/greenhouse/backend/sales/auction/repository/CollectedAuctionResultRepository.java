@@ -49,7 +49,7 @@ public class CollectedAuctionResultRepository {
                       AND (r.automatic_match_review ->> 'correctionId')::bigint IS NOT DISTINCT FROM (
                           SELECT max(id) FROM auction_collected_corrections WHERE observation_id = source.id
                       )
-                    THEN r.automatic_match_review -> 'reasons'
+                    THEN NULLIF((r.automatic_match_review -> 'reasons') - 'INHERITED_MEMO', '[]'::jsonb)
                END AS automatic_review_reasons
           FROM auction_collected_results r
           CROSS JOIN LATERAL (

@@ -266,7 +266,6 @@ public final class AuctionLotMatcher {
           && chosen.stream()
               .anyMatch(id -> !printed.equals(evidence.variety(lotById.get(id).variety()))))
         reasons.add(AutomaticReviewReason.MEMO_CONFLICTS_WITH_PRINTED_VARIETY);
-      if (row.inheritedMemo()) reasons.add(AutomaticReviewReason.INHERITED_MEMO);
       if (chosen.size() > 1) reasons.add(AutomaticReviewReason.MULTIPLE_LOTS);
       // A committed later attempt would make an earlier review impossible to confirm.
       if (chosen.stream()
