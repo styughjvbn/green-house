@@ -18,9 +18,12 @@ import {
 } from "./collectedAuctionDisplay";
 import { salesQueryKeys } from "../../model/salesQueryKeys";
 
-type Review = components["schemas"]["CollectedAuctionResultDetail"];
+import {
+  collectedAuctionReviewOptions,
+  type CollectedAuctionReviewDetail as Review,
+} from "./collectedAuctionReviewQueries";
+
 type Correction = components["schemas"]["CorrectCollectedAuctionResult"];
-type Confirm = components["schemas"]["ConfirmCollectedAuctionResult"];
 
 const matchingReasonLabels: Record<
   NonNullable<Review["matchingReason"]>,
@@ -83,16 +86,11 @@ export function CollectedAuctionReview({
   const resultId = row.resultId;
   const client = useQueryClient();
   const path = `/auction-results/${resultId}`;
-  const queryKey = ["sales", "collected-auction-review", resultId];
-  const review = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => requestApi<Review>(path, { signal }),
-    enabled: resultId != null,
-    refetchInterval: 30_000,
-  });
+  const reviewOptions = collectedAuctionReviewOptions(resultId);
+  const review = useQuery(reviewOptions);
 
   function changed(value: Review) {
-    client.setQueryData(queryKey, value);
+    client.setQueryData(reviewOptions.queryKey, value);
     void client.invalidateQueries({
       queryKey: ["sales", "fax-auction-result-groups"],
     });
@@ -112,30 +110,15 @@ export function CollectedAuctionReview({
       }),
     onSuccess: changed,
   });
-  const confirmation = useMutation({
-    mutationFn: (data: Confirm) =>
-      requestApi<Review>(`${path}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      }),
-    onSuccess: changed,
-  });
-
   return (
     <ReviewForm
       key={`${review.data?.observationId}/${review.data?.correctionId}/${review.data?.status}`}
       row={row}
       review={review.data}
       loading={resultId != null && review.isPending}
-      error={
-        review.error?.message ??
-        correction.error?.message ??
-        confirmation.error?.message
-      }
-      pending={correction.isPending || confirmation.isPending}
+      error={review.error?.message ?? correction.error?.message}
+      pending={correction.isPending}
       onCorrect={correction.mutate}
-      onConfirm={confirmation.mutate}
       onOpenMatching={onOpenMatching}
     />
   );
@@ -148,7 +131,6 @@ function ReviewForm({
   error,
   pending,
   onCorrect,
-  onConfirm,
   onOpenMatching,
 }: {
   row: Result;
@@ -157,13 +139,8 @@ function ReviewForm({
   error?: string;
   pending: boolean;
   onCorrect: (value: Correction) => void;
-  onConfirm: (value: Confirm) => void;
   onOpenMatching: (trigger: HTMLButtonElement, preferredLotId?: number) => void;
 }) {
-  const [draftAllocations, setDraftAllocations] = useState<Record<
-    number,
-    number
-  > | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const lotRows = review.candidates ?? [];
   const existing = review.allocations ?? [];
@@ -176,23 +153,6 @@ function ReviewForm({
     review.historicalLotId;
   const primaryCandidate = lotRows.find((lot) => lot.lotId === primaryLotId);
   const status = review.status === "CONFIRMED" ? "CONFIRMED" : row.status;
-  const suggested = Object.fromEntries(
-    recommended.flatMap(({ lotId, quantity }) =>
-      lotId && quantity ? [[lotId, quantity]] : [],
-    ),
-  );
-  const requested = draftAllocations ?? suggested;
-  const allocated = Object.fromEntries(
-    lotRows.flatMap(({ lotId, availableQuantity }) => {
-      if (!lotId) return [];
-      const quantity = requested[lotId];
-      return quantity > 0 && quantity <= (availableQuantity ?? 0)
-        ? [[lotId, quantity]]
-        : [];
-    }),
-  );
-  const total = Object.values(allocated).reduce((sum, value) => sum + value, 0);
-
   function submitCorrection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
@@ -210,17 +170,6 @@ function ReviewForm({
       quantity: Number(read("quantity")),
       unitPrice: unitPrice ? Number(unitPrice) : undefined,
       saleAmount: Number(read("saleAmount")),
-    });
-  }
-
-  function confirm() {
-    if (!review.observationId) return;
-    onConfirm({
-      observationId: review.observationId,
-      correctionId: review.correctionId,
-      allocations: Object.entries(allocated)
-        .filter(([, quantity]) => quantity > 0)
-        .map(([lotId, quantity]) => ({ lotId: Number(lotId), quantity })),
     });
   }
 
@@ -442,88 +391,6 @@ function ReviewForm({
             정정 저장
           </Button>
         </form>
-      )}
-      {review.correctable && !correcting && lotRows.length > 0 && (
-        <details className="border-border mt-3 border-t pt-2 text-xs">
-          <summary className="text-accent-foreground cursor-pointer font-semibold">
-            후보 LOT 및 수량 배분 ({lotRows.length}건)
-          </summary>
-          <ul className="divide-border mt-1 divide-y">
-            {lotRows.map(
-              ({
-                lotId,
-                varietyName,
-                shipmentDate,
-                availableQuantity,
-                grade,
-                normalizedGrade,
-                auctionRound,
-                gradeMatches,
-              }) =>
-                lotId != null && (
-                  <li
-                    key={lotId}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  >
-                    <div>
-                      <LotLink id={lotId} /> · {varietyName}
-                      <p className="text-muted-foreground mt-0.5">
-                        {shipmentDate && `${shipmentDate} 출하 · `}
-                        연결 가능 {numberLabel(availableQuantity, "분")}
-                        {grade && ` · 출하 규격 ${grade}`}
-                        {normalizedGrade &&
-                          normalizedGrade !== grade &&
-                          ` · 비교용 ${normalizedGrade}`}
-                        {auctionRound ? ` · 출하 후 ${auctionRound}회차` : ""}
-                        {gradeMatches ? " · 등급 일치" : ""}
-                      </p>
-                    </div>
-                    <label className="flex items-center gap-1">
-                      배분
-                      <input
-                        aria-label={`LOT #${lotId} 배분 수량`}
-                        className={`${field} w-20`}
-                        type="number"
-                        min={0}
-                        max={availableQuantity}
-                        value={allocated[lotId] || ""}
-                        disabled={pending}
-                        onChange={(event) => {
-                          const quantity = Number(event.target.value);
-                          if (
-                            Number.isInteger(quantity) &&
-                            quantity >= 0 &&
-                            quantity <= (availableQuantity ?? 0)
-                          ) {
-                            setDraftAllocations((current) => ({
-                              ...(current ?? suggested),
-                              [lotId]: quantity,
-                            }));
-                          }
-                        }}
-                      />
-                      분
-                    </label>
-                  </li>
-                ),
-            )}
-          </ul>
-          <div className="flex items-center justify-end gap-2">
-            <span>
-              배분 {total} / {numberLabel(values?.quantity, "분")}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              onClick={confirm}
-              disabled={
-                pending || !review.confirmable || total !== values?.quantity
-              }
-            >
-              연결 확정
-            </Button>
-          </div>
-        </details>
       )}
     </section>
   );

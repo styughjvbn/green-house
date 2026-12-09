@@ -59,7 +59,7 @@ export function AuctionResultPane({
   onJump: (boundary: ConnectionBoundary) => void;
   onScroll: () => void;
   register: RegisterMatchingRow;
-  canSelect: (result: MatchingResult, date: string) => boolean;
+  canSelect?: (result: MatchingResult, date: string) => boolean;
   onToggle: (row: MatchingResult, date: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -132,14 +132,17 @@ export function AuctionResultPane({
         )}
         <table className="w-full min-w-[350px] table-fixed text-xs">
           <colgroup>
-            {[7, 18, 24, 11, 11, 13, 16].map((width, index) => (
+            {(canSelect
+              ? [7, 18, 24, 11, 11, 13, 16]
+              : [18, 31, 11, 11, 13, 16]
+            ).map((width, index) => (
               <col key={index} style={{ width: `${width}%` }} />
             ))}
           </colgroup>
           <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
             <tr>
               {[
-                "선택",
+                ...(canSelect ? ["선택"] : []),
                 "경매번호",
                 "품목 / 메모",
                 "등급",
@@ -162,7 +165,7 @@ export function AuctionResultPane({
             return (
               <tbody key={groupId} data-match-group-key={groupId}>
                 <tr className="bg-muted" data-match-anchor={`group-${groupId}`}>
-                  <th colSpan={7} scope="rowgroup">
+                  <th colSpan={canSelect ? 7 : 6} scope="rowgroup">
                     <button
                       type="button"
                       aria-expanded={expanded}
@@ -186,7 +189,6 @@ export function AuctionResultPane({
                   if (id == null) return null;
                   const checked = selected.has(id);
                   const focused = id === focusedResultId;
-                  const enabled = canSelect(row, group.auctionDate ?? "");
                   const connected = links.get(id) ?? [];
                   return (
                     <tr
@@ -204,19 +206,21 @@ export function AuctionResultPane({
                         );
                       }}
                     >
-                      <td className={cell}>
-                        <input
-                          type="checkbox"
-                          className="accent-[#159447]"
-                          aria-label={`${row.auctionNumber} 선택`}
-                          checked={checked}
-                          disabled={!enabled}
-                          onClick={(event) => event.stopPropagation()}
-                          onChange={() =>
-                            onToggle(row, group.auctionDate ?? "")
-                          }
-                        />
-                      </td>
+                      {canSelect && (
+                        <td className={cell}>
+                          <input
+                            type="checkbox"
+                            className="accent-[#159447]"
+                            aria-label={`${row.auctionNumber} 선택`}
+                            checked={checked}
+                            disabled={!canSelect(row, group.auctionDate ?? "")}
+                            onClick={(event) => event.stopPropagation()}
+                            onChange={() =>
+                              onToggle(row, group.auctionDate ?? "")
+                            }
+                          />
+                        </td>
+                      )}
                       <th
                         scope="row"
                         className={`${cell} text-left font-medium`}

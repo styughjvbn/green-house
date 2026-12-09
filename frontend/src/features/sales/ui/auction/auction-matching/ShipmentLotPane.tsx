@@ -25,6 +25,8 @@ export function ShipmentLotPane({
   referenceId,
   selectedId,
   pending,
+  candidates,
+  canChooseCandidate,
   viewport,
   boundaries,
   navigation,
@@ -40,6 +42,8 @@ export function ShipmentLotPane({
   referenceId: number;
   selectedId: number | null;
   pending: boolean;
+  candidates?: ReadonlyMap<number, string>;
+  canChooseCandidate: boolean;
   viewport: RefObject<HTMLDivElement | null>;
   boundaries: ConnectionBoundary[];
   navigation: BatchNavigation;
@@ -79,11 +83,13 @@ export function ShipmentLotPane({
   const selectedIndex = visibleLots.findIndex(
     (lot) => lot.lotId === selectedId,
   );
+  const selectable = (lot: (typeof visibleLots)[number]) =>
+    candidates
+      ? canChooseCandidate && lot.lotId != null && candidates.has(lot.lotId)
+      : lot.selectable;
   const next =
-    visibleLots.slice(selectedIndex + 1).find((lot) => lot.selectable) ??
-    visibleLots
-      .slice(0, Math.max(0, selectedIndex))
-      .find((lot) => lot.selectable);
+    visibleLots.slice(selectedIndex + 1).find(selectable) ??
+    visibleLots.slice(0, Math.max(0, selectedIndex)).find(selectable);
 
   useEffect(() => {
     if (requestedScroll.current !== selectedId) return;
@@ -144,7 +150,7 @@ export function ShipmentLotPane({
               onSelect(next.lotId, next.key);
             }}
           >
-            다음 대기 LOT
+            {candidates ? "다음 후보 LOT" : "다음 대기 LOT"}
           </button>
         </div>
       </div>
@@ -229,6 +235,7 @@ export function ShipmentLotPane({
                   const id = lot.lotId;
                   if (id == null) return null;
                   const selected = id === selectedId;
+                  const candidate = candidates?.get(id);
                   return (
                     <tr
                       key={id}
@@ -251,7 +258,11 @@ export function ShipmentLotPane({
                           aria-pressed={selected}
                           aria-label={`LOT #${id} 선택`}
                           className="font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
-                          disabled={pending}
+                          disabled={
+                            pending ||
+                            (candidates != null &&
+                              (!canChooseCandidate || !candidate))
+                          }
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(
@@ -273,6 +284,11 @@ export function ShipmentLotPane({
                         >
                           {lot.genus}
                         </span>
+                        {candidate && (
+                          <span className="text-[10px] font-semibold text-[#246b38]">
+                            {candidate}
+                          </span>
+                        )}
                       </td>
                       <td className={cell}>{lot.grade || "–"}</td>
                       <td className={cell}>{formatAmount(lot.shipped)}</td>

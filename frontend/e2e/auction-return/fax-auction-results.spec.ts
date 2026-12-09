@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 async function mockMatchingBatches(
   page: Page,
@@ -458,10 +458,20 @@ test("collected results are visible without any lot and zero is distinct from un
   expect(mobileReading.y + mobileReading.height).toBeLessThan(mobileLotInfo.y);
 });
 
-test("reviewer can split a collected result and confirm the allocation", async ({
-  page,
-  context,
-}) => {
+for (const split of [false, true]) {
+  test(`reviewer can confirm a collected result ${split ? "across two lots" : "against one lot"}`, async ({
+    page,
+    context,
+  }) => {
+    await verifyCollectedResultMatching(page, context, split);
+  });
+}
+
+async function verifyCollectedResultMatching(
+  page: Page,
+  context: BrowserContext,
+  split: boolean,
+) {
   await context.addCookies([
     {
       name: "JSESSIONID",
@@ -478,6 +488,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
     confirmedCount: 0,
   };
   const source = {
+    auctionNumber: "233-10",
     itemName: "퍼플/02",
     quantity: 30,
     unitPrice: 5000,
@@ -494,13 +505,16 @@ test("reviewer can split a collected result and confirm the allocation", async (
     auctionNumber: "233-10",
     status: "REVIEW_REQUIRED",
   };
-  const allocations = [
-    { lotId: 51, quantity: 15 },
-    { lotId: 52, quantity: 15 },
-  ];
+  const allocations = split
+    ? [
+        { lotId: 51, quantity: 15 },
+        { lotId: 52, quantity: 15 },
+      ]
+    : [{ lotId: 51, quantity: 30 }];
   const review = {
     id: 42,
     observationId: 20,
+    correctionId: 21,
     source,
     values: source,
     comparison: {
@@ -509,14 +523,18 @@ test("reviewer can split a collected result and confirm the allocation", async (
       normalizedGrade: "2",
     },
     candidates: [
-      { lotId: 51, varietyName: "미니퍼플", availableQuantity: 20 },
+      {
+        lotId: 51,
+        varietyName: "미니퍼플",
+        availableQuantity: split ? 20 : 30,
+      },
       { lotId: 52, varietyName: "미니퍼플", availableQuantity: 20 },
     ],
     suggested: allocations,
     allocations: [],
     status: "REVIEW_REQUIRED",
-    matchingReason: "UNIQUE_SPLIT",
-    automaticReviewReasons: ["MULTIPLE_LOTS"],
+    matchingReason: split ? "UNIQUE_SPLIT" : "COMMON_FEASIBLE_BATCH",
+    automaticReviewReasons: split ? ["MULTIPLE_LOTS"] : [],
     correctable: true,
     confirmable: true,
   };
@@ -559,6 +577,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await page.route("**/api/auction-results/42/confirm", (route) => {
     expect(route.request().postDataJSON()).toEqual({
       observationId: 20,
+      correctionId: 21,
       allocations,
     });
     confirmed = true;
@@ -643,9 +662,10 @@ test("reviewer can split a collected result and confirm the allocation", async (
   await expect(
     resultDetail.getByText("비교용 품종 퍼플 · 비교용 규격 2"),
   ).toBeVisible();
-  await expect(
-    resultDetail.getByText("결과 수량을 여러 LOT에 나눠야 합니다."),
-  ).toBeVisible();
+  if (split)
+    await expect(
+      resultDetail.getByText("결과 수량을 여러 LOT에 나눠야 합니다."),
+    ).toBeVisible();
 
   const openMatching = detail.getByRole("button", {
     name: "LOT 매칭 화면 열기",
@@ -660,7 +680,7 @@ test("reviewer can split a collected result and confirm the allocation", async (
   ).toBeInViewport();
   await expect(
     matching.getByRole("checkbox", { name: "233-10 선택" }),
-  ).not.toBeChecked();
+  ).toHaveCount(0);
   await matching.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(openMatching).toBeFocused();
 
@@ -669,26 +689,53 @@ test("reviewer can split a collected result and confirm the allocation", async (
     "퍼플/02",
   );
   await resultDetail.getByRole("button", { name: "정정 닫기" }).click();
-  await resultDetail.getByText("후보 LOT 및 수량 배분 (2건)").click();
-  const button = resultDetail.getByRole("button", { name: "연결 확정" });
-  const firstQuantity = resultDetail.getByRole("spinbutton", {
+  await expect(resultDetail.getByText(/후보 LOT 및 수량 배분/)).toHaveCount(0);
+  await openMatching.click();
+  const splitToggle = matching.getByRole("button", {
+    name: /여러 LOT로 나누기/,
+  });
+  const singleConfirm = matching.getByRole("button", {
+    name: "연결 확정",
+    exact: true,
+  });
+  const firstQuantity = matching.getByRole("spinbutton", {
     name: "LOT #51 배분 수량",
   });
-  const secondQuantity = resultDetail.getByRole("spinbutton", {
+  const secondQuantity = matching.getByRole("spinbutton", {
     name: "LOT #52 배분 수량",
   });
-  await expect(firstQuantity).toHaveValue("15");
-  await expect(secondQuantity).toHaveValue("15");
-  await firstQuantity.fill("14");
-  await expect(button).toBeDisabled();
-  await firstQuantity.fill("15");
-  await button.click();
+  await expect(splitToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(firstQuantity).toBeHidden();
+  await expect(singleConfirm).toBeDisabled();
+  await preferredLot.click();
+
+  if (split) {
+    await expect(singleConfirm).toBeDisabled();
+    await expect(splitToggle).toContainText("2개 LOT 배분 추천");
+    await splitToggle.click();
+    const splitConfirm = matching.getByRole("button", {
+      name: "배분 연결 확정",
+    });
+    await expect(firstQuantity).toHaveValue("15");
+    await expect(secondQuantity).toHaveValue("15");
+    await firstQuantity.fill("14");
+    await expect(splitConfirm).toBeDisabled();
+    await firstQuantity.fill("15");
+    await splitConfirm.click();
+  } else {
+    await expect(splitToggle).not.toContainText("배분 추천");
+    await expect(firstQuantity).toBeHidden();
+    await singleConfirm.click();
+  }
+  await expect(matching.getByRole("status")).toContainText("연결 완료");
+  await matching.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(
     page.getByRole("row").getByText("연결 완료", { exact: true }),
   ).toBeVisible();
   await expect(detail.getByRole("link", { name: "LOT #51" })).toBeVisible();
-  await expect(detail.getByRole("link", { name: "LOT #52" })).toBeVisible();
-});
+  if (split)
+    await expect(detail.getByRole("link", { name: "LOT #52" })).toBeVisible();
+}
 
 test("reconciles multiple results while retaining the reference and independent panes", async ({
   page,
