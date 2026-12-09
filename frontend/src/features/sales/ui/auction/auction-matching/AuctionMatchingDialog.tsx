@@ -397,10 +397,11 @@ function MatchingWorkspace({
       );
   }
 
-  const direct = useQuery({
-    queryKey: salesQueryKeys.auction.lot(directId ?? 0),
-    queryFn: ({ signal }) => getAuctionLot(directId!, signal),
-    enabled: directId != null,
+  const lotDetailId = directId ?? lotId;
+  const lotDetail = useQuery({
+    queryKey: salesQueryKeys.auction.lot(lotDetailId ?? 0),
+    queryFn: ({ signal }) => getAuctionLot(lotDetailId!, signal),
+    enabled: lotDetailId != null,
   });
 
   async function refreshMatching() {
@@ -488,7 +489,7 @@ function MatchingWorkspace({
       ? quantity > 0 && quantity <= (candidate.availableQuantity ?? 0)
       : validBatch);
   const pending = mutation.isPending || resultConfirmation.isPending;
-  const directBusy = directId !== null && !direct.isError;
+  const directBusy = directId !== null && !lotDetail.isError;
   const selectionError = (() => {
     if (reviewStale)
       return "결과가 변경되었습니다. 선택을 해제한 뒤 다시 선택해 주세요.";
@@ -599,7 +600,8 @@ function MatchingWorkspace({
       </div>
       <MatchingActionBar
         lot={currentLot}
-        available={candidate?.availableQuantity}
+        lotDetail={lotDetail.data}
+        historyUnavailable={lotDetail.isError}
         resultNumber={single?.auctionNumber}
         count={picked.size}
         quantity={quantity}
@@ -610,7 +612,7 @@ function MatchingWorkspace({
         error={
           resultConfirmation.error?.message ??
           mutation.error?.message ??
-          (directId !== null ? direct.error?.message : undefined) ??
+          (directId !== null ? lotDetail.error?.message : undefined) ??
           selectionError
         }
         notice={
@@ -629,10 +631,10 @@ function MatchingWorkspace({
               resultConfirmation.reset();
               mutation.reset();
               setDirectId(lotId);
-              if (direct.isError) void direct.refetch();
+              void lotDetail.refetch({ cancelRefetch: false });
             }}
           >
-            {directId !== null && direct.isPending
+            {directId !== null && lotDetail.isPending
               ? "출하 품목 조회 중…"
               : "직접 입력"}
           </button>
@@ -656,9 +658,9 @@ function MatchingWorkspace({
           />
         )}
       */}
-      {directId !== null && direct.data && (
+      {directId !== null && lotDetail.data && (
         <AuctionResultDialog
-          lot={direct.data}
+          lot={lotDetail.data}
           loading={loading}
           onClose={() => setDirectId(null)}
           onRestoreFocus={() => directTrigger.current?.focus()}

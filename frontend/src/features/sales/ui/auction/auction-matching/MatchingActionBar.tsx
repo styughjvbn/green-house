@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from "react";
 import { ArrowLeft, CircleAlert, Info } from "lucide-react";
+import type { AuctionLot } from "@/entities/farm/types";
 import { Button } from "@/shared/ui/primitives/button";
 import type { MatchingLot } from "./auctionMatchingQueries";
 import { formatAmount } from "./matchingPaneStyles";
 
 export function MatchingActionBar({
   lot,
-  available,
+  lotDetail,
+  historyUnavailable,
   resultNumber,
   count,
   quantity,
@@ -20,7 +22,8 @@ export function MatchingActionBar({
   onConfirm,
 }: {
   lot?: MatchingLot;
-  available?: number;
+  lotDetail?: Pick<AuctionLot, "attempts" | "failedCount">;
+  historyUnavailable: boolean;
   resultNumber?: string;
   count: number;
   quantity: number;
@@ -34,7 +37,22 @@ export function MatchingActionBar({
   onConfirm: () => void;
 }) {
   const confirmDescriptionId = useId();
-  const waiting = available ?? lot?.waiting ?? 0;
+  const waiting = lot?.waiting;
+  const lastRound = lotDetail?.attempts.reduce(
+    (latest, attempt) =>
+      attempt.attemptStatus === "RETURN_INFERRED"
+        ? latest
+        : Math.max(latest, attempt.attemptNo),
+    0,
+  );
+  const quantityComparison =
+    waiting == null || count === 0
+      ? undefined
+      : quantity === waiting
+        ? { color: "text-green-700", label: "대기 수량과 같음" }
+        : quantity > waiting
+          ? { color: "text-red-700", label: "대기 수량보다 많음" }
+          : { color: "text-yellow-700", label: "대기 수량보다 적음" };
   const message = error ?? notice;
   const MessageIcon = error ? CircleAlert : Info;
   const busy = pending || directPending;
@@ -55,23 +73,18 @@ export function MatchingActionBar({
             <p className="mt-0.5 text-sm font-semibold break-words">
               출하 품목 #{lot.lotId}
               {lot.variety && ` · ${lot.variety}`}
-            </p>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-[#5c6960]">
-              <span className="tabular-nums">
-                연결 가능 {formatAmount(waiting)}분
+              {" · 대기 "}
+              <span className={quantityComparison?.color}>
+                {formatAmount(waiting)}분
               </span>
-              <details>
-                <summary className="cursor-pointer">출하 품목 상세</summary>
-                <p className="tabular-nums">
-                  출하 {formatAmount(lot.shipped)}분 · 판매{" "}
-                  {formatAmount(lot.sold)}분 · 반환 {formatAmount(lot.returned)}
-                  분
-                  {count > 0 &&
-                    quantity <= waiting &&
-                    ` · 연결 후 ${formatAmount(waiting - quantity)}분`}
-                </p>
-              </details>
-            </div>
+            </p>
+            <p className="text-xs text-[#5c6960] tabular-nums">
+              {lotDetail
+                ? `${lastRound ? `경매 ${formatAmount(lastRound)}회차까지 진행` : "경매 이력 없음"} · 유찰 ${formatAmount(lotDetail.failedCount)}회`
+                : historyUnavailable
+                  ? "경매 이력을 불러오지 못했습니다"
+                  : "경매 이력 조회 중…"}
+            </p>
           </>
         ) : (
           <p className="mt-0.5 text-sm text-[#68756c]">
@@ -86,7 +99,12 @@ export function MatchingActionBar({
           <>
             <p className="mt-0.5 text-sm font-semibold break-words tabular-nums">
               {count === 1 && resultNumber ? resultNumber : `결과 ${count}건`} ·{" "}
-              {formatAmount(quantity)}분
+              <span className={quantityComparison?.color}>
+                {formatAmount(quantity)}분
+              </span>
+              {quantityComparison && (
+                <span className="sr-only"> ({quantityComparison.label})</span>
+              )}
             </p>
             <p className="text-xs text-[#5c6960] tabular-nums">
               {formatAmount(amount)}원
