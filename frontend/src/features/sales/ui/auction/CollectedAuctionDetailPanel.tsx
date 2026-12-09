@@ -1,6 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useMemo, useRef, useState } from "react";
+import { DataTable } from "@/shared/ui/DataTable";
+import { FilterSelect } from "@/shared/ui/FilterControls";
+import { ListFilterToolbar } from "@/shared/ui/ListFilterToolbar";
 import { Button } from "@/shared/ui/primitives/button";
 import { useAuctionResultEntry } from "../../model/useAuctionResultEntry";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
@@ -19,16 +23,82 @@ import {
   type ResultFilter,
 } from "./collectedAuctionDisplay";
 
-const columns = [
-  { key: "auctionNumber", title: "경매번호" },
-  { key: "itemName", title: "품목" },
-  { key: "grade", title: "등급" },
-  { key: "quantity", title: "수량" },
-  { key: "unitPrice", title: "단가" },
-  { key: "memo", title: "메모" },
-  { key: "status", title: "연결 상태" },
-];
-const cell = "px-2 py-2 align-middle";
+function resultColumns(selectedRowId: string | undefined): ColumnDef<Result>[] {
+  return [
+    {
+      accessorKey: "auctionNumber",
+      header: "경매번호",
+      size: 80,
+      meta: { hideable: false },
+      cell: ({ row: { original: row } }) => (
+        <button
+          type="button"
+          aria-label={`${label(row.auctionNumber)} · ${row.pageNumber}쪽 ${row.rowNumber}행 상세 보기`}
+          aria-pressed={rowKey(row) === selectedRowId}
+          className="focus-visible:outline-ring rounded-sm text-left font-semibold underline-offset-4 hover:underline focus-visible:-outline-offset-2"
+        >
+          {label(row.auctionNumber)}
+        </button>
+      ),
+    },
+    {
+      accessorKey: "itemName",
+      header: "품목",
+      size: 100,
+      cell: ({ row }) => {
+        const itemName = label(row.original.itemName);
+        return <span title={itemName}>{itemName}</span>;
+      },
+    },
+    {
+      accessorKey: "grade",
+      header: "등급",
+      size: 56,
+      cell: ({ row }) => {
+        const grade = gradeLabel(row.original);
+        return <span title={grade}>{grade}</span>;
+      },
+    },
+    {
+      accessorKey: "quantity",
+      header: "수량",
+      size: 56,
+      meta: { align: "right", cellClassName: "tabular-nums" },
+      cell: ({ row }) => numberLabel(row.original.quantity, "분"),
+    },
+    {
+      accessorKey: "unitPrice",
+      header: "단가",
+      size: 76,
+      meta: { align: "right", cellClassName: "tabular-nums" },
+      cell: ({ row }) => numberLabel(row.original.unitPrice, "원"),
+    },
+    {
+      accessorKey: "memo",
+      header: "메모",
+      size: 106,
+      cell: ({ row }) => {
+        const memo = memoLabel(row.original);
+        return <span title={memo}>{memo}</span>;
+      },
+    },
+    {
+      accessorKey: "status",
+      header: "연결 상태",
+      size: 88,
+      cell: ({ row }) => {
+        const status = row.original.status;
+        return status ? (
+          <span className={`font-semibold ${statusStyles[status]}`}>
+            {statusLabels[status]}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">–</span>
+        );
+      },
+    },
+  ];
+}
 
 export function CollectedAuctionDetailPanel({
   group,
@@ -37,7 +107,6 @@ export function CollectedAuctionDetailPanel({
   loading,
   error,
   status,
-  showDocumentCount,
   page,
   hasNext,
   onSelect,
@@ -50,7 +119,6 @@ export function CollectedAuctionDetailPanel({
   loading: boolean;
   error?: string;
   status: ResultFilter;
-  showDocumentCount: boolean;
   page: number;
   hasNext?: boolean;
   onSelect: (row: Result) => void;
@@ -63,7 +131,11 @@ export function CollectedAuctionDetailPanel({
     resultId: number;
     preferredLotId?: number;
   } | null>(null);
+  const [filterDraft, setFilterDraft] = useState({ status, value: status });
+  if (filterDraft.status !== status) setFilterDraft({ status, value: status });
   const resultEntry = useAuctionResultEntry();
+  const selectedRowId = selected && rowKey(selected);
+  const columns = useMemo(() => resultColumns(selectedRowId), [selectedRowId]);
   const filters: { value: ResultFilter; count?: number }[] = group
     ? [
         { value: "", count: group.resultCount },
@@ -87,145 +159,120 @@ export function CollectedAuctionDetailPanel({
       aria-label="경매 결과 상세"
     >
       {group ? (
-        <>
-          <header className="flex shrink-0 flex-wrap items-start justify-between gap-2 px-3 pt-3 pb-2.5">
-            <div>
-              <h2 className="font-semibold">
-                {group.auctionDate ?? "날짜 미확인"} ·{" "}
-                {group.market ?? "경매장 미확인"}
-              </h2>
-              <p className="text-muted-foreground mt-0.5 text-xs">
-                {showDocumentCount &&
-                  documents.size > 0 &&
-                  `팩스 결과지 ${documents.size.toLocaleString("ko-KR")}건 · `}
-                경매 결과 {(group.resultCount ?? 0).toLocaleString("ko-KR")}건
-              </p>
-            </div>
+        <div className="min-h-0 space-y-3 overflow-y-auto p-3">
+          <div className="flex justify-end">
             <CollectedAuctionSourceDialog
               documents={documents}
               selected={selected}
             />
-            <div
-              className="flex w-full flex-wrap gap-1.5"
-              role="group"
-              aria-label="연결 상태 필터"
-            >
-              {filters.map(({ value, count }) => (
-                <Button
-                  key={value}
-                  type="button"
-                  size="sm"
-                  variant={status === value ? "secondary" : "outline"}
-                  className={status === value ? "border-primary/30 border" : ""}
-                  aria-pressed={status === value}
-                  onClick={() => onStatusChange(value)}
+          </div>
+          <div
+            ref={resultsViewport}
+            className="focus-visible:outline-ring flex max-h-[clamp(16rem,52vh,34rem)] flex-col focus-visible:outline-2"
+            role="region"
+            aria-label="수집된 결과 행"
+            tabIndex={0}
+          >
+            <DataTable
+              title={
+                <span className="block truncate">
+                  {group.auctionDate ?? "날짜 미확인"} ·{" "}
+                  {group.market ?? "경매장 미확인"}
+                </span>
+              }
+              totalLabel={`경매 결과 ${(group.resultCount ?? 0).toLocaleString("ko-KR")}건`}
+              columns={columns}
+              data={rows}
+              emptyMessage="조건에 맞는 세부 행이 없습니다."
+              errorMessage={error}
+              getRowId={rowKey}
+              isLoading={loading}
+              onRowClick={onSelect}
+              selectedRowId={selectedRowId}
+              settingsKey="sales.faxAuctionResultRows"
+              headerToolbar={(columnSettings, heading) => (
+                <ListFilterToolbar
+                  activeCount={status ? 1 : 0}
+                  appliedBadges={
+                    status
+                      ? [
+                          {
+                            key: "status",
+                            label: statusLabels[status],
+                            onRemove: () => onStatusChange(""),
+                          },
+                        ]
+                      : []
+                  }
+                  loading={loading}
+                  leadingControls={heading}
+                  settingsControl={columnSettings}
+                  showSearch={false}
+                  onReset={() => onStatusChange("")}
+                  onResetFilters={() => setFilterDraft({ status, value: "" })}
+                  onSearch={() => onStatusChange(filterDraft.value)}
                 >
-                  {value ? statusLabels[value] : "전체"}{" "}
-                  {(count ?? 0).toLocaleString("ko-KR")}
-                </Button>
-              ))}
-            </div>
-          </header>
-
-          <div className="min-h-0 space-y-3 overflow-y-auto px-3 pb-3">
-            <div className="border-border overflow-hidden rounded-md border">
-              <div
-                ref={resultsViewport}
-                className="focus-visible:outline-ring max-h-[clamp(10rem,34vh,24rem)] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
-                role="region"
-                aria-label="수집된 결과 행"
-                tabIndex={0}
-              >
-                <table className="w-full min-w-[30rem] table-fixed text-left text-xs">
-                  <colgroup>
-                    <col className="w-[13%]" />
-                    <col className="w-[18%]" />
-                    <col className="w-[9%]" />
-                    <col className="w-[11%]" />
-                    <col className="w-[13%]" />
-                    <col className="w-[21%]" />
-                    <col className="w-[15%]" />
-                  </colgroup>
-                  <thead className="bg-muted text-muted-foreground sticky top-0 z-10">
-                    <tr>
-                      {columns.map(({ key, title }) => (
-                        <th
-                          key={key}
-                          scope="col"
-                          className={`${cell} font-semibold whitespace-nowrap ${key === "quantity" || key === "unitPrice" ? "text-right" : ""}`}
-                        >
-                          {title}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-border divide-y">
-                    {rows.map((row) => (
-                      <ResultTableRow
-                        key={rowKey(row)}
-                        row={row}
-                        active={row === selected}
-                        onSelect={() => onSelect(row)}
-                      />
+                  <FilterSelect
+                    label="연결 상태"
+                    layout="row"
+                    value={filterDraft.value}
+                    onChange={(selectedValue) => {
+                      const option = filters.find(
+                        ({ value }) => value === selectedValue,
+                      );
+                      if (option)
+                        setFilterDraft({ status, value: option.value });
+                    }}
+                  >
+                    {filters.map(({ value, count }) => (
+                      <option key={value} value={value}>
+                        {value ? statusLabels[value] : "전체"}{" "}
+                        {(count ?? 0).toLocaleString("ko-KR")}
+                      </option>
                     ))}
-                    {rows.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={columns.length}
-                          className="text-muted-foreground p-4 text-center"
-                        >
-                          <span role={error ? "alert" : "status"}>
-                            {error ??
-                              (loading
-                                ? "불러오는 중입니다."
-                                : "조건에 맞는 세부 행이 없습니다.")}
-                          </span>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              {(page > 0 || hasNext) && (
-                <div
-                  className="border-border flex items-center justify-end gap-2 border-t px-2 py-1.5 text-xs"
-                  aria-label="페이지 이동"
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 0 || loading}
-                    onClick={() => onPageChange(page - 1)}
-                  >
-                    이전
-                  </Button>
-                  <span>{page + 1}쪽</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!hasNext || loading}
-                    onClick={() => onPageChange(page + 1)}
-                  >
-                    다음
-                  </Button>
-                </div>
+                  </FilterSelect>
+                </ListFilterToolbar>
               )}
-            </div>
-            {selected && (
-              <CollectedAuctionReview
-                key={rowKey(selected)}
-                row={selected}
-                onOpenMatching={(trigger, preferredLotId) => {
-                  if (selected.resultId == null) return;
-                  matchingTrigger.current = trigger;
-                  setMatching({ resultId: selected.resultId, preferredLotId });
-                }}
-              />
+            />
+            {(page > 0 || hasNext) && (
+              <div
+                className="flex shrink-0 items-center justify-end gap-2 px-2 py-1.5 text-xs"
+                aria-label="페이지 이동"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page === 0 || loading}
+                  onClick={() => onPageChange(page - 1)}
+                >
+                  이전
+                </Button>
+                <span>{page + 1}쪽</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!hasNext || loading}
+                  onClick={() => onPageChange(page + 1)}
+                >
+                  다음
+                </Button>
+              </div>
             )}
           </div>
-        </>
+          {selected && (
+            <CollectedAuctionReview
+              key={rowKey(selected)}
+              row={selected}
+              onOpenMatching={(trigger, preferredLotId) => {
+                if (selected.resultId == null) return;
+                matchingTrigger.current = trigger;
+                setMatching({ resultId: selected.resultId, preferredLotId });
+              }}
+            />
+          )}
+        </div>
       ) : (
         <p className="text-muted-foreground p-3 text-sm" role="status">
           경매일과 경매장을 선택하면 세부 결과를 볼 수 있습니다.
@@ -246,60 +293,5 @@ export function CollectedAuctionDetailPanel({
         />
       )}
     </section>
-  );
-}
-
-function ResultTableRow({
-  row,
-  active,
-  onSelect,
-}: {
-  row: Result;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const memo = memoLabel(row);
-  return (
-    <tr
-      className={
-        active ? "bg-accent cursor-pointer" : "hover:bg-muted/70 cursor-pointer"
-      }
-      onClick={onSelect}
-    >
-      <th scope="row" className={cell}>
-        <button
-          type="button"
-          aria-label={`${label(row.auctionNumber)} · ${row.pageNumber}쪽 ${row.rowNumber}행 상세 보기`}
-          aria-pressed={active}
-          className="focus-visible:outline-ring rounded-sm text-left font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect();
-          }}
-        >
-          {label(row.auctionNumber)}
-        </button>
-      </th>
-      <td className={`${cell} truncate`} title={label(row.itemName)}>
-        {label(row.itemName)}
-      </td>
-      <td className={`${cell} truncate`} title={gradeLabel(row)}>
-        {gradeLabel(row)}
-      </td>
-      <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
-        {numberLabel(row.quantity, "분")}
-      </td>
-      <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
-        {numberLabel(row.unitPrice, "원")}
-      </td>
-      <td className={`${cell} truncate`} title={memo}>
-        {memo}
-      </td>
-      <td
-        className={`${cell} font-semibold whitespace-nowrap ${row.status ? statusStyles[row.status] : "text-muted-foreground"}`}
-      >
-        {row.status ? statusLabels[row.status] : "–"}
-      </td>
-    </tr>
   );
 }

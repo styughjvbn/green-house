@@ -178,14 +178,17 @@ for (const proposedCount of [0, 1]) {
       `연결 완료 ${proposedCount}건 · 검토 필요 1건 · 미연결 1건`,
     );
     await dialog.getByRole("button", { name: "닫기" }).click();
+    await expect(action).toBeFocused();
+    const resultTable = page.getByRole("region", { name: "수집된 결과 행" });
+    await resultTable.getByRole("button", { name: "필터 선택" }).click();
+    const status = resultTable.getByRole("combobox", { name: "연결 상태" });
     if (proposedCount > 0)
       await expect(
-        page.getByRole("button", { name: "연결 완료 1" }),
-      ).toBeVisible();
+        status.getByRole("option", { name: "연결 완료 1" }),
+      ).toHaveCount(1);
     await expect(
-      page.getByRole("button", { name: "검토 필요 1" }),
-    ).toBeVisible();
-    await expect(action).toBeFocused();
+      status.getByRole("option", { name: "검토 필요 1" }),
+    ).toHaveCount(1);
     expect(executions).toBe(1);
   });
 }
@@ -331,9 +334,7 @@ test("collected results are visible without any lot and zero is distinct from un
 
   const panel = page.getByRole("region", { name: "경매 결과 상세" });
   const zeroRow = panel.getByRole("row").filter({ hasText: "233-10" });
-  await expect(
-    panel.getByText("팩스 결과지 1건 · 경매 결과 2건"),
-  ).toBeVisible();
+  await expect(panel.getByText("경매 결과 2건")).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: "품목" })).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: "등급" })).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: "단가" })).toBeVisible();
@@ -362,6 +363,11 @@ test("collected results are visible without any lot and zero is distinct from un
   );
 
   const sourceTrigger = panel.getByRole("button", { name: "원본 결과지" });
+  await expect(
+    panel
+      .getByRole("region", { name: "수집된 결과 행" })
+      .getByRole("button", { name: "원본 결과지" }),
+  ).toHaveCount(0);
   await sourceTrigger.click();
   const source = page.getByRole("dialog", { name: "원본 결과지" });
   await expect(
@@ -382,7 +388,36 @@ test("collected results are visible without any lot and zero is distinct from un
   await page.keyboard.press("Escape");
   await expect(sourceTrigger).toBeFocused();
 
-  await panel.getByRole("button", { name: "검토 필요 1" }).click();
+  const statusFilters = panel.getByRole("button", { name: /필터 선택/ });
+  const tableTitle = panel.getByRole("heading", { name: "2026-06-21 · 음성" });
+  const columnSettings = panel.getByRole("button", { name: "목록 설정" });
+  const titleBox = (await tableTitle.boundingBox())!;
+  const filterBox = (await statusFilters.boundingBox())!;
+  const settingsBox = (await columnSettings.boundingBox())!;
+  expect(titleBox.x + titleBox.width).toBeLessThan(filterBox.x);
+  expect(filterBox.x + filterBox.width).toBeLessThan(settingsBox.x);
+  expect(titleBox.y + titleBox.height / 2).toBe(
+    filterBox.y + filterBox.height / 2,
+  );
+  expect(filterBox.y).toBe(settingsBox.y);
+  const reviewBadge = panel.getByRole("button", {
+    name: "검토 필요 조건 해제",
+  });
+  await statusFilters.click();
+  const statusDialog = panel.getByRole("dialog", { name: "필터" });
+  await statusDialog
+    .getByRole("combobox", { name: "연결 상태" })
+    .selectOption("REVIEW_REQUIRED");
+  await expect(page).not.toHaveURL(/[?&]status=/);
+  await statusDialog.getByRole("button", { name: "필터 적용" }).click();
+  await expect(page).toHaveURL(/[?&]status=REVIEW_REQUIRED(?:&|$)/);
+  await expect(statusFilters).toBeFocused();
+  await expect(zeroRow).toHaveCount(0);
+  await page.goBack();
+  await expect(reviewBadge).toHaveCount(0);
+  await expect(zeroRow).toBeVisible();
+  await page.goForward();
+  await expect(reviewBadge).toBeVisible();
   await expect(zeroRow).toHaveCount(0);
   const unreadableRow = panel.getByRole("row").filter({ hasText: "233-11" });
   await expect(
@@ -400,6 +435,7 @@ test("collected results are visible without any lot and zero is distinct from un
   await expect(source.getByText("233-11 · 2쪽 2행 · OCR v2")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();
+  await expect(reviewBadge).toBeVisible();
   await expect(
     reading.getByText("fixture-fax/fax.tif", { exact: true }),
   ).toBeVisible();
@@ -407,6 +443,9 @@ test("collected results are visible without any lot and zero is distinct from un
     "aria-pressed",
     "true",
   );
+  await reviewBadge.click();
+  await expect(page).not.toHaveURL(/[?&]status=/);
+  await expect(zeroRow).toBeVisible();
 
   await page.getByRole("textbox", { name: "경매번호" }).fill("233-10");
   await page.getByRole("button", { name: "검색", exact: true }).click();

@@ -54,6 +54,7 @@ type DataTableProps<TData> = {
   sorting?: SortingState;
   title: ReactNode;
   toolbar?: DataTableToolbar;
+  headerToolbar?: (columnSettings: ReactNode, heading: ReactNode) => ReactNode;
   totalLabel?: string;
   totalPages?: number;
   onPageChange?: (pageIndex: number) => void;
@@ -79,6 +80,7 @@ export function DataTable<TData>({
   hasAppliedFilters = false,
   errorMessage = null,
   getRowId,
+  headerToolbar,
   isLoading = false,
   manualSorting = true,
   onRowClick,
@@ -210,37 +212,39 @@ export function DataTable<TData>({
 
   const hasPagination =
     pageIndex != null && pageSize != null && totalPages != null && onPageChange;
+  const columnSettings = (
+    <DataTableColumnMenu iconOnly label="목록 설정" table={table} />
+  );
+  const heading = (
+    <div className="flex h-8 min-w-0 items-center gap-2">
+      <h2 className="min-w-0 text-base font-bold text-[#17251b]">{title}</h2>
+      {totalLabel ? (
+        <span className="text-xs font-semibold whitespace-nowrap text-[#159447]">
+          {totalLabel}
+        </span>
+      ) : null}
+    </div>
+  );
 
   return (
     <section className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-[#dfe5dc] bg-white shadow-sm">
       <div className={`shrink-0 border-b border-[#e7ebe5] px-3 py-2`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex h-8 min-w-0 items-center gap-2">
-            <h2 className="text-base font-bold text-[#17251b]">{title}</h2>
-            {totalLabel ? (
-              <span className="text-xs font-semibold whitespace-nowrap text-[#159447]">
-                {totalLabel}
-              </span>
-            ) : null}
+        {headerToolbar ? (
+          headerToolbar(columnSettings, heading)
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {heading}
+            <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-3">
+              {actions}
+              {typeof toolbar !== "function" ? (
+                <DataTableColumnMenu table={table} />
+              ) : null}
+            </div>
           </div>
-          <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-3">
-            {actions}
-            {typeof toolbar !== "function" ? (
-              <DataTableColumnMenu table={table} />
-            ) : null}
-          </div>
-        </div>
+        )}
         {toolbar ? (
           <div className="mt-2">
-            {typeof toolbar === "function"
-              ? toolbar(
-                  <DataTableColumnMenu
-                    iconOnly
-                    label="목록 설정"
-                    table={table}
-                  />,
-                )
-              : toolbar}
+            {typeof toolbar === "function" ? toolbar(columnSettings) : toolbar}
           </div>
         ) : null}
       </div>

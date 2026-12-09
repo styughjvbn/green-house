@@ -368,12 +368,6 @@ export function SalesAuctionResultsPage() {
             loading={rows.isPending}
             error={rows.error?.message}
             status={status}
-            showDocumentCount={
-              !status &&
-              !auctionNumber &&
-              rowPage === 0 &&
-              rows.data?.hasNext === false
-            }
             page={rowPage}
             hasNext={rows.data?.hasNext}
             onStatusChange={selectStatus}
