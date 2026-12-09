@@ -489,19 +489,22 @@ function MatchingWorkspace({
       : validBatch);
   const pending = mutation.isPending || resultConfirmation.isPending;
   const directBusy = directId !== null && !direct.isError;
-  const selectionNotice = (() => {
+  const selectionError = (() => {
     if (reviewStale)
       return "결과가 변경되었습니다. 선택을 해제한 뒤 다시 선택해 주세요.";
-    if (notice) return notice;
-    if (picked.size === maxSelections)
-      return `한 번에 ${picked.size}건까지 선택할 수 있습니다.`;
     if (
-      !valid &&
-      lotId &&
-      picked.size > 0 &&
-      !(resultId != null && resultReview.isPending)
+      valid ||
+      !currentLot ||
+      picked.size === 0 ||
+      (resultId != null && resultReview.isPending)
     )
-      return "선택한 결과의 판독 상태, 출하일 및 연결 가능 수량을 확인해 주세요.";
+      return;
+
+    const available = candidate?.availableQuantity ?? currentLot.waiting ?? 0;
+    if (quantity > available)
+      return `선택 수량이 LOT 연결 가능 수량보다 ${formatAmount(quantity - available)}분 많습니다.`;
+
+    return "선택한 결과의 판독값과 LOT 출하일을 확인해 주세요.";
   })();
 
   function confirmSelection() {
@@ -607,9 +610,15 @@ function MatchingWorkspace({
         error={
           resultConfirmation.error?.message ??
           mutation.error?.message ??
-          (directId !== null ? direct.error?.message : undefined)
+          (directId !== null ? direct.error?.message : undefined) ??
+          selectionError
         }
-        notice={selectionNotice}
+        notice={
+          notice ||
+          (picked.size === maxSelections
+            ? `한 번에 ${picked.size}건까지 선택할 수 있습니다.`
+            : undefined)
+        }
         manualAction={
           <button
             ref={directTrigger}

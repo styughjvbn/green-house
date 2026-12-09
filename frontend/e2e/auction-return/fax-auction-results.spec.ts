@@ -769,6 +769,8 @@ async function verifyCollectedResultMatching(
   });
   await expect(matching.getByRole("spinbutton")).toHaveCount(0);
   await expect(confirm).toBeDisabled();
+  const footer = matching.locator('footer[aria-label="연결할 항목"]');
+  const footerBeforeSelection = (await footer.boundingBox())!;
   await matching
     .getByRole("row", { name: /LOT #51 선택/ })
     .getByText("미니퍼플")
@@ -791,6 +793,16 @@ async function verifyCollectedResultMatching(
   await expect(splitToggle).toHaveCount(0);
   if (split) {
     await expect(confirm).toBeDisabled();
+    const warning = matching.getByRole("alert");
+    await expect(warning).toHaveText(
+      "선택 수량이 LOT 연결 가능 수량보다 10분 많습니다.",
+    );
+    await expect(matching.getByRole("status")).toHaveCount(0);
+    const footerWithWarning = (await footer.boundingBox())!;
+    const warningBox = (await warning.boundingBox())!;
+    expect(footerWithWarning.y).toBe(footerBeforeSelection.y);
+    expect(footerWithWarning.height).toBe(footerBeforeSelection.height);
+    expect(warningBox.y + warningBox.height).toBeLessThan(footerWithWarning.y);
     await expect(
       page.getByRole("dialog", { name: "여러 LOT로 나누기" }),
     ).toHaveCount(0);
