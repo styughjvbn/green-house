@@ -13,24 +13,24 @@ import {
   formatAmount,
   headCell,
   input,
+  lotCandidateColors,
+  matchingRowBorders,
   pane,
   scrollPane,
   searchKey,
   toolButton,
+  type LotCandidateLabel,
 } from "./matchingPaneStyles";
 
 export function ShipmentLotPane({
   groups,
   market,
-  referenceId,
   selectedId,
   pending,
   candidates,
-  canChooseCandidate,
   viewport,
   boundaries,
   navigation,
-  onFocus,
   highlighted,
   onJump,
   onScroll,
@@ -39,15 +39,12 @@ export function ShipmentLotPane({
 }: {
   groups: MatchingShipmentGroup[];
   market: string;
-  referenceId: number;
   selectedId: number | null;
   pending: boolean;
-  candidates?: ReadonlyMap<number, string>;
-  canChooseCandidate: boolean;
+  candidates: ReadonlyMap<number, LotCandidateLabel>;
   viewport: RefObject<HTMLDivElement | null>;
   boundaries: ConnectionBoundary[];
   navigation: BatchNavigation;
-  onFocus: (id: number, date: string) => void;
   highlighted: ReadonlySet<number>;
   onJump: (boundary: ConnectionBoundary) => void;
   onScroll: () => void;
@@ -57,7 +54,7 @@ export function ShipmentLotPane({
   const [search, setSearch] = useState("");
   const [waitingOnly, setWaitingOnly] = useState(false);
   const { closed, toggleGroup } = navigation;
-  const requestedScroll = useRef<number>(referenceId);
+  const requestedScroll = useRef(selectedId);
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
     const lots = (group.lots ?? []).filter(
@@ -84,15 +81,13 @@ export function ShipmentLotPane({
     (lot) => lot.lotId === selectedId,
   );
   const selectable = (lot: (typeof visibleLots)[number]) =>
-    candidates
-      ? canChooseCandidate && lot.lotId != null && candidates.has(lot.lotId)
-      : lot.selectable;
+    lot.selectable || (lot.lotId != null && candidates.has(lot.lotId));
   const next =
     visibleLots.slice(selectedIndex + 1).find(selectable) ??
     visibleLots.slice(0, Math.max(0, selectedIndex)).find(selectable);
 
   useEffect(() => {
-    if (requestedScroll.current !== selectedId) return;
+    if (selectedId == null || requestedScroll.current !== selectedId) return;
     const container = viewport.current;
     const row = container?.querySelector(`[data-lot-id="${selectedId}"]`);
     if (!container || !row) return;
@@ -103,7 +98,7 @@ export function ShipmentLotPane({
       rowBounds.bottom > viewportBounds.bottom
     )
       container.scrollBy({ top: rowBounds.top - viewportBounds.top - 36 });
-    requestedScroll.current = 0;
+    requestedScroll.current = null;
   }, [selectedId, viewport]);
 
   return (
@@ -112,7 +107,7 @@ export function ShipmentLotPane({
       aria-label="출하 LOT 목록"
     >
       <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h3 className="text-sm font-bold">출하 LOT 목록</h3>
             <span className="text-xs text-[#5c6960] tabular-nums">
@@ -121,7 +116,7 @@ export function ShipmentLotPane({
                 ` · 전표 없는 출하 ${formatAmount(withoutSlipCount)}건`}
             </span>
           </div>
-          <label className="flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
+          <label className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
               className="accent-[#159447]"
@@ -140,18 +135,6 @@ export function ShipmentLotPane({
             aria-label="출하 LOT 검색"
             placeholder="LOT, 전표, 품종 검색"
           />
-          <button
-            type="button"
-            className={toolButton}
-            disabled={pending || next?.lotId == null}
-            onClick={() => {
-              if (next?.lotId == null) return;
-              requestedScroll.current = next.lotId;
-              onSelect(next.lotId, next.key);
-            }}
-          >
-            {candidates ? "다음 후보 LOT" : "다음 대기 LOT"}
-          </button>
         </div>
       </div>
       <BatchControls navigation={navigation} direction={-1} />
@@ -166,7 +149,7 @@ export function ShipmentLotPane({
             표시할 출하 LOT가 없습니다.
           </p>
         )}
-        <table className="w-full min-w-[360px] table-fixed text-xs">
+        <table className="w-full min-w-[360px] table-fixed border-separate border-spacing-0 text-xs">
           <colgroup>
             {[12, 26, 11, 11, 11, 11, 18].map((width, index) => (
               <col key={index} style={{ width: `${width}%` }} />
@@ -187,8 +170,8 @@ export function ShipmentLotPane({
             const groupId = group.shipmentId ?? 0;
             const expanded = !closed.has(String(groupId));
             const Icon = expanded ? ChevronDown : ChevronRight;
-            const isReference = group.lots.some(
-              (lot) => lot.lotId === referenceId,
+            const selectedGroup = group.lots.some(
+              (lot) => lot.lotId === selectedId,
             );
             return (
               <tbody
@@ -200,7 +183,7 @@ export function ShipmentLotPane({
               >
                 <tr
                   data-match-anchor={`group-${groupId}`}
-                  className={isReference ? "bg-[#eaf7eb]" : "bg-muted"}
+                  className={selectedGroup ? "bg-[#eaf7eb]" : "bg-muted"}
                 >
                   <th colSpan={7} scope="rowgroup">
                     <button
@@ -218,8 +201,8 @@ export function ShipmentLotPane({
                       <span className="text-[#5c6960]">
                         {group.shipmentDate} · {market}
                       </span>
-                      {isReference && (
-                        <span className="text-[#246b38]">기준</span>
+                      {selectedGroup && (
+                        <span className="text-[#246b38]">선택</span>
                       )}
                       <span className="ml-auto whitespace-nowrap text-[#5c6960]">
                         {group.processedCount ?? 0}/
@@ -235,7 +218,14 @@ export function ShipmentLotPane({
                   const id = lot.lotId;
                   if (id == null) return null;
                   const selected = id === selectedId;
-                  const candidate = candidates?.get(id);
+                  const candidate = candidates.get(id);
+                  const background =
+                    selected || (!candidate && highlighted.has(id))
+                      ? "bg-[#eaf7eb]"
+                      : candidate
+                        ? lotCandidateColors[candidate].background
+                        : "hover:bg-[#f0f8ef]";
+                  const key = shipmentKey(group.shipmentDate ?? "", groupId);
                   return (
                     <tr
                       key={id}
@@ -243,13 +233,9 @@ export function ShipmentLotPane({
                       data-match-anchor={`row-${id}`}
                       ref={(node) => register("lot", id, node)}
                       data-lot-id={id}
-                      className={`border-b border-[#edf0ec] ${selected ? "ring-1 ring-[#159447] ring-inset" : ""} ${highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} ${pending ? "" : "cursor-pointer"}`}
+                      className={`${matchingRowBorders(selected)} ${background} ${pending ? "" : "cursor-pointer"}`}
                       onClick={() => {
-                        if (!pending)
-                          onFocus(
-                            id,
-                            shipmentKey(group.shipmentDate ?? "", groupId),
-                          );
+                        if (!pending) onSelect(id, key);
                       }}
                     >
                       <th scope="row" className={`${cell} text-left`}>
@@ -257,20 +243,18 @@ export function ShipmentLotPane({
                           type="button"
                           aria-pressed={selected}
                           aria-label={`LOT #${id} 선택`}
-                          className="font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
-                          disabled={
-                            pending ||
-                            (candidates != null &&
-                              (!canChooseCandidate || !candidate))
-                          }
+                          aria-description={candidate && `${candidate} LOT`}
+                          className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          disabled={pending}
                           onClick={(event) => {
                             event.stopPropagation();
-                            onSelect(
-                              id,
-                              shipmentKey(group.shipmentDate ?? "", groupId),
-                            );
+                            onSelect(id, key);
                           }}
                         >
+                          <span
+                            aria-hidden="true"
+                            className={`size-2.5 shrink-0 rounded-full border border-[#159447] ${selected ? "bg-[#159447]" : "bg-white"}`}
+                          />
                           #{id}
                         </button>
                       </th>
@@ -284,11 +268,6 @@ export function ShipmentLotPane({
                         >
                           {lot.genus}
                         </span>
-                        {candidate && (
-                          <span className="text-[10px] font-semibold text-[#246b38]">
-                            {candidate}
-                          </span>
-                        )}
                       </td>
                       <td className={cell}>{lot.grade || "–"}</td>
                       <td className={cell}>{formatAmount(lot.shipped)}</td>

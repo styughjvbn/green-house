@@ -16,6 +16,7 @@ import {
   formatAmount,
   headCell,
   input,
+  matchingRowBorders,
   pane,
   scrollPane,
   searchKey,
@@ -59,7 +60,7 @@ export function AuctionResultPane({
   onJump: (boundary: ConnectionBoundary) => void;
   onScroll: () => void;
   register: RegisterMatchingRow;
-  canSelect?: (result: MatchingResult, date: string) => boolean;
+  canSelect: (result: MatchingResult, date: string) => boolean;
   onToggle: (row: MatchingResult, date: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -130,19 +131,16 @@ export function AuctionResultPane({
             표시할 경매 결과가 없습니다.
           </p>
         )}
-        <table className="w-full min-w-[350px] table-fixed text-xs">
+        <table className="w-full min-w-[350px] table-fixed border-separate border-spacing-0 text-xs">
           <colgroup>
-            {(canSelect
-              ? [7, 18, 24, 11, 11, 13, 16]
-              : [18, 31, 11, 11, 13, 16]
-            ).map((width, index) => (
+            {[7, 18, 24, 11, 11, 13, 16].map((width, index) => (
               <col key={index} style={{ width: `${width}%` }} />
             ))}
           </colgroup>
           <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
             <tr>
               {[
-                ...(canSelect ? ["선택"] : []),
+                "선택",
                 "경매번호",
                 "품목 / 메모",
                 "등급",
@@ -165,7 +163,7 @@ export function AuctionResultPane({
             return (
               <tbody key={groupId} data-match-group-key={groupId}>
                 <tr className="bg-muted" data-match-anchor={`group-${groupId}`}>
-                  <th colSpan={canSelect ? 7 : 6} scope="rowgroup">
+                  <th colSpan={7} scope="rowgroup">
                     <button
                       type="button"
                       aria-expanded={expanded}
@@ -189,6 +187,7 @@ export function AuctionResultPane({
                   if (id == null) return null;
                   const checked = selected.has(id);
                   const focused = id === focusedResultId;
+                  const enabled = canSelect(row, group.auctionDate ?? "");
                   const connected = links.get(id) ?? [];
                   return (
                     <tr
@@ -198,7 +197,7 @@ export function AuctionResultPane({
                       ref={(node) => {
                         register("result", id, node);
                       }}
-                      className={`border-b border-[#edf0ec] ${checked ? "bg-[#eaf7eb] ring-1 ring-[#159447] ring-inset" : focused ? "bg-accent ring-1 ring-[#159447] ring-inset" : highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} cursor-pointer`}
+                      className={`${matchingRowBorders(checked)} ${checked || highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} cursor-pointer`}
                       onClick={() => {
                         onFocus(
                           id,
@@ -206,21 +205,19 @@ export function AuctionResultPane({
                         );
                       }}
                     >
-                      {canSelect && (
-                        <td className={cell}>
-                          <input
-                            type="checkbox"
-                            className="accent-[#159447]"
-                            aria-label={`${row.auctionNumber} 선택`}
-                            checked={checked}
-                            disabled={!canSelect(row, group.auctionDate ?? "")}
-                            onClick={(event) => event.stopPropagation()}
-                            onChange={() =>
-                              onToggle(row, group.auctionDate ?? "")
-                            }
-                          />
-                        </td>
-                      )}
+                      <td className={cell}>
+                        <input
+                          type="checkbox"
+                          className="accent-[#159447]"
+                          aria-label={`${row.auctionNumber} 선택`}
+                          checked={checked}
+                          disabled={!enabled}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={() =>
+                            onToggle(row, group.auctionDate ?? "")
+                          }
+                        />
+                      </td>
                       <th
                         scope="row"
                         className={`${cell} text-left font-medium`}

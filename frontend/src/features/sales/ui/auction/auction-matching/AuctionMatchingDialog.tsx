@@ -16,7 +16,6 @@ import {
   type CollectedAuctionConfirmation,
 } from "../collectedAuctionReviewQueries";
 import { AuctionResultPane } from "./AuctionResultPane";
-import { CollectedResultMatchingActions } from "./CollectedResultMatchingActions";
 import { MatchingActionBar } from "./MatchingActionBar";
 import { MatchingConnectionLayer } from "./MatchingConnectionLayer";
 import { ShipmentLotPane } from "./ShipmentLotPane";
@@ -31,7 +30,12 @@ import {
   type MatchingLot,
   type MatchingResult,
 } from "./auctionMatchingQueries";
-import { toolButton } from "./matchingPaneStyles";
+import {
+  formatAmount,
+  lotCandidateColors,
+  toolButton,
+  type LotCandidateLabel,
+} from "./matchingPaneStyles";
 import { useConnectionPositions } from "./useConnectionPositions";
 import { useMatchingBatches } from "./useMatchingBatches";
 import type { ConnectionBoundary } from "./connectionGeometry";
@@ -90,7 +94,7 @@ export function AuctionMatchingDialog({
         }}
         onPointerDownOutside={(event) => event.preventDefault()}
       >
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[#e7ebe5] px-1 pb-2">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-[#e7ebe5] px-1 pb-2 min-[721px]:grid-cols-[minmax(0,1fr)_auto_auto]">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
             <DialogTitle className="shrink-0 text-lg font-bold">
               경매 결과 대사
@@ -99,22 +103,47 @@ export function AuctionMatchingDialog({
               {context?.market ?? "출하 및 경매 결과를 조회합니다."}
             </DialogDescription>
           </div>
-          {context && !waitingForLot ? (
-            <div className="flex shrink-0 gap-3 text-xs text-[#5c6960] max-[720px]:hidden">
+          {context && !waitingForLot && (
+            <div
+              role="group"
+              aria-label="매칭 표시 범례"
+              className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#5c6960] max-[720px]:col-span-2 max-[720px]:row-start-2"
+            >
               <span className="flex items-center gap-1.5">
-                <span className="w-5 border-t-2 border-[#159447]" />
+                <span
+                  aria-hidden="true"
+                  className="w-5 border-t-2 border-[#159447]"
+                />
                 기존 연결
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-5 border-t-2 border-dashed border-[#3d6f91]" />
+                <span
+                  aria-hidden="true"
+                  className="w-5 border-t-2 border-dashed border-[#3d6f91]"
+                />
                 선택 중
               </span>
+              {Object.entries(lotCandidateColors).map(
+                ([label, { background, swatchBorder }]) => (
+                  <span key={label} className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className={`h-3 w-5 rounded-sm border ${background} ${swatchBorder}`}
+                    />
+                    {label} LOT
+                  </span>
+                ),
+              )}
             </div>
-          ) : (
-            <button type="button" className={toolButton} onClick={onClose}>
-              닫기
-            </button>
           )}
+          <button
+            type="button"
+            className={`${toolButton} col-start-2 row-start-1 min-[721px]:col-start-3`}
+            disabled={saving}
+            onClick={onClose}
+          >
+            닫기
+          </button>
         </header>
         {context?.date && context.marketId != null && !waitingForLot ? (
           <MatchingWorkspace
@@ -125,7 +154,6 @@ export function AuctionMatchingDialog({
             initialFocus={entry}
             preferredShipment={preferredShipment}
             maxSelections={context.maxSelections ?? 50}
-            onClose={onClose}
             loading={loading}
             onManualResult={onManualResult}
             onSavingChange={setSaving}
@@ -155,7 +183,6 @@ function MatchingWorkspace({
   initialFocus,
   preferredShipment,
   maxSelections,
-  onClose,
   onSavingChange,
   onManualResult,
   loading,
@@ -167,7 +194,6 @@ function MatchingWorkspace({
   initialFocus: FocusedItem;
   preferredShipment?: { id: number; key: string };
   maxSelections: number;
-  onClose: () => void;
   onSavingChange: (saving: boolean) => void;
   onManualResult: (
     lotId: number,
@@ -187,19 +213,9 @@ function MatchingWorkspace({
       : null,
   );
   const lotId = target?.id ?? null;
-  const referenceId = initialFocus.type === "lot" ? initialFocus.id : 0;
-  const resultId = initialFocus.type === "result" ? initialFocus.id : undefined;
-  const reviewOptions = collectedAuctionReviewOptions(resultId);
-  const resultReview = useQuery(reviewOptions);
-  const candidates = resultId == null ? undefined : new Map<number, string>();
-  if (candidates) {
-    for (const { lotId } of resultReview.data?.candidates ?? []) {
-      if (lotId != null) candidates.set(lotId, "후보");
-    }
-    for (const { lotId } of resultReview.data?.suggested ?? []) {
-      if (lotId != null && candidates.has(lotId)) candidates.set(lotId, "추천");
-    }
-  }
+  const [initialResultId, setInitialResultId] = useState(
+    initialFocus.type === "result" ? initialFocus.id : undefined,
+  );
   const [picked, setPicked] = useState(() => new Map<number, PickedResult>());
   const [notice, setNotice] = useState("");
   const [directId, setDirectId] = useState<number | null>(null);
@@ -245,18 +261,32 @@ function MatchingWorkspace({
     ({ shipmentDate, shipmentId }) =>
       shipmentKeys.has(shipmentKey(shipmentDate ?? "", shipmentId ?? 0)),
   );
-  const auctionGroups =
-    resultWindow.pages?.flatMap(({ auctionGroups }) =>
-      (auctionGroups ?? []).filter(({ auctionDate, round }) =>
-        auctionKeys.has(resultKey(auctionDate ?? "", round)),
-      ),
-    ) ?? [];
+  const cachedAuctionGroups =
+    resultWindow.pages?.flatMap(({ auctionGroups }) => auctionGroups ?? []) ??
+    [];
+  const auctionGroups = cachedAuctionGroups.filter(({ auctionDate, round }) =>
+    auctionKeys.has(resultKey(auctionDate ?? "", round)),
+  );
+  if (initialResultId != null) {
+    const initialGroup = cachedAuctionGroups.find(({ results }) =>
+      results?.some(({ resultId }) => resultId === initialResultId),
+    );
+    const row = initialGroup?.results?.find(
+      ({ resultId }) => resultId === initialResultId,
+    );
+    const date = initialGroup?.auctionDate;
+    if (row && date) {
+      setInitialResultId(undefined);
+      if (canPick(row))
+        setPicked(new Map(picked).set(initialResultId, { row, date }));
+    }
+  }
   const targetInWindow = cachedShipmentGroups.some(({ lots }) =>
     lots?.some((lot) => lot.lotId === lotId),
   );
   const targetBatch = useQuery({
     ...matchingBatchOptions("lot", marketId, target?.key ?? initialKey),
-    enabled: resultId == null && target !== null && !targetInWindow,
+    enabled: target !== null && !targetInWindow,
   });
   const currentLot = (
     targetInWindow ? cachedShipmentGroups : targetBatch.data?.shipmentGroups
@@ -272,6 +302,26 @@ function MatchingWorkspace({
     (total, { row }) => total + (row.saleAmount ?? 0),
     0,
   );
+  const single = results.length === 1 ? results[0].row : undefined;
+  const resultId = single?.resultId;
+  const reviewOptions = collectedAuctionReviewOptions(resultId);
+  const resultReview = useQuery(reviewOptions);
+  const review = resultReview.data;
+  const reviewMatches =
+    review?.observationId != null &&
+    review.observationId === single?.observationId &&
+    (review.correctionId ?? null) === (single?.correctionId ?? null);
+  const candidates = new Map<number, LotCandidateLabel>();
+  for (const { lotId } of review?.candidates ?? []) {
+    if (lotId != null) candidates.set(lotId, "후보");
+  }
+  for (const { lotId } of review?.suggested ?? []) {
+    if (lotId != null && candidates.has(lotId)) candidates.set(lotId, "추천");
+  }
+  const candidate =
+    reviewMatches && review?.confirmable
+      ? review.candidates?.find((entry) => entry.lotId === lotId)
+      : undefined;
   const { connections, links, byLot } = useMemo(() => {
     const edges = new Map<string, MatchingConnection>();
     for (const week of [
@@ -315,7 +365,6 @@ function MatchingWorkspace({
           resultId == null ? [] : [resultId],
         ),
   );
-  if (resultId != null) highlightedResults.add(resultId);
   const lines = useConnectionPositions(connections, lotId, pickedIds, focus, {
     lot: {
       viewport: lotViewport,
@@ -375,9 +424,21 @@ function MatchingWorkspace({
       id: number;
       confirmation: CollectedAuctionConfirmation;
     }) => confirmCollectedAuctionResult(id, confirmation),
-    onMutate: () => onSavingChange(true),
-    onSuccess: async (confirmed) => {
-      client.setQueryData(reviewOptions.queryKey, confirmed);
+    onMutate: () => {
+      setNotice("");
+      onSavingChange(true);
+    },
+    onSuccess: async (confirmed, { id, confirmation }) => {
+      client.setQueryData(
+        collectedAuctionReviewOptions(id).queryKey,
+        confirmed,
+      );
+      setPicked(new Map());
+      setNotice(
+        confirmation.allocations.length === 1
+          ? `LOT #${confirmation.allocations[0].lotId}에 1건을 연결했습니다.`
+          : `${confirmation.allocations.length}개 LOT에 ${formatAmount(confirmed.values?.quantity)}분을 배분했습니다.`,
+      );
       await refreshMatching();
     },
     onError: () => {
@@ -415,11 +476,50 @@ function MatchingWorkspace({
     onSettled: () => onSavingChange(false),
   });
 
-  const valid =
-    picked.size > 0 &&
-    picked.size === results.length &&
+  const validBatch =
+    results.length > 0 &&
     results.every(({ row, date }) => eligible(currentLot, row, date)) &&
     quantity <= (currentLot?.waiting ?? 0);
+  const reviewStale = !!review && !reviewMatches;
+  const valid =
+    !(resultId != null && resultReview.isPending) &&
+    !reviewStale &&
+    (candidate
+      ? quantity > 0 && quantity <= (candidate.availableQuantity ?? 0)
+      : validBatch);
+  const pending = mutation.isPending || resultConfirmation.isPending;
+  const directBusy = directId !== null && !direct.isError;
+  const selectionNotice = (() => {
+    if (reviewStale)
+      return "결과가 변경되었습니다. 선택을 해제한 뒤 다시 선택해 주세요.";
+    if (notice) return notice;
+    if (picked.size === maxSelections)
+      return `한 번에 ${picked.size}건까지 선택할 수 있습니다.`;
+    if (
+      !valid &&
+      lotId &&
+      picked.size > 0 &&
+      !(resultId != null && resultReview.isPending)
+    )
+      return "선택한 결과의 판독 상태, 출하일 및 연결 가능 수량을 확인해 주세요.";
+  })();
+
+  function confirmSelection() {
+    if (!valid || pending || directBusy) return;
+    setDirectId(null);
+    if (candidate && resultId != null && lotId != null && single) {
+      resultConfirmation.mutate({
+        id: resultId,
+        confirmation: {
+          observationId: single.observationId,
+          correctionId: single.correctionId,
+          allocations: [{ lotId, quantity }],
+        },
+      });
+    } else {
+      mutation.mutate();
+    }
+  }
 
   function selectLot(next: number, key: string) {
     setFocus({ type: "lot", id: next, key });
@@ -428,7 +528,6 @@ function MatchingWorkspace({
     mutation.reset();
     setNotice("");
     setDirectId(null);
-    setPicked(new Map());
     setTarget({ id: next, key });
   }
 
@@ -439,10 +538,8 @@ function MatchingWorkspace({
           groups={shipmentGroups}
           market={market}
           selectedId={lotId}
-          referenceId={referenceId}
           viewport={lotViewport}
           navigation={shipmentWindow.navigation}
-          onFocus={(id, key) => setFocus({ type: "lot", id, key })}
           highlighted={highlightedLots}
           boundaries={lines.boundaries.filter(({ side }) => side === "lot")}
           onJump={jump}
@@ -451,13 +548,8 @@ function MatchingWorkspace({
             shipmentWindow.onScroll();
           }}
           register={lines.register}
-          pending={
-            mutation.isPending ||
-            resultConfirmation.isPending ||
-            (directId !== null && !direct.isError)
-          }
+          pending={pending || directBusy}
           candidates={candidates}
-          canChooseCandidate={resultReview.data?.confirmable === true}
           onSelect={selectLot}
         />
         <MatchingConnectionLayer
@@ -481,20 +573,17 @@ function MatchingWorkspace({
             resultWindow.onScroll();
           }}
           register={lines.register}
-          canSelect={
-            resultId == null
-              ? (row, date) =>
-                  !mutation.isPending &&
-                  (directId === null || direct.isError) &&
-                  row.resultId != null &&
-                  (picked.has(row.resultId) ||
-                    (picked.size < maxSelections &&
-                      eligible(currentLot, row, date)))
-              : undefined
+          canSelect={(row) =>
+            !pending &&
+            !directBusy &&
+            row.resultId != null &&
+            (picked.has(row.resultId) ||
+              (picked.size < maxSelections && canPick(row)))
           }
           onToggle={(row, date) => {
             const id = row.resultId;
             if (id == null) return;
+            resultConfirmation.reset();
             mutation.reset();
             setNotice("");
             setPicked((current) => {
@@ -505,55 +594,59 @@ function MatchingWorkspace({
           }}
         />
       </div>
-      {resultId != null ? (
-        <CollectedResultMatchingActions
-          key={`${resultReview.data?.observationId}/${resultReview.data?.correctionId}`}
-          review={resultReview.data}
-          selectedLotId={lotId}
-          loading={resultReview.isPending}
-          pending={resultConfirmation.isPending}
-          error={
-            resultConfirmation.error?.message ?? resultReview.error?.message
-          }
-          onConfirm={(confirmation) =>
-            resultConfirmation.mutate({ id: resultId, confirmation })
-          }
-          onClose={onClose}
-        />
-      ) : (
-        <MatchingActionBar
-          lot={currentLot}
-          count={picked.size}
-          quantity={quantity}
-          amount={amount}
-          pending={mutation.isPending}
-          valid={valid}
-          directPending={directId !== null && direct.isPending}
-          error={
-            mutation.error?.message ??
-            (directId !== null ? direct.error?.message : undefined)
-          }
-          notice={
-            notice ||
-            (picked.size === maxSelections
-              ? `한 번에 ${picked.size}건까지 선택할 수 있습니다.`
-              : undefined)
-          }
-          directTrigger={directTrigger}
-          onConfirm={() => {
-            if (valid) {
-              setDirectId(null);
-              mutation.mutate();
-            }
-          }}
-          onClose={onClose}
-          onDirect={() => {
-            mutation.reset();
-            setDirectId(lotId);
-            if (direct.isError) void direct.refetch();
-          }}
-        />
-      )}
+      <MatchingActionBar
+        lot={currentLot}
+        available={candidate?.availableQuantity}
+        resultNumber={single?.auctionNumber}
+        count={picked.size}
+        quantity={quantity}
+        amount={amount}
+        pending={pending}
+        valid={valid}
+        directPending={directBusy}
+        error={
+          resultConfirmation.error?.message ??
+          mutation.error?.message ??
+          (directId !== null ? direct.error?.message : undefined)
+        }
+        notice={selectionNotice}
+        manualAction={
+          <button
+            ref={directTrigger}
+            type="button"
+            className={toolButton}
+            disabled={!currentLot || pending || directBusy}
+            onClick={() => {
+              resultConfirmation.reset();
+              mutation.reset();
+              setDirectId(lotId);
+              if (direct.isError) void direct.refetch();
+            }}
+          >
+            {directId !== null && direct.isPending
+              ? "LOT 조회 중…"
+              : "직접 입력"}
+          </button>
+        }
+        onConfirm={confirmSelection}
+      />
+      {/* TODO: 분할 배분 UX를 재검토한 뒤 LOT 요약의 진입 버튼과 다이얼로그를 연결한다.
+        <button type="button" onClick={() => setSplitOpen(true)}>
+          여러 LOT로 나누기
+        </button>
+        {splitOpen && resultId != null && (
+          <ResultSplitAllocationDialog
+            review={review}
+            resultNumber={single?.auctionNumber}
+            confirmable={reviewMatches && review?.confirmable === true && candidates.size > 1}
+            pending={resultConfirmation.isPending}
+            error={resultConfirmation.error?.message}
+            onClose={() => setSplitOpen(false)}
+            onRestoreFocus={() => resultViewport.current?.focus()}
+            onConfirm={(confirmation) => resultConfirmation.mutate({ id: resultId, confirmation })}
+          />
+        )}
+      */}
       {directId !== null && direct.data && (
         <AuctionResultDialog
           lot={direct.data}
@@ -584,5 +677,14 @@ function eligible(
     date <= (lot.lastAuctionDate ?? "") &&
     (!row.printedShipmentDate ||
       row.printedShipmentDate >= (lot.firstAuctionDate ?? ""))
+  );
+}
+
+function canPick(row: MatchingResult) {
+  return (
+    row.observationId != null &&
+    (row.state === "UNLINKED" ||
+      row.state === "REVIEW_REQUIRED" ||
+      row.state === "FAILED")
   );
 }
