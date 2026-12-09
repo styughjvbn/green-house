@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { ArrowLeft, CircleAlert, Info } from "lucide-react";
+import { CircleAlert, Info, Link2 } from "lucide-react";
 import type { AuctionLot } from "@/entities/farm/types";
 import { Button } from "@/shared/ui/primitives/button";
 import type { MatchingLot } from "./auctionMatchingQueries";
@@ -92,7 +92,7 @@ export function MatchingActionBar({
           </p>
         )}
       </section>
-      <ArrowLeft size={18} aria-hidden="true" className="mt-4 text-[#7c8a7f]" />
+      <Link2 size={18} aria-hidden="true" className="mt-4 text-[#7c8a7f]" />
       <section aria-label="연결할 경매 결과" className="min-w-0">
         <h3 className="text-xs font-medium text-[#5c6960]">연결할 경매 결과</h3>
         {count > 0 ? (
