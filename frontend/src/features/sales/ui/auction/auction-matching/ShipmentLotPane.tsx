@@ -137,12 +137,12 @@ export function ShipmentLotPane({
           />
         </div>
       </div>
-      <BatchControls navigation={navigation} direction={-1} />
       <div
         ref={viewport}
+        {...navigation.edgeEvents}
         onScroll={onScroll}
         className={scrollPane}
-        tabIndex={-1}
+        tabIndex={0}
       >
         {shown.length === 0 && (
           <p className="p-3 text-xs text-[#68756c]">
@@ -288,7 +288,7 @@ export function ShipmentLotPane({
           })}
         </table>
       </div>
-      <BatchControls navigation={navigation} direction={1} />
+      <BatchControls navigation={navigation} />
       <ConnectionBoundaryOverlay boundaries={boundaries} onJump={onJump} />
     </section>
   );

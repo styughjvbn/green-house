@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type HTMLAttributes,
   type RefObject,
 } from "react";
 import {
@@ -19,13 +20,17 @@ const WINDOW_SIZE = 10;
 
 type ScrollTarget = { id: number } | { groupAnchor: string };
 
+type EdgeEvents = Pick<
+  HTMLAttributes<HTMLDivElement>,
+  "onWheel" | "onKeyDown" | "onTouchStart" | "onTouchEnd"
+>;
+
 export type BatchNavigation = {
   pending: boolean;
   error: string;
-  canMove: (direction: -1 | 1) => boolean;
+  edgeEvents: EdgeEvents;
   closed: ReadonlySet<string>;
   toggleGroup: (key: string) => void;
-  move: (direction: -1 | 1) => void;
 };
 
 function scrollAnchor(pane: HTMLDivElement, retained: Set<string>) {
@@ -66,6 +71,7 @@ export function useMatchingBatches<Side extends MatchingSide>(
   const anchor = useRef<ReturnType<typeof scrollAnchor>>(null);
   const shifting = useRef(false);
   const lastScroll = useRef(0);
+  const touchStart = useRef<{ y: number; scrollTop: number } | null>(null);
 
   const query = useInfiniteQuery({
     queryKey: batchKey(side, marketId, anchorKey),
@@ -228,6 +234,19 @@ export function useMatchingBatches<Side extends MatchingSide>(
       void move(1);
   }
 
+  // Scroll events stop at the edges, including when the visible groups fit in the pane.
+  function moveAtEdge(pane: HTMLDivElement, delta: number) {
+    if (delta === 0) return false;
+    const direction = delta < 0 ? -1 : 1;
+    const atEdge =
+      direction < 0
+        ? pane.scrollTop <= 0
+        : pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 1;
+    if (!atEdge || !canMove(direction)) return false;
+    move(direction);
+    return true;
+  }
+
   function jump(key: string, id: number, group: string) {
     anchor.current = null;
     reveal.current = { id, focus: true };
@@ -259,10 +278,41 @@ export function useMatchingBatches<Side extends MatchingSide>(
   const navigation: BatchNavigation = {
     pending: query.isPending,
     error: query.error?.message ?? "",
-    canMove,
+    edgeEvents: {
+      onWheel: (event) => {
+        if (!event.ctrlKey) moveAtEdge(event.currentTarget, event.deltaY);
+      },
+      onKeyDown: (event) => {
+        if (event.target !== event.currentTarget) return;
+        const up = ["ArrowUp", "PageUp", "Home"].includes(event.key);
+        const down = ["ArrowDown", "PageDown", "End"].includes(event.key);
+        if ((up || down) && moveAtEdge(event.currentTarget, up ? -1 : 1))
+          event.preventDefault();
+      },
+      onTouchStart: (event) => {
+        touchStart.current =
+          event.touches.length === 1
+            ? {
+                y: event.touches[0].clientY,
+                scrollTop: event.currentTarget.scrollTop,
+              }
+            : null;
+      },
+      onTouchEnd: (event) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (
+          !start ||
+          start.scrollTop !== event.currentTarget.scrollTop ||
+          event.touches.length > 0
+        )
+          return;
+        const delta = start.y - (event.changedTouches[0]?.clientY ?? start.y);
+        if (Math.abs(delta) >= 24) moveAtEdge(event.currentTarget, delta);
+      },
+    },
     closed,
     toggleGroup: (key) => setClosed((current) => toggleKey(current, key)),
-    move,
   };
   return { navigation, pages, groupKeys, cachedGroupKeys, onScroll, jump };
 }
