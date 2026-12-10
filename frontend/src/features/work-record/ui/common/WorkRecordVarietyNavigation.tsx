@@ -71,10 +71,10 @@ export function WorkRecordVarietyNavigation({
         const active = item.key === activeKey;
         return (
           <button
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#159447] focus-visible:ring-offset-1 ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
               active
-                ? "border-[#159447] bg-[#edf8ef] text-[#10783a]"
-                : "border-[#d4ddd3] bg-white text-[#435047] hover:bg-[#f5f8f4]"
+                ? "border-primary bg-[#edf8ef] text-[#10783a]"
+                : "border-[#d4ddd3] bg-white text-foreground-subtle hover:bg-[#f5f8f4]"
             }`}
             key={item.key}
             style={{ WebkitTapHighlightColor: "transparent" }}
@@ -88,7 +88,7 @@ export function WorkRecordVarietyNavigation({
             }}
           >
             {item.completed ? (
-              <Check className="h-4 w-4 text-[#159447]" aria-hidden="true" />
+              <Check className="h-4 w-4 text-primary" aria-hidden="true" />
             ) : null}
             {item.label}
           </button>

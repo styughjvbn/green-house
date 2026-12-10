@@ -7,7 +7,7 @@ import {
   PottingExecutionForm,
   type PottingExecutionValues,
 } from "@/entities/farm/ui/PottingExecutionForm";
-import { WorkRecordVarietyNavigation } from "@/shared/ui/WorkRecordVarietyNavigation";
+import { WorkRecordVarietyNavigation } from "../../common/WorkRecordVarietyNavigation";
 import { createUuid } from "@/shared/lib/id";
 import type { InboundPottingExecutionPayload } from "../../../api/workRecordApi";
 import type { InboundPottingCandidate } from "../../../model/types";

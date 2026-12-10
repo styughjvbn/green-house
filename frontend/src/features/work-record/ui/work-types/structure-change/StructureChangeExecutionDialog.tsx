@@ -11,7 +11,7 @@ import type { FarmPlacementReference } from "@/entities/farm/model/placement";
 import {
   WorkRecordVarietyNavigation,
   type WorkRecordNavigationItem,
-} from "@/shared/ui/WorkRecordVarietyNavigation";
+} from "../../common/WorkRecordVarietyNavigation";
 import type { StructureChangeExecutionPayload } from "../../../api/workRecordApi";
 import { TextField } from "../../common/FormFields";
 import { StructureChangeResultFields } from "./StructureChangeResultFields";
