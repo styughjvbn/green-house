@@ -96,7 +96,7 @@ class SalesWriteQueryPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void optionalPackingPersistsForBothSaleTypesAndAuctionLot() {
+  void persistsOptionalPackingAndCopiesAuctionItemMemo() {
     var base = request(1, false);
     var item = base.items().getFirst();
     var withPacking =
@@ -106,7 +106,7 @@ class SalesWriteQueryPostgresE2ETest extends WorkE2ETestBase {
             item.spec(),
             item.quantity(),
             item.unitPrice(),
-            item.memo(),
+            "품목 메모",
             item.allocations(),
             10,
             2);
@@ -137,7 +137,7 @@ class SalesWriteQueryPostgresE2ETest extends WorkE2ETestBase {
             null,
             "작성중",
             null,
-            null,
+            "전표 전체 메모",
             List.of(withPacking));
     var auction = creation.create(auctionRequest);
     statuses.updateStatus(auction.id(), new SalesSlipStatusUpdateRequest("출하 완료", null));
@@ -149,6 +149,13 @@ class SalesWriteQueryPostgresE2ETest extends WorkE2ETestBase {
                 Integer.class,
                 auction.id()))
         .isEqualTo(2);
+    assertThat(
+            jdbc.queryForObject(
+                "select lot.memo from auction_shipment_lots lot join sales_slip_items item "
+                    + "on item.auction_shipment_lot_id = lot.id where item.sales_slip_id = ?",
+                String.class,
+                auction.id()))
+        .isEqualTo("품목 메모");
   }
 
   @ParameterizedTest

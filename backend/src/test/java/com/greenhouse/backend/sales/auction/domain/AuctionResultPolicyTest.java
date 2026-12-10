@@ -58,6 +58,73 @@ class AuctionResultPolicyTest {
     assertThat(lot.getStatusHistory()).hasSize(1);
   }
 
+  @Test
+  void marksALargeLotSoldWhenCollectedResultsReachItsShippedQuantity() {
+    var lot = new AuctionShipmentLot("난", "품종", "A", null, 210);
+    var firstAuction = DATE.atStartOfDay();
+    lot.recordCollectedResult(DATE, 165, 100, null, null, firstAuction);
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.PARTIALLY_SOLD);
+    assertThat(lot.getWaitingQuantity()).isEqualTo(45);
+
+    var nextAuction = DATE.plusDays(7);
+    lot.recordCollectedResult(nextAuction, 45, 100, null, null, nextAuction.atStartOfDay());
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.SOLD);
+    assertThat(lot.getWaitingQuantity()).isZero();
+    assertThat(lot.getStatusHistory().getLast().getNewStatus()).isEqualTo(AuctionLotStatus.SOLD);
+  }
+
+  @Test
+  void limitsABackdatedSaleToTheBalanceNeededByLaterFailureRows() {
+    var lot = new AuctionShipmentLot("난", "품종", "A", null, 50);
+    var nextDay = DATE.plusDays(1);
+    var lastDay = DATE.plusDays(2);
+    lot.recordCollectedResult(nextDay, 15, 100, null, null, nextDay.atStartOfDay());
+    lot.recordCollectedResult(nextDay, 30, 0, null, null, nextDay.atStartOfDay());
+    lot.recordCollectedResult(lastDay, 20, 100, null, null, lastDay.atStartOfDay());
+    assertThat(lot.getWaitingQuantity()).isEqualTo(15);
+    assertThat(lot.collectedSaleCapacity(DATE, lot.getAttempts())).isEqualTo(5);
+
+    assertThatThrownBy(
+            () -> lot.recordCollectedResult(DATE, 6, 100, null, null, lastDay.atStartOfDay()))
+        .hasMessageContaining("반영 가능 수량");
+    assertThatThrownBy(
+            () -> lot.recordCollectedResult(DATE, 5, 0, null, null, lastDay.atStartOfDay()))
+        .hasMessageContaining("반영 가능 수량");
+    assertThatThrownBy(
+            () -> lot.recordCollectedResult(DATE, 5, 100, null, null, lastDay.atStartOfDay(), true))
+        .hasMessageContaining("반영 가능 수량");
+
+    lot.recordCollectedResult(DATE, 5, 100, null, null, lastDay.atStartOfDay());
+    assertThat(lot.getWaitingQuantity()).isEqualTo(10);
+    assertThat(lot.getAttempts())
+        .extracting(AuctionAttempt::getAuctionDate)
+        .containsExactly(DATE, nextDay, lastDay);
+    assertThat(lot.getAttempts()).extracting(AuctionAttempt::getAttemptNo).containsExactly(1, 2, 3);
+    assertThat(lot.getAttempts().get(1).getResultLines())
+        .extracting(AuctionResultLine::getQuantity)
+        .containsExactly(15, 30);
+  }
+
+  @Test
+  void keepsBackdatedSalesBlockedAfterAManualAuction() {
+    var lot = new AuctionShipmentLot("난", "품종", "A", null, 30);
+    var later = DATE.plusDays(1);
+    lot.recordResult(
+        later,
+        3,
+        AuctionAttemptStatus.PARTIALLY_SOLD,
+        List.of(line(15, 100)),
+        null,
+        null,
+        later.atStartOfDay());
+    assertThat(lot.getWaitingQuantity()).isEqualTo(15);
+    assertThat(lot.collectedSaleCapacity(DATE, lot.getAttempts())).isZero();
+    assertThatThrownBy(
+            () -> lot.recordCollectedResult(DATE, 15, 100, null, null, later.atStartOfDay()))
+        .hasMessageContaining("반영 가능 수량");
+    assertThat(lot.getAttempts()).extracting(AuctionAttempt::getAttemptNo).containsExactly(3);
+  }
+
   @ParameterizedTest
   @NullSource
   @ValueSource(strings = {"", "   ", " B "})

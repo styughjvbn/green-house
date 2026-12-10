@@ -166,7 +166,7 @@ class SalesIntegrationTests extends FarmFixtureIntegrationTest {
   @ParameterizedTest
   @CsvSource({
     "missingPartner,경매 판매는 경매장을 선택해야 합니다.",
-    "emptyItems,경매 판매는 1개 이상의 lot 품목이 필요합니다.",
+    "emptyItems,경매 판매는 출하 품목을 1개 이상 입력해야 합니다.",
     "directPartner,경매 판매는 경매장 거래처만 선택할 수 있습니다."
   })
   void auctionCreationKeepsItsDistinctRequiredInputErrors(String violation, String message)

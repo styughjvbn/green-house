@@ -2,8 +2,17 @@ package com.greenhouse.backend.sales.auction.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
+import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.DocumentRow;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class FaxOcrRowsTest {
@@ -47,9 +56,11 @@ class FaxOcrRowsTest {
     assertThat(second.path("saleAmount").isNull()).isTrue();
     assertThat(second.path("cells").get(4).path("raw").asText()).isEqualTo("?원");
     assertThat(second.path("shipmentDate").isNull()).isTrue();
-    assertThat(second.path("inheritedMemo").asText()).isEqualTo("CA15");
-    assertThat(second.path("memoSource").path("row").asInt()).isEqualTo(1);
-    assertThat(rows.getLast().path("inheritedMemo").isMissingNode()).isTrue();
+    assertThat(second.has("inheritedMemo")).isFalse();
+    var context = context(rows, "음성");
+    assertThat(context.inheritedMemos("음성"::equals))
+        .containsExactlyEntriesOf(
+            Map.of(2L, new AuctionDocumentContext.InheritedMemo("CA15", 1, "1", 1)));
     assertThat(rows.getLast().path("row").asInt()).isEqualTo(3);
     assertThat(rows.getLast().path("rowInTable").asInt()).isEqualTo(1);
   }
@@ -70,13 +81,77 @@ class FaxOcrRowsTest {
         """;
     var mapper = new ObjectMapper();
     var eumseong = FaxOcrRows.project(mapper.readTree(payload.formatted("음성")));
-    assertThat(eumseong.get(1).path("inheritedMemo").asText()).isEqualTo("CA15");
-    assertThat(eumseong.get(1).path("memoSource").path("row").asInt()).isEqualTo(1);
-    assertThat(eumseong.get(2).has("inheritedMemo")).isFalse();
+    assertThat(context(eumseong, "음성").inheritedMemos("음성"::equals).keySet()).containsExactly(2L);
 
     var yangjae = FaxOcrRows.project(mapper.readTree(payload.formatted("유통(양재)")));
     assertThat(yangjae.getFirst().path("memo").asText()).isEqualTo("CA15");
-    assertThat(yangjae.get(1).has("inheritedMemo")).isFalse();
+    assertThat(context(yangjae, "유통(양재)").inheritedMemos("음성"::equals)).isEmpty();
+  }
+
+  @Test
+  void correctsAdjacentNamesBeforeCarryingMemosAndStopsAtBothGradeTypeChanges() throws Exception {
+    var cells =
+        new ObjectMapper()
+            .readTree(
+                """
+      [
+        {"itemName":"카틀레야","grade":"특","memo":"CA15"},
+        {"itemName":"카들레아","grade":"특상"},
+        {"itemName":"카틀레야","grade":"외대"},
+        {"itemName":"카틀레야","grade":"2송이","memo":"레니마커스"},
+        {"itemName":"카틀레야","grade":"3송이~"},
+        {"itemName":"카틀레야"},
+        {"itemName":"카틀레야","grade":"특"},
+        {"itemName":"카틀레야","grade":"특상"}
+      ]
+      """);
+    var rows =
+        IntStream.range(0, cells.size())
+            .mapToObj(index -> ((ObjectNode) cells.get(index)).put("sequenceNumber", index + 1))
+            .map(JsonNode.class::cast)
+            .toList();
+    var context = context(rows, "음성");
+    assertThat(context.correctedNames()).containsEntry(2L, "카틀레야");
+    assertThat(context.inheritedMemos("음성"::equals))
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                2L, new AuctionDocumentContext.InheritedMemo("CA15", 1, "1", 1),
+                5L, new AuctionDocumentContext.InheritedMemo("레니마커스", 1, "1", 4),
+                6L, new AuctionDocumentContext.InheritedMemo("레니마커스", 1, "1", 4)));
+  }
+
+  private static AuctionDocumentContext context(List<JsonNode> rows, String market) {
+    return AuctionDocumentContext.read(
+        IntStream.range(0, rows.size())
+            .mapToObj(
+                index -> {
+                  var row = rows.get(index);
+                  var flags = new ArrayList<String>();
+                  row.path("reviewFields").forEach(flag -> flags.add(flag.asText()));
+                  return new DocumentRow(
+                      index + 1,
+                      "fax",
+                      1,
+                      1,
+                      index + 1,
+                      new CollectedAuctionRow(
+                          LocalDate.of(2026, 10, 26),
+                          null,
+                          market,
+                          market,
+                          null,
+                          row.path("itemName").asText(null),
+                          row.path("grade").asText(null),
+                          row.path("quality").asText(null),
+                          row.path("memo").asText(null),
+                          null,
+                          null,
+                          null,
+                          flags,
+                          List.of()),
+                      row);
+                })
+            .toList());
   }
 
   @Test

@@ -182,6 +182,7 @@ METHOD	com.greenhouse.backend.sales.document.api.DocumentPaymentApi.response(jav
 METHOD	com.greenhouse.backend.sales.document.api.DocumentPaymentApi.updateBalance(java.lang.Long, java.lang.Long)
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.boxes()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.itemName()
+METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.memo()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.quantity()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.shipmentGrade()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.sourceItemId()
@@ -549,6 +550,7 @@ METHOD	com.greenhouse.backend.sales.document.spi.DirectDocumentAccountingPort$Fi
 # Auction result transaction updates the owned Document query projection via value contracts.
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.documentId()
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi$Target.lotIds()
+METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.findDocumentIdsByShipmentIds(java.util.List)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLot(java.lang.Long)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.lockForLots(java.util.List)
 METHOD	com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi.updateGrossAmount(java.lang.Long, long)
@@ -572,12 +574,16 @@ TYPE	com.greenhouse.backend.sales.document.api.DirectDocumentChangeApi$Target
 # Direct physical return arrival uses Farm create/compensation through its public API.
 METHOD	com.greenhouse.backend.farm.api.orchid.mutation.OrchidGroupMutationSources.directReturnArrival(java.lang.Long, java.lang.String)
 
+# Auction review recognizes printed cultivar names even when the cultivar has no candidate lot.
+METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.findRegisteredNames()
+
 # AI read tools: bounded master searches and value-only candidate verification.
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi$Option.genus()
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi$Option.id()
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi$Option.name()
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.searchOptions(java.lang.String, java.lang.String, int)
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.findActiveNamesWithLinkedGroups()
+METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.findGenera()
 METHOD	com.greenhouse.backend.farm.api.variety.VarietySearchApi.findOptionsByIds(java.util.Set)
 METHOD	com.greenhouse.backend.sales.api.document.SalesType.valueOf(java.lang.String)
 METHOD	com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi$Option.active()

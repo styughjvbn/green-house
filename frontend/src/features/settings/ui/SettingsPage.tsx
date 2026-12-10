@@ -7,13 +7,14 @@ import {
   MIN_FONT_SCALE,
 } from "../lib/fontScale";
 import { useFontScaleSetting } from "../model/useFontScaleSetting";
+import { AuctionMatchingRulesSection } from "./AuctionMatchingRulesSection";
 import { WorkTypeSettingsSection } from "./WorkTypeSettingsSection";
 
 export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
   const { fontScale, resetFontScale, updateFontScale } = useFontScaleSetting();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
+    <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
       <section className="shrink-0 rounded-md border border-[#d7ddd4] bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -78,7 +79,12 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
           작업 유형과 운영 설정 변경은 데모 환경에서 사용할 수 없습니다.
         </section>
       ) : (
-        <WorkTypeSettingsSection />
+        <>
+          <div className="flex min-h-[24rem] flex-1">
+            <WorkTypeSettingsSection />
+          </div>
+          <AuctionMatchingRulesSection />
+        </>
       )}
     </div>
   );

@@ -81,6 +81,18 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 
 fax-backup의 OCR 워커 배포와 `fax_ingest` 스키마 설치를 먼저 완료한다. Green House 백엔드에 `SALES_AUCTION_FAX_JDBC_URL`(PostgreSQL JDBC URL), `SALES_AUCTION_FAX_USERNAME`, `SALES_AUCTION_FAX_PASSWORD`를 설정한다. 전용 로그인에는 fax-backup의 `fax_ingest_reader` 역할을 부여하고 자격 증명은 백엔드 Secret에 보관한다. 연결 설정은 선택 사항이며, 데모 모드에서는 팩스 조회 연결을 열지 않는다. 백엔드는 `fax_ingest.fax_ocr_latest`에서 새 결과를 주기적으로 가져온다. 수집 기본 간격은 30초이며, 가져온 행은 Green House DB의 V46 원장에 보존한다.
 
+경매 결과 화면에서 팩스 원본 사진을 열려면 fax-backup과 동일한 원본을 Green House 백엔드에 읽기 전용으로 마운트하고 `SALES_AUCTION_FAX_ORIGINALS_ROOT`에 마운트 경로를 설정한다. 로컬 개발에서 `/mnt/fax-originals`를 사용하면 먼저 `findmnt -M /mnt/fax-originals`로 실제 마운트를 확인한다. 디렉터리 구조는 `<문서 ID>/fax.tif` 또는 `<문서 ID>/fax.tiff`다. 결과 수집은 원본 마운트와 독립적이며 마운트가 없으면 원본 결과지 창에서 조회 안내를 표시한다.
+
+### aT 난 경매 실적 수집
+
+운영 DB의 활성 경매장 거래처 ID를 확인해 `SALES_AUCTION_AT_GOYANG_PARTNER_ID`, `SALES_AUCTION_AT_BUSAN_PARTNER_ID`, `SALES_AUCTION_AT_YANGJAE_PARTNER_ID`, `SALES_AUCTION_AT_EUMSEONG_PARTNER_ID`에 매핑한 뒤 `SALES_AUCTION_AT_ENABLED=true`를 설정한다. ID가 0인 경매장은 수집 대상에서 제외한다. 기본값은 비활성이며 데모에서는 설정값과 관계없이 수집하지 않는다.
+
+기본 일정은 한국시간 매일 06:30·14:30이다. `SALES_AUCTION_AT_CRON`으로 변경할 수 있다. 백엔드에서 `flower.at.or.kr`로 HTTPS 연결이 필요하다. 각 실행은 경매장별 최근 7일 통계를 조회하며, 당일 실적이 없거나 통계 조회가 실패한 양재·부산(엄궁)·음성은 당일 실시간 실적도 조회한다. 고양은 aT가 실시간 경매 정보를 제공하지 않아 통계만 조회한다. 작업 로그에서 조회 실패의 경매장과 날짜를 확인한다. Python 스크립트 `scripts/check_orchid_auction.py`는 수동 확인용이다.
+
+### 경매 유찰 추정
+
+`SALES_AUCTION_ROUND_FAILURE_ENABLED=true`로 켠다. 기본값은 비활성이며 데모에서는 실행하지 않는다. aT 실적 수집 결과를 개최 근거로 사용하므로 실적 수집을 함께 켠다. 기본 일정은 한국시간 매일 07:00(`SALES_AUCTION_ROUND_FAILURE_CRON`)이며, 개최가 확인된 전날까지 최근 7일의 회차를 매번 다시 확인한다. 이미 추정한 LOT·회차는 건너뛰므로 재실행해도 중복 등록하지 않는다. 회차 상한은 매칭 설정의 공통 최대 회차(기본 6)를 매칭과 함께 사용한다. 회차별 실패와 대상 상한 초과는 작업 로그에 남기고 다음 실행에서 다시 처리한다.
+
 ### 운영 AI 설정
 
 운영 `ai-runtime`은 k3s의 `green-house-ai-runtime` Deployment로 실행한다. backend는 `http://green-house-ai-runtime:8091`, runtime의 조회 도구·진행 알림은 `http://green-house-backend:8080`을 사용한다. Service는 ClusterIP이며 Ingress·NodePort로 공개하지 않는다. 개발 PC 주소나 host의 별도 Node 프로세스에 의존하지 않는다.
@@ -195,6 +207,50 @@ ghcr.io/<owner>/<repo>-ai-runtime
 태그는 branch, git tag, `sha-<commit>`, 기본 브랜치의 `latest`를 사용한다. private image를 k3s에서 pull하려면 `green-house` namespace에 `ghcr-secret`을 먼저 생성한다.
 
 AI 전표 진행 알림은 같은 `/api` 프록시를 통과하는 SSE다. 응답 버퍼링·압축 버퍼링을 적용하지 않고, 유휴 연결 종료 시간은 15초 heartbeat보다 길게 둔다. 서버는 `Cache-Control: no-cache, no-transform`과 `X-Accel-Buffering: no`를 보내며 Next.js의 기존 proxy timeout 안에서 10분에 한 번 연결을 종료한다. 프론트는 종료 중인 추출 POST를 재전송하지 않고 SSE만 재연결한다. 외부 프록시를 추가하거나 설정을 바꾸면 첫 이벤트가 응답 완료 전 전달되는지 확인한다.
+
+### dev PC K3s 배포
+
+dev PC의 독립 K3s에서 `k8s/overlays/dev`를 사용한다. overlay는 운영 base의
+백엔드, 프론트엔드, AI 런타임과 Traefik 라우팅을 재사용한다. 기존
+`green-house-dev` 네임스페이스의 PostgreSQL 18 StatefulSet, 개발용 Secret,
+`local-path` 사진·Codex PVC를 사용한다. 같은 LAN에서는
+`http://192.168.0.2:2999/`, dev PC에서는 `http://green-house.localhost`로 접속한다.
+LAN 포트는 K3s Traefik의 전용 entry point로 열고 `/api`와 화면 요청을 각각
+백엔드와 프론트엔드로 전달한다. `dev-start.sh`는 3000번을 사용한다.
+
+개발 브랜치의 이미지는 같은 Dockerfile로 빌드하고 dev PC의 루프백 레지스트리
+`127.0.0.1:5055`에 커밋 태그로 등록한다. 명령은 dev PC 저장소 루트에서 실행한다.
+현재 kubectl 대상 노드가 `green-house-dev-pc`인지 확인한다.
+
+```bash
+(
+set -euo pipefail
+git diff --exit-code HEAD -- backend frontend ai-runtime
+test "$(kubectl get nodes -o name)" = node/green-house-dev-pc
+kubectl apply -f k8s/overlays/dev/traefik-lan.yaml
+tag="sha-$(git rev-parse --short=8 HEAD)"
+for component in backend frontend ai-runtime; do
+  image="127.0.0.1:5055/green-house/$component:$tag"
+  docker build --tag "$image" "$component"
+  docker push "$image"
+done
+kubectl kustomize k8s/overlays/dev |
+  sed -E "s@(image: 127[.]0[.]0[.]1:5055/green-house/(backend|frontend|ai-runtime)):dev\$@\\1:$tag@" |
+  kubectl apply -f -
+kubectl -n green-house-dev rollout status deploy --timeout=180s
+)
+```
+
+dev 팩스 OCR은 dev PC의 `/mnt/fax-originals` 읽기 전용 NFS 마운트를 사용한다.
+`findmnt -M /mnt/fax-originals`로 마운트를 확인한 뒤 중지된 CronJob을 복제해
+수동 실행한다. 로컬 Tesseract가 dev DB의 `fax_ingest`에 기록한다. OCR 쓰기 계정은
+`green-house-dev-fax-ocr` Secret에, 최신 OCR 결과 조회 계정은
+`green-house-dev-fax-reader` Secret에 둔다.
+
+```bash
+kubectl -n green-house-dev create job "green-house-dev-fax-ocr-$(date +%s)" \
+  --from=cronjob/green-house-dev-fax-ocr
+```
 
 ### NFS 동적 볼륨
 

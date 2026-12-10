@@ -111,6 +111,7 @@ DATE_JSON_FIELDS = {
     "referenceDate", "returnConfirmedDate",
 }
 EXCLUDED_DEMO_TABLES = (
+    "auction_at_orchid_observations",
     "auction_collected_allocations",
     "auction_collected_corrections",
     "auction_collected_observations",
@@ -478,6 +479,8 @@ def collect_original_sensitive_values(cursor: Any) -> set[str]:
         ("materials", "usage"),
         ("auction_attempts", "memo"),
         ("auction_result_lines", "note"),
+        ("auction_result_lines", "inferred_failure_confirmed_by"),
+        ("auction_result_lines", "inferred_failure_dismissed_by"),
         ("auction_proceeds", "source_reference"),
         ("auction_follow_up_decisions", "reason"),
         ("auction_return_arrivals", "cancellation_reason"),
@@ -579,9 +582,10 @@ def clear_sensitive_data(cursor: Any) -> None:
         # business history are deleted; the demo has no backing photo files.
         "UPDATE auction_collected_results SET confirmed_observation_id=NULL, confirmed_at=NULL, confirmation=NULL",
         *(f"DELETE FROM {table}" for table in EXCLUDED_DEMO_TABLES),
+        "DELETE FROM auction_matching_rules WHERE version > 1",
         "UPDATE auction_attempts SET memo=NULL, failed_reason=CASE WHEN failed_reason IS NULL THEN NULL ELSE '데모 사유' END",
         "UPDATE auction_lot_status_history SET memo=NULL, reason='데모 상태 변경'",
-        "UPDATE auction_result_lines SET note=NULL",
+        "UPDATE auction_result_lines SET note=NULL, inferred_failure_confirmed_by=NULL, inferred_failure_dismissed_by=NULL",
         "UPDATE auction_proceeds SET source_reference=CASE WHEN source_reference IS NULL THEN NULL ELSE 'DEMO-SOURCE-' || id END",
         "UPDATE auction_follow_up_decisions SET reason=CASE WHEN reason IS NULL THEN NULL ELSE '데모 처리 사유' END",
         "UPDATE auction_return_arrivals SET cancellation_reason=CASE WHEN cancellation_reason IS NULL THEN NULL ELSE '데모 도착 정정' END",
@@ -915,6 +919,7 @@ def scaling_fits(cursor: Any, quantity_factor: int, price_factor: int) -> bool:
             "SELECT sold_quantity FROM auction_shipment_lots UNION ALL "
             "SELECT waiting_quantity FROM auction_shipment_lots UNION ALL "
             "SELECT quantity FROM auction_result_lines UNION ALL "
+            "SELECT inferred_failure_initial_quantity FROM auction_result_lines UNION ALL "
             "SELECT priced_quantity FROM direct_sale_prices UNION ALL "
             "SELECT quantity FROM auction_follow_up_decisions UNION ALL "
             "SELECT quantity FROM auction_return_arrivals UNION ALL "
@@ -1062,10 +1067,11 @@ def scale_business_values(cursor: Any, quantity_factor: int, price_factor: int) 
         """
         UPDATE auction_result_lines
         SET quantity=quantity*%s,
+            inferred_failure_initial_quantity=inferred_failure_initial_quantity*%s,
             unit_price=unit_price*%s,
             amount=amount*%s
         """,
-        (quantity_factor, price_factor, combined),
+        (quantity_factor, quantity_factor, price_factor, combined),
     )
     cursor.execute("UPDATE direct_sale_prices SET priced_quantity=priced_quantity*%s,unit_price=unit_price*%s,amount=amount*%s", (quantity_factor,price_factor,combined))
     cursor.execute("UPDATE direct_sales SET total_amount=total_amount*%s",(combined,))

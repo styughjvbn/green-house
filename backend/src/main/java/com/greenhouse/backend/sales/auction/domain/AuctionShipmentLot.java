@@ -2,6 +2,7 @@ package com.greenhouse.backend.sales.auction.domain;
 
 import com.greenhouse.backend.common.domain.BaseEntity;
 import com.greenhouse.backend.common.exception.ConflictException;
+import com.greenhouse.backend.common.exception.NotFoundException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,6 +24,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -102,10 +105,21 @@ public class AuctionShipmentLot extends BaseEntity {
 
   public AuctionShipmentLot(
       String itemName, String varietyName, String grade, Integer boxes, Integer quantity) {
+    this(itemName, varietyName, grade, boxes, quantity, null);
+  }
+
+  public AuctionShipmentLot(
+      String itemName,
+      String varietyName,
+      String grade,
+      Integer boxes,
+      Integer quantity,
+      String memo) {
     this.itemName = itemName;
     this.varietyName = varietyName;
     this.shipmentGrade = grade;
     this.boxes = boxes;
+    this.memo = memo;
     this.shippedQuantity = quantity;
     this.soldQuantity = 0;
     this.waitingQuantity = quantity;
@@ -141,7 +155,7 @@ public class AuctionShipmentLot extends BaseEntity {
       next = AuctionLotStatus.RETURN_INFERRED;
     } else if (returnedQuantity > 0 && waitingQuantity == 0) {
       next = AuctionLotStatus.RETURNED;
-    } else if (soldQuantity == shippedQuantity) {
+    } else if (soldQuantity.equals(shippedQuantity)) {
       next = AuctionLotStatus.SOLD;
     } else if (soldQuantity > 0) {
       next = AuctionLotStatus.PARTIALLY_SOLD;
@@ -167,11 +181,15 @@ public class AuctionShipmentLot extends BaseEntity {
       throw new ConflictException(
           "AUCTION_RESULT_FOLLOW_UP_LOCKED", "현재 후속 처리 결정에서는 경매 결과를 추가할 수 없습니다.");
     if (attempts.stream()
-        .anyMatch(attempt -> attempt.isCollected() && attempt.getAuctionDate().equals(auctionDate)))
+        .anyMatch(
+            attempt ->
+                attempt.isCollected()
+                    && attempt.getAuctionDate().equals(auctionDate)
+                    && !attempt.isInferenceOnly()))
       throw new ConflictException(
           "COLLECTED_RESULT_ALREADY_RECORDED", "같은 경매일에 수집 결과가 이미 반영되었습니다.");
     if (getWaitingQuantity() <= 0)
-      throw new IllegalArgumentException("대기 수량이 없는 lot에는 경매 결과를 추가할 수 없습니다.");
+      throw new IllegalArgumentException("대기 수량이 없는 출하 품목에는 경매 결과를 추가할 수 없습니다.");
     int waitingQuantity = getWaitingQuantity();
     int attemptNo = resolveAttemptNo(requestedAttemptNo);
     validateAttemptNo(auctionDate, attemptNo);
@@ -236,10 +254,7 @@ public class AuctionShipmentLot extends BaseEntity {
       }
       default -> throw new IllegalArgumentException("지원하지 않는 경매 결과 상태입니다.");
     }
-  }
-
-  public int collectedResultCapacity(LocalDate date) {
-    return collectedResultCapacity(date, attempts);
+    reconcileInferredFailures(auctionDate);
   }
 
   public boolean isCollectedMatchingAvailable() {
@@ -250,54 +265,220 @@ public class AuctionShipmentLot extends BaseEntity {
   }
 
   public int collectedResultCapacity(LocalDate date, List<AuctionAttempt> results) {
+    return collectedResultCapacity(date, results, false);
+  }
+
+  public int collectedSaleCapacity(LocalDate date, List<AuctionAttempt> results) {
+    return collectedResultCapacity(date, results, true);
+  }
+
+  private int collectedResultCapacity(
+      LocalDate date, List<AuctionAttempt> results, boolean allowBackdatedSale) {
     if (!isCollectedMatchingAvailable()
         || results.stream()
-            .anyMatch(
-                attempt ->
-                    attempt.getAuctionDate().isAfter(date)
-                        || (attempt.getAuctionDate().equals(date) && !attempt.isCollected())))
+            .anyMatch(attempt -> attempt.getAuctionDate().equals(date) && !attempt.isCollected()))
       return 0;
-    int failed =
-        results.stream()
-            .filter(attempt -> attempt.getAuctionDate().equals(date))
-            .flatMap(attempt -> attempt.getResultLines().stream())
-            .filter(line -> line.getAmount() == 0)
-            .mapToInt(AuctionResultLine::getQuantity)
-            .sum();
-    return Math.max(0, waitingQuantity - failed);
+    var relevant =
+        results.stream().filter(attempt -> !attempt.getAuctionDate().isBefore(date)).toList();
+    if (relevant.isEmpty()) return waitingQuantity;
+    boolean backdated =
+        relevant.stream()
+            .anyMatch(
+                attempt -> attempt.getAuctionDate().isAfter(date) && !attempt.isInferenceOnly());
+    if (backdated
+        && (!allowBackdatedSale
+            || returnedQuantity > 0
+            || inferredReturnQuantity > 0
+            || returnConfirmedDate != null
+            || relevant.stream()
+                .anyMatch(
+                    attempt ->
+                        !attempt.isCollected()
+                            || attempt.getAttemptStatus() == AuctionAttemptStatus.RETURN_INFERRED)))
+      return 0;
+
+    var byDate =
+        relevant.stream()
+            .collect(
+                Collectors.groupingBy(
+                    AuctionAttempt::getAuctionDate, TreeMap::new, Collectors.toList()));
+    long capacity = waitingQuantity;
+    long soldAfter = 0;
+    for (var day : byDate.descendingMap().values()) {
+      long failed = 0;
+      long sold = 0;
+      for (var attempt : day) {
+        for (var line : attempt.getResultLines()) {
+          if (line.isUnconfirmedInferredFailure()) continue;
+          if (line.getAmount() == 0) failed += line.getQuantity();
+          else sold += line.getQuantity();
+        }
+      }
+      // Sales inserted on date consume the balance available to each subsequent day's failures.
+      capacity = Math.min(capacity, waitingQuantity + soldAfter - failed);
+      soldAfter += sold;
+    }
+    return Math.toIntExact(Math.max(0, capacity));
   }
 
   public AuctionResultLine recordCollectedResult(
       LocalDate date, int quantity, int unitPrice, String grade, String memo, LocalDateTime at) {
-    if (unitPrice < 0 || quantity < 1 || quantity > collectedResultCapacity(date))
+    return recordCollectedResult(date, quantity, unitPrice, grade, memo, at, false);
+  }
+
+  public AuctionResultLine recordCollectedResult(
+      LocalDate date,
+      int quantity,
+      int unitPrice,
+      String grade,
+      String memo,
+      LocalDateTime at,
+      boolean automatic) {
+    if (unitPrice < 0
+        || quantity < 1
+        || quantity > collectedResultCapacity(date, attempts, unitPrice > 0 && !automatic))
       throw new ConflictException(
-          "COLLECTED_RESULT_CAPACITY_CHANGED", "lot의 경매 결과 반영 가능 수량이 바뀌었습니다.");
-    var attempt =
-        attempts.stream()
-            .filter(existing -> existing.isCollected() && existing.getAuctionDate().equals(date))
-            .findFirst()
-            .orElseGet(
-                () -> {
-                  var created =
-                      new AuctionAttempt(
-                          date, resolveAttemptNo(null), AuctionAttemptStatus.FAILED, null, null);
-                  created.markCollected();
-                  addAttempt(created);
-                  return created;
-                });
+          "COLLECTED_RESULT_CAPACITY_CHANGED", "출하 품목의 경매 결과 반영 가능 수량이 바뀌었습니다.");
+    int amount = soldAmount(quantity, unitPrice);
+    var attempt = collectedAttempt(date);
     var line =
         new AuctionResultLine(
             date,
             normalize(grade),
             quantity,
             unitPrice,
-            soldAmount(quantity, unitPrice),
+            amount,
             normalize(memo),
             AuctionInspectionStatus.NORMAL);
     attempt.addResultLine(line);
     attempt.recalculateStatus();
+    reconcileInferredFailures(date);
     applyResult(unitPrice > 0 ? quantity : 0, 0, unitPrice == 0, false, at);
     return line;
+  }
+
+  /** Quantity whose result on an auction day held after shipment is still unknown. */
+  public int unknownRoundQuantity(LocalDate date) {
+    if (!shipment.getShipmentDate().isBefore(date)
+        || !isCollectedMatchingAvailable()
+        || currentStatus == AuctionLotStatus.CANCELLED
+        || returnedQuantity > 0
+        || inferredReturnQuantity > 0
+        || returnConfirmedDate != null
+        || attempts.stream()
+            .anyMatch(
+                attempt ->
+                    attempt.getAuctionDate().equals(date)
+                        && (!attempt.isCollected()
+                            || attempt.getResultLines().stream()
+                                .anyMatch(AuctionResultLine::isInferredFailure)))) return 0;
+
+    // Historical totals without dated sale lines cannot establish a particular round's balance.
+    long recordedSold =
+        attempts.stream()
+            .flatMap(attempt -> attempt.getResultLines().stream())
+            .filter(line -> line.getAmount() > 0)
+            .mapToLong(AuctionResultLine::getQuantity)
+            .sum();
+    return recordedSold == soldQuantity ? roundFailureBalance(date) : 0;
+  }
+
+  /** Records an unconfirmed failure inference. It keeps the lot quantities and status. */
+  public void inferRoundFailure(LocalDate date, int quantity) {
+    if (quantity <= 0 || quantity != unknownRoundQuantity(date))
+      throw new ConflictException("AUCTION_ROUND_FAILURES_CHANGED", "유찰 추정 가능 수량이 바뀌었습니다.");
+    var attempt = collectedAttempt(date);
+    attempt.addResultLine(AuctionResultLine.inferredFailure(date, quantity));
+    attempt.recalculateStatus();
+  }
+
+  public void confirmInferredRoundFailure(
+      long resultLineId, int quantity, LocalDateTime at, String actor) {
+    var line =
+        attempts.stream()
+            .flatMap(attempt -> attempt.getResultLines().stream())
+            .filter(result -> Objects.equals(result.getId(), resultLineId))
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException("경매 결과 행을 찾을 수 없습니다."));
+    line.confirmInferredFailure(quantity, at, actor);
+    // Sold or returned quantities keep deciding the status; only a lot with no outcome yet
+    // becomes a re-auction candidate, whichever round the confirmed failure belongs to.
+    if (soldQuantity == 0
+        && (currentStatus == AuctionLotStatus.WAITING
+            || currentStatus == AuctionLotStatus.IN_PROGRESS))
+      recordChange(
+          AuctionLotStatus.REAUCTION_WAITING,
+          "유찰 추정 확인",
+          actor,
+          null,
+          at,
+          soldQuantity,
+          waitingQuantity,
+          returnedQuantity);
+  }
+
+  /** Cancels an unconfirmed failure inference; the round leaves the lot's history. */
+  public void dismissInferredRoundFailure(
+      long resultLineId, int quantity, LocalDateTime at, String actor) {
+    for (var attempt : attempts) {
+      for (var line : attempt.getResultLines()) {
+        if (Objects.equals(line.getId(), resultLineId)) {
+          line.dismissInferredFailure(quantity, at, actor);
+          attempt.recalculateStatus();
+          return;
+        }
+      }
+    }
+    throw new NotFoundException("경매 결과 행을 찾을 수 없습니다.");
+  }
+
+  private int roundFailureBalance(LocalDate date) {
+    long accounted =
+        attempts.stream()
+            .filter(attempt -> !attempt.getAuctionDate().isAfter(date))
+            .flatMap(attempt -> attempt.getResultLines().stream())
+            .filter(
+                line ->
+                    !line.isUnconfirmedInferredFailure()
+                        && (line.getAmount() > 0 || line.getAuctionDate().equals(date)))
+            .mapToLong(AuctionResultLine::getQuantity)
+            .sum();
+    return Math.toIntExact(Math.max(0, shippedQuantity - accounted));
+  }
+
+  private void reconcileInferredFailures(LocalDate from) {
+    for (var attempt : attempts) {
+      if (attempt.getAuctionDate().isBefore(from)) continue;
+      for (var line : attempt.getResultLines()) {
+        if (line.isUnconfirmedInferredFailure()) {
+          line.reconcileInferredFailure(roundFailureBalance(attempt.getAuctionDate()));
+          attempt.recalculateStatus();
+        }
+      }
+    }
+  }
+
+  private AuctionAttempt collectedAttempt(LocalDate date) {
+    return attempts.stream()
+        .filter(existing -> existing.isCollected() && existing.getAuctionDate().equals(date))
+        .findFirst()
+        .orElseGet(() -> addCollectedAttempt(date));
+  }
+
+  private AuctionAttempt addCollectedAttempt(LocalDate date) {
+    var later =
+        attempts.stream().filter(attempt -> attempt.getAuctionDate().isAfter(date)).toList();
+    int attemptNo =
+        later.stream()
+            .min(AuctionAttempt.CHRONOLOGICAL_ORDER)
+            .map(AuctionAttempt::getAttemptNo)
+            .orElseGet(() -> resolveAttemptNo(null));
+    later.forEach(AuctionAttempt::advanceAttemptNo);
+    var created = new AuctionAttempt(date, attemptNo, AuctionAttemptStatus.FAILED, null, null);
+    created.markCollected();
+    addAttempt(created);
+    if (!later.isEmpty()) attempts.sort(AuctionAttempt.CHRONOLOGICAL_ORDER);
+    return created;
   }
 
   private int resolveAttemptNo(Integer attemptNo) {
@@ -554,7 +735,7 @@ public class AuctionShipmentLot extends BaseEntity {
     }
     if (!isQuantityAdjustmentAllowed()) {
       throw new ConflictException(
-          "AUCTION_QUANTITY_ADJUSTMENT_LOCKED", "경매 결과 또는 반환 확인 이력이 있는 lot의 수량은 직접 보정할 수 없습니다.");
+          "AUCTION_QUANTITY_ADJUSTMENT_LOCKED", "경매 결과 또는 반환 확인 이력이 있는 출하 품목의 수량은 직접 보정할 수 없습니다.");
     }
     int previousSold = soldQuantity;
     int previousWaiting = waitingQuantity;
@@ -571,7 +752,12 @@ public class AuctionShipmentLot extends BaseEntity {
   }
 
   public boolean isQuantityAdjustmentAllowed() {
-    return isQuantityAdjustmentAllowed(!attempts.isEmpty());
+    return isQuantityAdjustmentAllowed(hasRecordedAttempts(attempts));
+  }
+
+  /** Rounds that only held cancelled failure inferences do not count as auction history. */
+  public static boolean hasRecordedAttempts(List<AuctionAttempt> attempts) {
+    return attempts.stream().anyMatch(attempt -> !attempt.isCancelledInference());
   }
 
   public boolean isQuantityAdjustmentAllowed(boolean hasRecordedAttempts) {

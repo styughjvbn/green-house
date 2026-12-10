@@ -12,7 +12,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /** Restores the freshly migrated reference rows without rewinding pooled ID sequences. */
 final class PostgresE2eReset {
   private static final List<String> REFERENCE_TABLES =
-      List.of("work_types", "houses", "physical_beds", "bed_zones", "bed_zone_capacities");
+      List.of(
+          "work_types",
+          "houses",
+          "physical_beds",
+          "bed_zones",
+          "bed_zone_capacities",
+          "auction_matching_rules");
 
   private final JdbcTemplate jdbc;
   private final EntityManagerFactory entityManagerFactory;

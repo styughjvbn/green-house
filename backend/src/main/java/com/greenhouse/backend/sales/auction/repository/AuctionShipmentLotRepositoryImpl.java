@@ -29,6 +29,28 @@ public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepos
   private final JPAQueryFactory queryFactory;
 
   @Override
+  public List<AuctionShipmentLot> findMatchingLots(
+      long partnerId, List<ShipmentWindow> windows, int limit) {
+    if (windows.isEmpty()) return List.of();
+    var dates = new BooleanBuilder();
+    for (var window : windows) {
+      dates.or(
+          auctionShipment
+              .shipmentDate
+              .goe(window.from())
+              .and(auctionShipment.shipmentDate.lt(window.before())));
+    }
+    return queryFactory
+        .selectFrom(auctionShipmentLot)
+        .join(auctionShipmentLot.shipment, auctionShipment)
+        .fetchJoin()
+        .where(auctionShipment.auctionHouseId.eq(partnerId), dates)
+        .orderBy(auctionShipmentLot.id.asc())
+        .limit(limit)
+        .fetch();
+  }
+
+  @Override
   public Page<AuctionShipmentLot> search(AuctionLotSearchCriteria criteria, Pageable pageable) {
     BooleanBuilder conditions = conditions(criteria);
     List<AuctionShipmentLot> content =

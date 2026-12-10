@@ -30,7 +30,7 @@ export function AuctionQuantityAdjustDialog({
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
-              LOT #{lot.id}
+              출하 품목 #{lot.id}
             </p>
             <DialogTitle className="mt-1 text-xl font-semibold">
               수량 보정

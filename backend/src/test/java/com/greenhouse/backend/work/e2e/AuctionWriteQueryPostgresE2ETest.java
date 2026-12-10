@@ -127,11 +127,13 @@ class AuctionWriteQueryPostgresE2ETest extends WorkE2ETestBase {
                 stats.getEntityLoadCount(),
                 "collectionFetches",
                 stats.getCollectionFetchCount()));
-    assertThat(response.attempts().subList(0, attemptCount))
+    // Rounds are listed by auction date, so the backdated result comes first.
+    int first = action.equals("RESULT") ? 1 : 0;
+    assertThat(response.attempts().subList(first, first + attemptCount))
         .extracting(attempt -> attempt.id())
         .containsExactlyElementsOf(attemptIds);
     for (int i = 0; i < attemptCount; i++)
-      assertThat(response.attempts().get(i).resultLines())
+      assertThat(response.attempts().get(first + i).resultLines())
           .extracting(line -> line.id())
           .containsExactlyElementsOf(resultIds.get(i));
     assertThat(response.statusHistory().subList(0, historyIds.size()))
@@ -141,8 +143,9 @@ class AuctionWriteQueryPostgresE2ETest extends WorkE2ETestBase {
     assertThat(response.quantityAdjustmentAllowed()).isFalse();
     if (action.equals("RESULT")) {
       assertThat(response.attempts()).hasSize(attemptCount + 1);
-      assertThat(response.attempts().getLast().auctionDate()).isEqualTo(DATE.minusDays(1));
-      assertThat(response.attempts().getLast().id()).isPositive();
+      assertThat(response.attempts().getFirst().auctionDate()).isEqualTo(DATE.minusDays(1));
+      assertThat(response.attempts().getFirst().attemptNo()).isEqualTo(1);
+      assertThat(response.attempts().getFirst().id()).isPositive();
       assertThat(auctions.addResult(lot.getId(), command)).isEqualTo(response);
     }
     if (action.equals("RETURN")) {

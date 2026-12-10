@@ -28,7 +28,7 @@ public class AuctionShipmentLifecycleService {
     // Serialize deletion with result, return, adjustment and status writers before checking facts.
     auctionShipmentLotRepository.findAllForUpdateByShipmentId(shipmentId);
     if (!findNonCancelableShipmentIds(List.of(shipmentId)).isEmpty()) {
-      throw new IllegalArgumentException("경매 처리 이력이 있는 출하 lot이 있어 전표를 취소할 수 없습니다.");
+      throw new IllegalArgumentException("경매 처리 이력이 있는 출하 품목이 있어 전표를 취소할 수 없습니다.");
     }
     auctionShipmentRepository.deleteById(shipmentId);
   }

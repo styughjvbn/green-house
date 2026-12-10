@@ -1,16 +1,10 @@
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AuctionLot, AuctionTrackingSummary } from "@/entities/farm/types";
 import { createEmptyPage } from "@/shared/api/page";
 import { useUrlPagedListState } from "@/shared/api/useUrlPagedListState";
 import { useUrlSearchParamsWriter } from "@/shared/lib/useUrlSearchParamsWriter";
-import { createUuid } from "@/shared/lib/id";
-import { createAuctionRequestKeys } from "../lib/auctionRequestKeys";
-import {
-  adjustAuctionQuantity,
-  getAuctionLot,
-  createAuctionResult,
-} from "../api/salesApi";
+import { adjustAuctionQuantity, getAuctionLot } from "../api/salesApi";
 import type { AuctionRouteState } from "../lib/salesRouteParams";
 import {
   AUCTION_FILTER_KEYS,
@@ -22,11 +16,8 @@ import {
   auctionSummaryQueryOptions,
 } from "./salesQueryOptions";
 import { salesQueryKeys } from "./salesQueryKeys";
-import type {
-  AuctionQuantityAdjustmentPayload,
-  AuctionResultFormPayload,
-  CreateAuctionResultPayload,
-} from "../api/types";
+import type { AuctionQuantityAdjustmentPayload } from "../api/types";
+import { useAuctionResultEntry } from "./useAuctionResultEntry";
 
 export function useAuctionTracking({
   routeState,
@@ -49,9 +40,7 @@ export function useAuctionTracking({
       params.set("lotId", String(id));
       params.delete("arrivalPage");
     }, "push");
-  const [requestKeys] = useState(() =>
-    createAuctionRequestKeys(createUuid, () => window.sessionStorage),
-  );
+  const resultEntry = useAuctionResultEntry();
   const pageResult =
     lotsQuery.data ??
     createEmptyPage<AuctionLot>(routeState.size, routeState.page);
@@ -65,28 +54,13 @@ export function useAuctionTracking({
   });
   const selectedLot = detailQuery.data ?? null;
 
-  async function invalidateAuctionTracking(changed: AuctionLot) {
-    setSelectedId(changed.id);
+  async function invalidateAuctionTracking() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: salesQueryKeys.auction.all }),
       queryClient.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),
     ]);
   }
 
-  const createResultMutation = useMutation({
-    mutationFn: async ({
-      lotId,
-      payload,
-    }: {
-      lotId: number;
-      payload: CreateAuctionResultPayload;
-    }) => {
-      const response = await createAuctionResult(lotId, payload);
-      requestKeys.complete(lotId, "RESULT", payload.idempotencyKey);
-      return response;
-    },
-    onSuccess: invalidateAuctionTracking,
-  });
   const adjustQuantityMutation = useMutation({
     mutationFn: ({
       lotId,
@@ -95,7 +69,10 @@ export function useAuctionTracking({
       lotId: number;
       payload: AuctionQuantityAdjustmentPayload;
     }) => adjustAuctionQuantity(lotId, payload),
-    onSuccess: invalidateAuctionTracking,
+    onSuccess: (changed) => {
+      setSelectedId(changed.id);
+      return invalidateAuctionTracking();
+    },
   });
 
   async function adjustQuantity(event: FormEvent<HTMLFormElement>) {
@@ -114,29 +91,13 @@ export function useAuctionTracking({
     });
   }
 
-  async function addResult(payload: AuctionResultFormPayload) {
-    if (!selectedLot) return;
-    await createResultMutation.mutateAsync({
-      lotId: selectedLot.id,
-      payload: {
-        idempotencyKey: requestKeys.get(selectedLot.id, "RESULT"),
-        auctionDate: payload.auctionDate,
-        attemptNo: null,
-        attemptStatus: payload.attemptStatus,
-        failedReason: payload.failedReason,
-        memo: payload.memo,
-        resultLines: payload.resultLines,
-      },
-    });
-  }
-
   const mutationPending =
-    createResultMutation.isPending || adjustQuantityMutation.isPending;
+    resultEntry.pending || adjustQuantityMutation.isPending;
   const error =
     detailQuery.error ??
     lotsQuery.error ??
     summaryQuery.error ??
-    createResultMutation.error ??
+    resultEntry.error ??
     adjustQuantityMutation.error;
 
   return {
@@ -167,7 +128,7 @@ export function useAuctionTracking({
     setPageSize: listState.changePageSize,
     setSelectedId,
     adjustQuantity,
-    addResult,
+    addResult: resultEntry.submit,
   };
 }
 

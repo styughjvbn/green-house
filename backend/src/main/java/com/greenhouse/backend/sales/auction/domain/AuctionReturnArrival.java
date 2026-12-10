@@ -57,7 +57,7 @@ public class AuctionReturnArrival {
   public AuctionReturnArrival(
       Long lotId, Long decisionId, int quantity, LocalDate date, String worker, LocalDateTime at) {
     if (lotId == null || decisionId == null || quantity < 1 || date == null || at == null)
-      throw new IllegalArgumentException("실제 도착에는 lot, 수량, 도착일과 시각이 필요합니다.");
+      throw new IllegalArgumentException("실제 도착에는 출하 품목, 수량, 도착일과 시각이 필요합니다.");
     this.lotId = lotId;
     this.decisionId = decisionId;
     this.quantity = quantity;

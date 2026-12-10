@@ -296,6 +296,9 @@ class SanitizationPostgresTest(unittest.TestCase):
             connection.execute("""
                 INSERT INTO business_partners (id,created_at,updated_at,name,partner_type)
                 VALUES (9001,now(),now(),'판매개인거래처','RETAIL'),(9002,now(),now(),'경매개인거래처','AUCTION_HOUSE');
+                INSERT INTO auction_at_orchid_observations
+                    (partner_id, auction_date, source, last_checked_at, last_confirmed_at, trade_quantity)
+                VALUES (9002,'2026-09-02','STATISTICS',now(),now(),100);
                 INSERT INTO sales_slips (id,created_at,updated_at,sale_date,sales_type,sales_status,payment_status,total_amount,paid_amount,remaining_amount,partner_id)
                 VALUES (9101,now(),now(),'2026-09-02','DIRECT','출고 완료','입금 완료',800,1200,0,9001),
                  (9102,now(),now(),'2026-09-02','DIRECT','출고 완료','미입금',-100,0,0,9001);
@@ -336,6 +339,10 @@ class SanitizationPostgresTest(unittest.TestCase):
                 VALUES (9301,9301,now(),now(),1,'COMPLETED','2026-09-03');
                 INSERT INTO auction_result_lines (id,auction_attempt_id,created_at,updated_at,amount,auction_date,inspection_status,quantity,unit_price)
                 VALUES (9301,9301,now(),now(),1199,'2026-09-03','AUTO_MATCHED',6,200);
+                INSERT INTO auction_result_lines (id,auction_attempt_id,created_at,updated_at,amount,auction_date,
+                    inspection_status,quantity,unit_price,inferred_failure_initial_quantity,
+                    inferred_failure_confirmed_at,inferred_failure_confirmed_by)
+                VALUES (9302,9301,now(),now(),0,'2026-09-03','NORMAL',3,0,4,now(),'유찰개인확인자');
                 INSERT INTO auction_collected_results (id,identity_key,auction_date,market,auction_number)
                 VALUES (9401,'fax-private-identity','2026-09-03','운영경매장','233-10');
                 INSERT INTO auction_collected_observations
@@ -405,6 +412,8 @@ class SanitizationPostgresTest(unittest.TestCase):
             sanitize_demo.assert_table_counts_preserved(cursor, self.original_counts)
             cursor.execute("SELECT count(*) FROM sales_slip_photos")
             self.assertEqual(cursor.fetchone()[0], 0)
+            cursor.execute("SELECT count(*) FROM auction_at_orchid_observations")
+            self.assertEqual(cursor.fetchone()[0], 0)
             cursor.execute("SELECT details->'nested' FROM work_operations")
             self.assertEqual(cursor.fetchone()[0], [{'source_photo': None}])
             cursor.execute("SELECT item.variety_id,item.genus,item.item_name,item.unit,variety.genus,variety.name "
@@ -450,8 +459,11 @@ class SanitizationPostgresTest(unittest.TestCase):
             self.assertEqual(cursor.fetchone(), (9205,'direct-arrival-test','b'*64))
             cursor.execute("SELECT reported_gross_amount,receivable_amount,matching_confirmed FROM auction_proceeds ORDER BY id")
             self.assertEqual(cursor.fetchall(), [(7194,5400,True),(None,None,False)])
-            cursor.execute("SELECT quantity,unit_price,amount,inspection_status FROM auction_result_lines")
+            cursor.execute("SELECT quantity,unit_price,amount,inspection_status FROM auction_result_lines WHERE id=9301")
             self.assertEqual(cursor.fetchone(), (18,400,7194,'AUTO_MATCHED'))
+            cursor.execute("SELECT quantity,inferred_failure_initial_quantity,inferred_failure_confirmed_at IS NOT NULL,"
+                           "inferred_failure_confirmed_by FROM auction_result_lines WHERE id=9302")
+            self.assertEqual(cursor.fetchone(), (9,12,True,None))
             cursor.execute("SELECT new_sold_quantity,new_waiting_quantity,new_returned_quantity FROM auction_lot_status_history")
             self.assertEqual(cursor.fetchone(), (18,9,3))
             cursor.execute("SELECT response_snapshot FROM sales_creation_receipts")

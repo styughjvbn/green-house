@@ -94,10 +94,22 @@ logging:
 # Immutable document attachments; this path must be a persistent volume in production.
 sales:
   auction:
+    at:
+      enabled: ${SALES_AUCTION_AT_ENABLED:false}
+      cron: ${SALES_AUCTION_AT_CRON:0 30 6,14 * * *}
+      partner-ids:
+        goyang: ${SALES_AUCTION_AT_GOYANG_PARTNER_ID:0}
+        busan: ${SALES_AUCTION_AT_BUSAN_PARTNER_ID:0}
+        yangjae: ${SALES_AUCTION_AT_YANGJAE_PARTNER_ID:0}
+        eumseong: ${SALES_AUCTION_AT_EUMSEONG_PARTNER_ID:0}
+    round-failure:
+      enabled: ${SALES_AUCTION_ROUND_FAILURE_ENABLED:false}
+      cron: ${SALES_AUCTION_ROUND_FAILURE_CRON:0 0 7 * * *}
     fax:
       jdbc-url: ${SALES_AUCTION_FAX_JDBC_URL:}
       username: ${SALES_AUCTION_FAX_USERNAME:}
       password: ${SALES_AUCTION_FAX_PASSWORD:}
+      originals-root: ${SALES_AUCTION_FAX_ORIGINALS_ROOT:}
   document:
     photos:
       storage:
