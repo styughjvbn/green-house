@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
+@org.springframework.core.annotation.Order(
+    com.greenhouse.backend.common.exception.GlobalExceptionHandler.ORDER)
 @RestControllerAdvice(basePackages = "com.greenhouse.backend.ai")
 public class AgentExceptionHandler {
   @ExceptionHandler(AgentException.class)

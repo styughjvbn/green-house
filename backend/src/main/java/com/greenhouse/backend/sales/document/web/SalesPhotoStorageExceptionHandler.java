@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@org.springframework.core.annotation.Order(
+    com.greenhouse.backend.common.exception.GlobalExceptionHandler.ORDER)
 @RestControllerAdvice(assignableTypes = {SalesController.class, SalesSlipPhotoController.class})
 public class SalesPhotoStorageExceptionHandler {
   @ExceptionHandler(PhotoStorageException.class)
