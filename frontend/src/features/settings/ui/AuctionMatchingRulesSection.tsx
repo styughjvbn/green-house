@@ -72,6 +72,7 @@ function RulesForm({ rules }: { rules: Rules }) {
     mutationFn: (payload: Update) =>
       requestApi<Rules>(endpoint, {
         method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }),
     onSuccess: (updated) => {
