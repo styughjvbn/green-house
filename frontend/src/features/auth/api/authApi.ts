@@ -1,3 +1,4 @@
+import type { components } from "@/shared/api/generated/openapi";
 import {
   API_BASE_URL,
   createApiError,
@@ -6,7 +7,9 @@ import {
   type ApiResponse,
 } from "@/shared/api/client";
 
-export type AuthRole = "ADMIN" | "WORKER" | "DEMO";
+export type AuthRole = NonNullable<
+  components["schemas"]["AuthenticatedUserResponse"]["role"]
+>;
 
 export type AuthenticatedUser = {
   username: string;

@@ -1,3 +1,4 @@
+import type { components } from "@/shared/api/generated/openapi";
 import type {
   BusinessPartner,
   DashboardSummary,
@@ -107,17 +108,9 @@ export type WorkAnalyticsItem = {
   workType: string;
   workTypeTemplate: WorkTypeTemplate;
   title: string;
-  sourceScopeType:
-    | "FARM"
-    | "HOUSE"
-    | "PHYSICAL_BED"
-    | "BED_ZONE"
-    | "ORCHID_GROUP"
-    | "NONE"
-    | "DERIVED_GROUP"
-    | "USER_COLLECTION"
-    | "MANUAL_SELECTION"
-    | "INBOUND_RECORD_SELECTION";
+  sourceScopeType: NonNullable<
+    components["schemas"]["WorkAnalyticsItemResponse"]["sourceScopeType"]
+  >;
   worker: string | null;
   memo: string | null;
   status: WorkOperationStatus;

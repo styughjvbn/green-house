@@ -1,19 +1,13 @@
+import type { components } from "@/shared/api/generated/openapi";
 import type { WorkType, WorkTypeWorkflow } from "@/entities/farm/types";
 
-type WorkWorkflowKind =
-  | "GENERIC"
-  | "MOVEMENT"
-  | "DISCARD"
-  | "POTTING"
-  | "STRUCTURE_CHANGE";
+type WorkWorkflowKind = NonNullable<
+  components["schemas"]["WorkTypeResponse"]["workflow"]
+>;
 
 type WorkExecutionKind = Exclude<WorkTypeWorkflow, "GENERIC">;
 
-export type WorkRecordResultKind =
-  | "DISCARD"
-  | "MOVEMENT"
-  | "POTTING"
-  | "STRUCTURE_CHANGE";
+export type WorkRecordResultKind = Exclude<WorkWorkflowKind, "GENERIC">;
 
 type WorkTypeDefinition = {
   category: "GENERAL" | "STRUCTURE_CHANGE" | null;
@@ -22,7 +16,9 @@ type WorkTypeDefinition = {
   planSupported: boolean;
   recordSupported: boolean;
   recordResult: WorkRecordResultKind | null;
-  targetSource: "ORCHID_GROUP" | "INBOUND_RECORD";
+  targetSource: NonNullable<
+    components["schemas"]["WorkTypeResponse"]["targetSource"]
+  >;
   workflow: WorkWorkflowKind;
 };
 

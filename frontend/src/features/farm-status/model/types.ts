@@ -1,4 +1,5 @@
-﻿import type {
+import type { components } from "@/shared/api/generated/openapi";
+import type {
   FarmStatusMapData,
   FarmStatusOrchidGroupItem,
   FarmStatusOrchidGroupList,
@@ -58,7 +59,9 @@ export type FarmStatusCollection = {
   name: string;
   description: string | null;
   purpose: string | null;
-  status: "ACTIVE" | "ARCHIVED";
+  status: NonNullable<
+    components["schemas"]["OrchidGroupCollectionResponse"]["status"]
+  >;
   orchidGroupCount: number;
   totalQuantity: number;
   members: Array<{ orchidGroupId: number }>;
