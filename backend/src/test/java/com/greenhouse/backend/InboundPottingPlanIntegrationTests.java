@@ -242,6 +242,9 @@ class InboundPottingPlanIntegrationTests extends AbstractBackendIntegrationTest 
 				"""
                             .formatted(inboundRecord.getVariety().getId())))
             .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.data.availableActions", hasSize(2)))
+            .andExpect(jsonPath("$.data.availableActions[0]").value("EXECUTE_POTTING"))
+            .andExpect(jsonPath("$.data.availableActions[1]").value("CANCEL"))
             .andReturn();
     Long inboundRecordId = requiredId(created.getResponse().getContentAsString(), "/data/id");
 
@@ -266,7 +269,8 @@ class InboundPottingPlanIntegrationTests extends AbstractBackendIntegrationTest 
 						"""))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("POTTING_PENDING"))
-        .andExpect(jsonPath("$.data.createdOrchidGroups", hasSize(0)));
+        .andExpect(jsonPath("$.data.createdOrchidGroups", hasSize(0)))
+        .andExpect(jsonPath("$.data.availableActions[0]").value("EXECUTE_POTTING"));
 
     executePotting(inboundRecordId, "second-potting", 10, 12);
     mockMvc

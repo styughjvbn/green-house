@@ -14,6 +14,7 @@ import { FormField } from "@/shared/ui/FormField";
 import { Input } from "@/shared/ui/primitives/input";
 import { Button } from "@/shared/ui/primitives/button";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
 export default function WorkOperationCorrectionForm({
   originalWorkOperationId,
   orchidGroup,
@@ -41,12 +42,7 @@ export default function WorkOperationCorrectionForm({
   const [memo, setMemo] = useState("");
   const [cancelResultCreation, setCancelResultCreation] = useState(false);
   const correctionQuery = useQuery({
-    queryKey: [
-      "workRecords",
-      "operations",
-      originalWorkOperationId,
-      "corrections",
-    ],
+    queryKey: farmQueryKeys.workOperations.corrections(originalWorkOperationId),
     queryFn: () => getWorkOperationCorrections(originalWorkOperationId),
   });
   const corrections = correctionQuery.data;
@@ -154,10 +150,12 @@ export default function WorkOperationCorrectionForm({
       setIdempotencyKey(createUuid());
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["workRecords", "operations"],
+          queryKey: farmQueryKeys.workOperations.all,
         }),
-        queryClient.invalidateQueries({ queryKey: ["farm-status"] }),
-        queryClient.invalidateQueries({ queryKey: ["orchid-groups"] }),
+        queryClient.invalidateQueries({ queryKey: farmQueryKeys.status.all }),
+        queryClient.invalidateQueries({
+          queryKey: farmQueryKeys.orchidGroups.all,
+        }),
       ]);
       router.refresh();
       if (onSaved) onSaved();

@@ -30,6 +30,7 @@ import type {
 } from "./types";
 import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
 export function useOrchidManagementMap(
   house: House,
   navigationHouse: House,
@@ -328,7 +329,7 @@ export function useOrchidManagementMap(
 
   function invalidateViewportQueries() {
     return queryClient.invalidateQueries({
-      queryKey: ["farm-status", "orchid-management-viewport"],
+      queryKey: farmQueryKeys.status.viewports,
     });
   }
 

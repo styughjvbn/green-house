@@ -29,7 +29,9 @@ export type CreateSalesSlipPayload = {
   sourcePhoto?: SalesSlipPhotoInput;
   recordOnly?: components["schemas"]["SalesSlipCreateRequest"]["recordOnly"];
   initialReceipt?: components["schemas"]["SalesInitialReceiptRequest"] | null;
-  salesType: "DIRECT" | "AUCTION";
+  salesType: NonNullable<
+    components["schemas"]["SalesSlipResponse"]["salesType"]
+  >;
   saleDate: string;
   partnerId: number | null;
   auctionShipmentId: number | null;

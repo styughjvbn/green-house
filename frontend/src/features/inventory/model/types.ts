@@ -1,4 +1,4 @@
-import type { operations } from "@/shared/api/generated/openapi";
+import type { components, operations } from "@/shared/api/generated/openapi";
 
 export type InboundCreationRequestKey = NonNullable<
   NonNullable<operations["create_5"]["parameters"]["header"]>["Idempotency-Key"]
@@ -79,20 +79,17 @@ export interface MaterialPayload {
   usage: string;
 }
 
-export type InboundType =
-  | "FLASK_SEEDLING"
-  | "POTTED_SEEDLING"
-  | "PRODUCT_POT"
-  | "SAMPLE"
-  | "ETC";
+export type InboundType = NonNullable<
+  components["schemas"]["InboundRecordCreateRequest"]["inboundType"]
+>;
 
-export type InboundStatus =
-  | "POTTING_PENDING"
-  | "POTTING_IN_PROGRESS"
-  | "PLACED"
-  | "CANCELED";
+export type InboundStatus = NonNullable<
+  NonNullable<operations["getInboundRecords"]["parameters"]["query"]>["status"]
+>;
 
-export type InboundRecordAction = "CANCEL" | "VOID_POTTING";
+export type InboundRecordAction = NonNullable<
+  components["schemas"]["InboundRecordResponse"]["availableActions"]
+>[number];
 
 export interface InboundRecord {
   id: number;

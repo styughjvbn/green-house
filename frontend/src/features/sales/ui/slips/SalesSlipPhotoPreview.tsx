@@ -6,6 +6,7 @@ import { SalesSlipPhotoViewer } from "./SalesSlipPhotoViewer";
 import { getSalesSlipPhoto, getSalesSlipPhotoInfo } from "../../api/salesApi";
 import { Button } from "@/shared/ui/primitives/button";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 export function SalesSlipPhotoPreview({
   salesSlipId,
 }: {
@@ -13,11 +14,11 @@ export function SalesSlipPhotoPreview({
 }) {
   const [open, setOpen] = useState(false);
   const info = useQuery({
-    queryKey: ["sales", "slipPhotoInfo", salesSlipId],
+    queryKey: salesQueryKeys.slips.photoInfo(salesSlipId),
     queryFn: () => getSalesSlipPhotoInfo(salesSlipId),
   });
   const photo = useQuery({
-    queryKey: ["sales", "slipPhoto", salesSlipId],
+    queryKey: salesQueryKeys.slips.photo(salesSlipId),
     queryFn: ({ signal }) => getSalesSlipPhoto(salesSlipId, signal),
     enabled: open && info.data != null,
   });

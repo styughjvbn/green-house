@@ -234,7 +234,7 @@ type WorkCollectionMemberOption = {
 export type WorkCollectionOption = {
   id: number;
   name: string;
-  status: "ACTIVE" | "ARCHIVED";
+  status: NonNullable<ApiSchemas["OrchidGroupCollectionResponse"]["status"]>;
   orchidGroupCount: number;
   totalQuantity: number;
   members: WorkCollectionMemberOption[];

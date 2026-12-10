@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 export type CollectedAuctionReviewDetail =
   components["schemas"]["CollectedAuctionResultDetail"];
 export type CollectedAuctionConfirmation =
@@ -9,7 +10,7 @@ export type CollectedAuctionConfirmation =
 
 export function collectedAuctionReviewOptions(resultId?: number | null) {
   return queryOptions({
-    queryKey: ["sales", "collected-auction-review", resultId],
+    queryKey: salesQueryKeys.collectedResults.review(resultId),
     queryFn: ({ signal }) =>
       requestApi<CollectedAuctionReviewDetail>(`/auction-results/${resultId}`, {
         signal,

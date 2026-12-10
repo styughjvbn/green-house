@@ -16,6 +16,8 @@ import {
 } from "../api/salesApi";
 import { salesQueryKeys } from "./salesQueryKeys";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
+import { farmMutationQueryKeys } from "@/entities/farm/model/farmMutationQueries";
 export function useAuctionFollowUp(lotId: number, page: number) {
   const client = useQueryClient();
   const [requests] = useState(() =>
@@ -58,16 +60,18 @@ export function useAuctionFollowUp(lotId: number, page: number) {
         ...(request.operation === "FOLLOW_UP"
           ? []
           : [
-              client.invalidateQueries({ queryKey: ["farm-status"] }),
-              client.invalidateQueries({ queryKey: ["inventory", "houses"] }),
+              client.invalidateQueries({ queryKey: farmQueryKeys.status.all }),
               client.invalidateQueries({
-                queryKey: ["inventory", "varieties"],
+                queryKey: farmMutationQueryKeys.inventoryHouses,
               }),
               client.invalidateQueries({
-                queryKey: ["workRecords", "references", "houses"],
+                queryKey: farmMutationQueryKeys.inventoryVarieties,
               }),
               client.invalidateQueries({
-                queryKey: ["sales", "auctionReturnHouses"],
+                queryKey: farmMutationQueryKeys.workReferenceHouses,
+              }),
+              client.invalidateQueries({
+                queryKey: salesQueryKeys.returns.houses,
               }),
             ]),
       ]);

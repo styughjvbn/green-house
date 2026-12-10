@@ -22,6 +22,7 @@ import {
 import { Button } from "@/shared/ui/primitives/button";
 import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
+import { workRecordQueryKeys } from "@/features/work-record/model/workRecordQueryKeys";
 export function WorkOperationRegistrationDialog({
   presetOrchidGroupIds = [],
   presetWorkTypeCode,
@@ -36,12 +37,8 @@ export function WorkOperationRegistrationDialog({
   const housesQuery = useQuery(workHousesQueryOptions());
   const workTypesQuery = useQuery(workTypesQueryOptions());
   const presetPreviewQuery = useQuery({
-    queryKey: [
-      "workRecords",
-      "registration",
-      "presetTargets",
-      ...presetOrchidGroupIds,
-    ],
+    queryKey:
+      workRecordQueryKeys.registration.presetTargets(presetOrchidGroupIds),
     queryFn: () =>
       previewWorkOperationTargets(manualWorkTargetSource(presetOrchidGroupIds)),
     enabled: presetOrchidGroupIds.length > 0,

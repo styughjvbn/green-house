@@ -5,10 +5,10 @@ import { ChevronDown, Layers3, LoaderCircle, Users } from "lucide-react";
 import type { House, OrchidGroup } from "@/entities/farm/types";
 import {
   FarmGroupSelectionDialog,
-  SelectionCheckbox,
-  selectionStateByIds,
   type FarmSelectionContext,
 } from "@/entities/farm/ui/FarmGroupSelectionDialog";
+import { SelectionCheckbox } from "@/entities/farm/ui/FarmSelectionBedCarousel";
+import { selectionStateByIds } from "@/entities/farm/ui/farmSelectionTree";
 import {
   getDerivedWorkTargetMembers,
   getWorkTargetGroupOptions,
@@ -18,6 +18,7 @@ import type {
   WorkTargetGroupChoice,
 } from "../../model/types";
 
+import { workRecordQueryKeys } from "@/features/work-record/model/workRecordQueryKeys";
 export function WorkTargetSelectionDialog({
   groups,
   houses,
@@ -71,7 +72,7 @@ function WorkGroupSuggestions({
   const [quickSelectionOpen, setQuickSelectionOpen] = useState(true);
   const cache = useQueryClient();
   const options = useQuery({
-    queryKey: ["workRecords", "target-group-options"],
+    queryKey: workRecordQueryKeys.targets.groupOptions,
     queryFn: ({ signal }) => getWorkTargetGroupOptions(signal),
   });
   const derivedGroups = options.data?.derivedGroups ?? [];
@@ -80,7 +81,7 @@ function WorkGroupSuggestions({
   const [loadedKeys, setLoadedKeys] = useState<string[]>([]);
   const members = useQueries({
     queries: loadedKeys.map((key) => ({
-      queryKey: ["workRecords", "derived-target-members", key],
+      queryKey: workRecordQueryKeys.targets.derivedMembers(key),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         getDerivedWorkTargetMembers(key, signal),
     })),
@@ -137,7 +138,7 @@ function WorkGroupSuggestions({
     setGroupError(null);
     try {
       const members = await cache.fetchQuery({
-        queryKey: ["workRecords", "derived-target-members", group.groupKey],
+        queryKey: workRecordQueryKeys.targets.derivedMembers(group.groupKey),
         queryFn: ({ signal }) =>
           getDerivedWorkTargetMembers(group.groupKey, signal),
       });

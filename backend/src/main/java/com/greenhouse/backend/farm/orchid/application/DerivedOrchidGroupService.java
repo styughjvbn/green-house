@@ -2,6 +2,7 @@ package com.greenhouse.backend.farm.orchid.application;
 
 import com.greenhouse.backend.common.config.TimeConfig;
 import com.greenhouse.backend.common.exception.NotFoundException;
+import com.greenhouse.backend.farm.orchid.domain.OrchidGroupStatusPolicy;
 import com.greenhouse.backend.farm.orchid.domain.PotSizeCode;
 import com.greenhouse.backend.farm.orchid.repository.DerivedOrchidGroupMemberRow;
 import com.greenhouse.backend.farm.orchid.repository.DerivedOrchidGroupSummaryRow;
@@ -101,6 +102,7 @@ public class DerivedOrchidGroupService {
         row.potSizeCode(),
         ageYear,
         row.status(),
+        OrchidGroupStatusPolicy.category(row.status()),
         row.placementType(),
         row.trayCount(),
         row.splitPlacementAllowed(),

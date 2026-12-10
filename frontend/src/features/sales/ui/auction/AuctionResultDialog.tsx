@@ -68,8 +68,9 @@ export function AuctionResultDialog({
 
   async function submitResult(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSaveError("");
     if (!resultDate) {
-      window.alert("경매일을 입력하세요.");
+      setSaveError("경매일을 입력하세요.");
       return;
     }
 
@@ -85,7 +86,7 @@ export function AuctionResultDialog({
         .filter((line) => line.quantity > 0);
 
       if (normalizedLines.length === 0) {
-        window.alert("낙찰 결과 행을 입력하세요.");
+        setSaveError("낙찰 결과 행을 입력하세요.");
         return;
       }
 
@@ -95,7 +96,7 @@ export function AuctionResultDialog({
       );
 
       if (resultStatus === "SOLD" && totalQuantity !== lot.waitingQuantity) {
-        window.alert("낙찰은 남은 대기 수량 전체를 입력해야 합니다.");
+        setSaveError("낙찰은 남은 대기 수량 전체를 입력해야 합니다.");
         return;
       }
 
@@ -103,7 +104,7 @@ export function AuctionResultDialog({
         resultStatus === "PARTIALLY_SOLD" &&
         (totalQuantity < 1 || totalQuantity >= lot.waitingQuantity)
       ) {
-        window.alert("부분 낙찰 수량은 대기 수량보다 적어야 합니다.");
+        setSaveError("부분 낙찰 수량은 대기 수량보다 적어야 합니다.");
         return;
       }
 

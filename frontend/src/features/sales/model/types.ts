@@ -46,7 +46,9 @@ export type SalesItemForm = {
 export type SalesSlipForm = {
   fieldReviews?: SalesFieldReviews;
   recordOnly: boolean;
-  salesType: "DIRECT" | "AUCTION";
+  salesType: NonNullable<
+    components["schemas"]["SalesSlipResponse"]["salesType"]
+  >;
   saleDate: string;
   partnerId: string;
   paymentStatus: string;

@@ -3,6 +3,7 @@ import type {
   BedZone,
   FarmStatusZoomData,
   HouseStatusSummary,
+  OrchidGroupStatusCategory,
   PhysicalBed,
 } from "@/entities/farm/types";
 import { getOrchidVarietyColor } from "@/entities/farm/orchidColors";
@@ -384,7 +385,7 @@ function FarmZoneFeature({
             const matchedGroup =
               !hasActiveSearch || filterMatches.orchidGroupIds.has(group.id);
             const fillColor = getOrchidFillColor(group, colorMode);
-            const statusColor = getStatusColor(group.status);
+            const statusColor = getStatusColor(group.statusCategory);
 
             return (
               <Rectangle
@@ -449,9 +450,9 @@ function FarmZoneFeature({
   );
 }
 
-function getStatusColor(status: string) {
-  if (status === "이상" || status === "병해충") return "#dc2626";
-  if (status === "주의") return "#d97706";
+function getStatusColor(category: OrchidGroupStatusCategory) {
+  if (category === "ABNORMAL") return "#dc2626";
+  if (category === "WARNING") return "#d97706";
   return "#16853b";
 }
 
@@ -469,5 +470,5 @@ function getOrchidFillColor(
     if (age >= 1) return "#a78bfa";
     return "#c4b5fd";
   }
-  return getStatusColor(group.status);
+  return getStatusColor(group.statusCategory);
 }

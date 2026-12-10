@@ -152,7 +152,7 @@ function ReceiptPanel({
         }),
         cache.invalidateQueries({ queryKey: salesQueryKeys.partners.all }),
         cache.invalidateQueries({
-          queryKey: ["sales", "allocationWorkspace", partnerId],
+          queryKey: salesQueryKeys.payments.allocationWorkspaceOf(partnerId),
         }),
         ...(request.operation === "ALLOCATE" || request.operation === "CORRECT"
           ? [
@@ -161,9 +161,11 @@ function ReceiptPanel({
                 queryKey: salesQueryKeys.auction.proceedsPages,
               }),
               cache.invalidateQueries({
-                queryKey: ["sales", "auctionProceeds", "detail"],
+                queryKey: salesQueryKeys.auction.proceedsDetails,
               }),
-              cache.invalidateQueries({ queryKey: ["sales", "paymentEvents"] }),
+              cache.invalidateQueries({
+                queryKey: salesQueryKeys.payments.events,
+              }),
             ]
           : []),
       ]);

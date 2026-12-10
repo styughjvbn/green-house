@@ -154,6 +154,9 @@ public class InboundRecord extends BaseEntity {
           ? List.of(InboundRecordAction.VOID_POTTING, InboundRecordAction.CANCEL)
           : List.of();
     }
+    if (inboundType == InboundType.FLASK_SEEDLING && !hasActiveCreatedGroups) {
+      return List.of(InboundRecordAction.EXECUTE_POTTING, InboundRecordAction.CANCEL);
+    }
     return List.of(InboundRecordAction.CANCEL);
   }
 

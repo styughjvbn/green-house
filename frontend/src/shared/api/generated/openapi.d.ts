@@ -3595,6 +3595,8 @@ export interface components {
             splitPlacementAllowed?: boolean;
             startPosition?: number;
             status?: string;
+            /** @enum {string} */
+            statusCategory?: "NORMAL" | "WARNING" | "ABNORMAL" | "INACTIVE";
             /** Format: int32 */
             trayCount?: number;
             varietyColor?: string;
@@ -4077,7 +4079,7 @@ export interface components {
             trayCount?: number;
         };
         InboundRecordResponse: {
-            availableActions?: ("CANCEL" | "VOID_POTTING")[];
+            availableActions?: ("EXECUTE_POTTING" | "CANCEL" | "VOID_POTTING")[];
             /** Format: date-time */
             createdAt?: string;
             createdOrchidGroups?: components["schemas"]["InboundOrchidGroupResponse"][];
@@ -5181,6 +5183,7 @@ export interface components {
             /** Format: int64 */
             workOperationId?: number;
             workType?: string;
+            workTypeCode?: string;
             /** Format: int64 */
             workTypeId?: number;
             worker?: string;
@@ -5990,6 +5993,8 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
             status?: string;
+            /** @enum {string} */
+            statusCategory?: "NORMAL" | "WARNING" | "ABNORMAL" | "INACTIVE";
             varietyName?: string;
         };
         FarmStatusOrchidGroupListResponse: {
@@ -6044,6 +6049,8 @@ export interface components {
             sortOrder?: number;
             startPosition?: number;
             status?: string;
+            /** @enum {string} */
+            statusCategory?: "NORMAL" | "WARNING" | "ABNORMAL" | "INACTIVE";
             varietyColor?: string;
             /** Format: int64 */
             varietyId?: number;
@@ -6680,6 +6687,8 @@ export interface components {
             /** Format: int64 */
             paidAmount?: number;
             partnerName?: string;
+            /** @enum {string} */
+            paymentCategory?: "PAID" | "PARTIAL" | "UNPAID";
             paymentStatus?: string;
             /** Format: int64 */
             remainingAmount?: number;

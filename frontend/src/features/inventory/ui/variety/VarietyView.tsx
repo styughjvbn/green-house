@@ -24,6 +24,7 @@ import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
 import { useConfirm } from "@/shared/ui/ConfirmDialog";
+import { InlineError } from "@/shared/ui/InlineError";
 
 export function VarietyView({
   toolbar,
@@ -66,6 +67,10 @@ export function VarietyView({
     ? selected?.connectedGroupCount
     : connectedGroups.length;
   const [editing, setEditing] = useState(false);
+  const [actionError, setActionError] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const [form, setForm] = useState<VarietyPayload>({
     genus: selected?.genus ?? "",
     name: selected?.name ?? "",
@@ -169,8 +174,12 @@ export function VarietyView({
                         }))
                       )
                         return;
+                      setActionError(null);
                       void onDelete(selected.id).catch((error: Error) => {
-                        window.alert(error.message);
+                        setActionError({
+                          id: selected.id,
+                          message: error.message,
+                        });
                       });
                     }}
                   >
@@ -189,8 +198,12 @@ export function VarietyView({
                         ) {
                           return;
                         }
+                        setActionError(null);
                         void onDeactivate(selected.id).catch((error: Error) => {
-                          window.alert(error.message);
+                          setActionError({
+                            id: selected.id,
+                            message: error.message,
+                          });
                         });
                       }}
                     >
@@ -244,6 +257,11 @@ export function VarietyView({
                 />
               }
             />
+            {actionError?.id === selected.id ? (
+              <InlineError className="mx-4 mt-3">
+                {actionError.message}
+              </InlineError>
+            ) : null}
             <div className="grid gap-4 p-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
               <div className="flex aspect-square items-center justify-center rounded-md border border-[#d9e0d9] bg-secondary text-primary">
                 <span className="text-5xl">✿</span>
@@ -253,10 +271,14 @@ export function VarietyView({
                   className="grid gap-3"
                   onSubmit={(event) => {
                     event.preventDefault();
+                    setActionError(null);
                     void onUpdate(selected.id, form)
                       .then(() => setEditing(false))
                       .catch((error: Error) => {
-                        window.alert(error.message);
+                        setActionError({
+                          id: selected.id,
+                          message: error.message,
+                        });
                       });
                   }}
                 >

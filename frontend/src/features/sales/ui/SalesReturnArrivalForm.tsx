@@ -18,6 +18,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 export function SalesReturnArrivalForm({
   pendingQuantity,
   saving,
@@ -48,12 +49,12 @@ export function SalesReturnArrivalForm({
   const [memo, setMemo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const houses = useQuery({
-    queryKey: ["sales", "auctionReturnHouses"],
+    queryKey: salesQueryKeys.returns.houses,
     queryFn: ({ signal }) => getAuctionReturnHouses(signal),
     enabled: !recordOnly,
   });
   const varieties = useQuery({
-    queryKey: ["sales", "auctionReturnVarieties"],
+    queryKey: salesQueryKeys.returns.varieties,
     queryFn: ({ signal }) => getAuctionReturnVarieties(signal),
     enabled: !recordOnly,
   });

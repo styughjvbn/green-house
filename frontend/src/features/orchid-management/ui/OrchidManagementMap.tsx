@@ -24,6 +24,7 @@ import OrchidGroupStockCountDialog from "./components/OrchidGroupStockCountDialo
 import SelectedOrchidGroupsInfo from "./components/SelectedOrchidGroupsInfo";
 import SelectedZoneInfo from "./components/SelectedZoneInfo";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
 const VARIETY_COLOR_STORAGE_KEY =
   "orchid-management:distinguish-variety-colors";
 const VARIETY_COLOR_CHANGE_EVENT =
@@ -266,7 +267,7 @@ export function OrchidManagementMap({
             orchidManagement.actions.invalidateHistory();
             void invalidateWorkData();
             void queryClient.invalidateQueries({
-              queryKey: ["farm-status", "orchid-management-viewport"],
+              queryKey: farmQueryKeys.status.viewports,
             });
             router.refresh();
           }}
@@ -280,7 +281,7 @@ export function OrchidManagementMap({
             orchidManagement.actions.invalidateHistory();
             void invalidateWorkData();
             void queryClient.invalidateQueries({
-              queryKey: ["farm-status", "orchid-management-viewport"],
+              queryKey: farmQueryKeys.status.viewports,
             });
             router.refresh();
           }}

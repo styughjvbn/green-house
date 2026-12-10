@@ -205,6 +205,7 @@ public class AnalyticsQueryService {
                     row.paidAmount(),
                     row.remainingAmount(),
                     row.paymentStatus(),
+                    row.paymentCategory(),
                     row.salesStatus()))
         .toList();
   }

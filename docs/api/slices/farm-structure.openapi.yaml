@@ -494,6 +494,13 @@ components:
           type: number
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         trayCount:
           type: integer
           format: int32

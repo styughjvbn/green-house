@@ -8,6 +8,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { Button } from "@/shared/ui/primitives/button";
 
+import { invalidateCollectedAuctionReviews } from "@/features/sales";
 type Rules = components["schemas"]["AuctionMatchingRules"];
 type Update = components["schemas"]["UpdateRules"];
 type Market = NonNullable<Update["markets"]>[number];
@@ -78,12 +79,7 @@ function RulesForm({ rules }: { rules: Rules }) {
       }),
     onSuccess: (updated) => {
       client.setQueryData(queryKey, updated);
-      void client.invalidateQueries({
-        queryKey: ["sales", "collected-auction-match-preview"],
-      });
-      void client.invalidateQueries({
-        queryKey: ["sales", "collected-auction-review"],
-      });
+      void invalidateCollectedAuctionReviews(client);
     },
   });
   const form = (event: FormEvent<HTMLFormElement>) => {

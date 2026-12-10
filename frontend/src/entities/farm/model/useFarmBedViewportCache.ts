@@ -9,6 +9,7 @@ import type {
   PhysicalBed,
 } from "../types";
 
+import { farmQueryKeys } from "./farmQueryKeys";
 const VISIBLE_BED_COUNT = 3;
 const BUFFER_BED_COUNT = 3;
 const EMPTY_BED_ORDER: OrchidManagementBedOrderItem[] = [];
@@ -56,7 +57,7 @@ export function useFarmBedViewportCache(initialBedId: number | null) {
 
 function farmBedOrderQueryOptions() {
   return {
-    queryKey: ["farm-status", "orchid-management-bed-order"] as const,
+    queryKey: farmQueryKeys.status.bedOrder,
     queryFn: () =>
       fetchApi<OrchidManagementBedOrderItem[]>(
         "/farm-status/orchid-management/bed-order",
@@ -67,12 +68,7 @@ function farmBedOrderQueryOptions() {
 
 function farmBedViewportQueryOptions(startBedId: number | null) {
   return {
-    queryKey: [
-      "farm-status",
-      "orchid-management-viewport",
-      startBedId,
-      VISIBLE_BED_COUNT,
-    ] as const,
+    queryKey: farmQueryKeys.status.viewport(startBedId, VISIBLE_BED_COUNT),
     queryFn: () => getFarmBedViewport(startBedId),
     staleTime: 30_000,
   };

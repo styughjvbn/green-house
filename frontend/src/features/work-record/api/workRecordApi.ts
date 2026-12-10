@@ -1,4 +1,5 @@
-﻿import { fetchApi, requestApi } from "@/shared/api/client";
+import type { components } from "@/shared/api/generated/openapi";
+import { fetchApi, requestApi } from "@/shared/api/client";
 import type {
   House,
   OrchidGroup,
@@ -319,7 +320,9 @@ export type StructureChangeExecutionPayload = {
     attributeSourceOrchidGroupId: number;
     potSize: string | null;
     ageYear: number | null;
-    purpose: "NORMAL" | "DIVIDE_CANDIDATE" | "HELD";
+    purpose: NonNullable<
+      components["schemas"]["StructureChangeResultRequest"]["purpose"]
+    >;
     placementType: null;
     trayCount: null;
     splitPlacementAllowed: false;

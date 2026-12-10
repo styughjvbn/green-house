@@ -277,6 +277,7 @@ public class FarmStatusService {
         row.getVarietyName(),
         row.getQuantity(),
         row.getStatus(),
+        OrchidGroupStatusPolicy.category(row.getStatus()),
         OrchidGroupResponse.calculateAgeYear(row.getAgeYear(), referenceDate, businessDate),
         row.getPotSize(),
         row.getSortOrder());

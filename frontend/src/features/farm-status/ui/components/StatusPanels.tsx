@@ -25,7 +25,7 @@ export function SelectionSummaryPanel({
   const varietyCount = new Set(items.map((item) => item.varietyName)).size;
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const [showRecentWork, setShowRecentWork] = useState(false);
-  const statusLabel = hasHouseWarning(selectedHouse) ? "주의" : "정상";
+  const houseWarning = hasHouseWarning(selectedHouse);
   const managementHref = createManagementHref(selection, selectedHouse);
 
   return (
@@ -37,9 +37,9 @@ export function SelectionSummaryPanel({
               {selection?.targetName ?? selectedHouse?.houseName ?? "선택 없음"}
             </span>
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusLabel === "정상" ? "bg-success-soft text-success" : "bg-warning-soft text-[#b76600]"}`}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${houseWarning ? "bg-warning-soft text-[#b76600]" : "bg-success-soft text-success"}`}
             >
-              {statusLabel}
+              {houseWarning ? "주의" : "정상"}
             </span>
           </div>
         </div>
@@ -102,7 +102,10 @@ function SelectedOrchidDetail({
             </p>
           ) : null}
         </div>
-        <HouseStatusBadge status={selectedOrchidGroup.status} />
+        <HouseStatusBadge
+          normal={selectedOrchidGroup.statusCategory === "NORMAL"}
+          status={selectedOrchidGroup.status}
+        />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
@@ -346,13 +349,15 @@ function PanelMetric({
   );
 }
 
-function HouseStatusBadge({ status }: { status: string }) {
+function HouseStatusBadge({
+  normal,
+  status,
+}: {
+  normal: boolean;
+  status: string;
+}) {
   return (
-    <StatusBadge
-      shape="pill"
-      size="compact"
-      tone={status === "정상" ? "green" : "orange"}
-    >
+    <StatusBadge shape="pill" size="compact" tone={normal ? "green" : "orange"}>
       {status}
     </StatusBadge>
   );

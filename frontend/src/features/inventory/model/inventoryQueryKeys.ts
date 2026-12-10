@@ -6,14 +6,14 @@ import type {
 } from "./types";
 
 export const inventoryQueryKeys = {
-  all: ["inventory"] as const,
+  all: farmMutationQueryKeys.inventory,
   materials: {
     all: ["inventory", "materials"] as const,
     page: (filters: MaterialFilterState, page: number, size: number) =>
       ["inventory", "materials", filters, page, size] as const,
   },
   varieties: {
-    all: ["inventory", "varieties"] as const,
+    all: farmMutationQueryKeys.inventoryVarieties,
     page: (filters: VarietyFilterState, page: number, size: number) =>
       ["inventory", "varieties", filters, page, size] as const,
     lookup: ["inventory", "varieties", "lookup"] as const,
@@ -31,5 +31,5 @@ export const inventoryQueryKeys = {
     page: (filters: InboundFilterState, page: number, size: number) =>
       [...farmMutationQueryKeys.inboundRecords, filters, page, size] as const,
   },
-  houses: ["inventory", "houses"] as const,
+  houses: farmMutationQueryKeys.inventoryHouses,
 };

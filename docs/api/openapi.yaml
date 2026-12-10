@@ -7077,6 +7077,13 @@ components:
           type: number
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         trayCount:
           type: integer
           format: int32
@@ -8183,6 +8190,7 @@ components:
           items:
             type: string
             enum:
+            - EXECUTE_POTTING
             - CANCEL
             - VOID_POTTING
         createdAt:
@@ -10710,6 +10718,8 @@ components:
           format: int64
         workType:
           type: string
+        workTypeCode:
+          type: string
         workTypeId:
           type: integer
           format: int64
@@ -12252,6 +12262,13 @@ components:
           format: int32
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         varietyName:
           type: string
     FarmStatusOrchidGroupListResponse:
@@ -12353,6 +12370,13 @@ components:
           type: number
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         varietyColor:
           type: string
         varietyId:
@@ -13549,6 +13573,12 @@ components:
           format: int64
         partnerName:
           type: string
+        paymentCategory:
+          type: string
+          enum:
+          - PAID
+          - PARTIAL
+          - UNPAID
         paymentStatus:
           type: string
         remainingAmount:

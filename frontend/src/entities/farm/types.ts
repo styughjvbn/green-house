@@ -6,16 +6,19 @@ type ApiSchemas = components["schemas"];
 
 export type { Page } from "@/shared/api/page";
 
-export type BedZoneSide = "LEFT" | "RIGHT" | "CUSTOM" | "HANGING";
+export type BedZoneSide = NonNullable<ApiSchemas["BedZoneResponse"]["side"]>;
 
-export type BedZoneType = "DEFAULT" | "CUSTOM" | "HANGING" | "TRAY" | "GRID";
+export type BedZoneType = NonNullable<
+  ApiSchemas["BedZoneResponse"]["zoneType"]
+>;
 
-export type PlacementCapacityMode =
-  | "SPACIOUS"
-  | "STANDARD"
-  | "EXPANDED"
-  | "COMPRESSED"
-  | "TEMPORARY";
+export type PlacementCapacityMode = NonNullable<
+  ApiSchemas["BedZoneCapacityRequest"]["capacityMode"]
+>;
+
+export type OrchidGroupStatusCategory = NonNullable<
+  ApiSchemas["OrchidGroupResponse"]["statusCategory"]
+>;
 
 export type OrchidGroup = {
   id: number;
@@ -26,21 +29,10 @@ export type OrchidGroup = {
   varietyName: string;
   quantity: number;
   potSize: string | null;
-  potSizeCode:
-    | "UNSPECIFIED"
-    | "UNMAPPED"
-    | "POT_2"
-    | "POT_2_5"
-    | "POT_3"
-    | "POT_3_5"
-    | "POT_4"
-    | "POT_4_5"
-    | "POT_5"
-    | "POT_6"
-    | "HANGING"
-    | "ETC";
+  potSizeCode: NonNullable<ApiSchemas["OrchidGroupResponse"]["potSizeCode"]>;
   ageYear: number | null;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   placementType: string | null;
   trayCount: number | null;
   splitPlacementAllowed: boolean;
@@ -126,7 +118,9 @@ export type FarmZoomLevel = "FARM" | "HOUSE" | "PHYSICAL_BED" | "BED_ZONE";
 
 export type OrchidManagementViewMode = "REAL_DIRECTION" | "ROTATED" | "BY_BED";
 
-export type FarmStatusTargetType = "HOUSE" | "PHYSICAL_BED" | "BED_ZONE";
+export type FarmStatusTargetType = NonNullable<
+  ApiSchemas["FarmStatusOrchidGroupListResponse"]["targetType"]
+>;
 
 export type DashboardSummary = {
   houseCount: number;
@@ -161,6 +155,7 @@ export type FarmStatusMapOrchidGroup = {
   varietyName: string;
   quantity: number;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   ageYear: number | null;
   potSize: string | null;
   sortOrder: number;
@@ -200,6 +195,7 @@ export type FarmStatusOrchidGroupItem = {
   genus: string | null;
   quantity: number;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   houseId: number;
   houseNumber: number;
   physicalBedId: number;
@@ -297,21 +293,14 @@ export type WorkLocationSnapshot = {
 
 export type WorkOperationTarget = {
   id: number | null;
-  targetReferenceType: "ORCHID_GROUP" | "INBOUND_RECORD";
+  targetReferenceType: NonNullable<
+    ApiSchemas["WorkOperationTargetResponse"]["targetReferenceType"]
+  >;
   orchidGroupId: number | null;
   inboundRecordId: number | null;
-  inclusionSource:
-    | "DIRECT"
-    | "FARM"
-    | "HOUSE"
-    | "PHYSICAL_BED"
-    | "BED_ZONE"
-    | "DERIVED_GROUP"
-    | "USER_COLLECTION"
-    | "MANUAL_ADDITION"
-    | "INBOUND_RECORD"
-    | "LINEAGE"
-    | null;
+  inclusionSource: NonNullable<
+    ApiSchemas["WorkOperationTargetResponse"]["inclusionSource"]
+  > | null;
   varietyName: string;
   quantitySnapshot: number;
   ageYearSnapshot: number | null;
@@ -410,7 +399,7 @@ export type WorkOperationCancellationEligibility = {
     orchidGroupId: number;
     varietyName: string | null;
     quantity: number | null;
-    impactType: "RECORD_CANCELED" | "RESTORED" | "CREATION_CANCELED";
+    impactType: NonNullable<ApiSchemas["AffectedOrchidGroup"]["impactType"]>;
   }>;
   blockers: Array<{
     code: string;
@@ -423,6 +412,7 @@ export type OrchidGroupWorkHistory = {
   sourceKind: "WORK_OPERATION" | "WORK_OPERATION_EFFECT";
   workOperationId: number;
   workTypeId: number | null;
+  workTypeCode: string | null;
   workType: string;
   title: string;
   workDate: string;
@@ -468,8 +458,12 @@ export type SettlementUnit = NonNullable<
   ApiSchemas["PartnerSettlementSettingsRequest"]["settlementUnit"]
 >;
 export type SettlementCapabilities = ApiSchemas["SettlementCapabilities"];
-export type PaymentDayMode = "CALENDAR_DAY" | "BUSINESS_DAY";
-export type PartnerPrintTemplate = "STANDARD_A5" | "YANGJAE_AUCTION_SHIPMENT";
+export type PaymentDayMode = NonNullable<
+  ApiSchemas["PartnerSettlementSettingsRequest"]["paymentDayMode"]
+>;
+export type PartnerPrintTemplate = NonNullable<
+  ApiSchemas["PartnerSettlementSettingsResponse"]["printTemplate"]
+>;
 
 export type PartnerSettlementSettings = {
   id: number;
@@ -522,8 +516,12 @@ export type SalesSlipItemAllocation = {
 };
 
 export type SalesOrchidGroupSnapshot = {
-  snapshotType: "CREATION" | "OUTBOUND";
-  captureSource: "LIVE" | "MIGRATED_CURRENT_STATE";
+  snapshotType: NonNullable<
+    ApiSchemas["SalesOrchidGroupSnapshotResponse"]["snapshotType"]
+  >;
+  captureSource: NonNullable<
+    ApiSchemas["SalesOrchidGroupSnapshotResponse"]["captureSource"]
+  >;
   capturedAt: string;
   orchidGroupId: number;
   varietyId: number | null;
@@ -570,7 +568,7 @@ export type SalesSlip = {
   id: number;
 
   saleDate: string;
-  salesType: "DIRECT" | "AUCTION";
+  salesType: NonNullable<ApiSchemas["SalesSlipResponse"]["salesType"]>;
   auctionShipmentId: number | null;
   auctionMarket: string | null;
   partner: BusinessPartner;
@@ -609,15 +607,9 @@ export type AuctionLotStatus = NonNullable<
   ApiSchemas["AuctionLotResponse"]["currentStatus"]
 >;
 
-export type AuctionInspectionStatus =
-  | "NORMAL"
-  | "AUTO_MATCHED"
-  | "CORRECTED_MATCH"
-  | "MANUAL_REVIEW"
-  | "MATCH_FAILED"
-  | "QUANTITY_MISMATCH"
-  | "RETURN_INFERRED"
-  | "SOURCE_ERROR";
+export type AuctionInspectionStatus = NonNullable<
+  ApiSchemas["AuctionResultLineResponse"]["inspectionStatus"]
+>;
 
 export type AuctionResultLine = {
   id: number;
@@ -636,11 +628,9 @@ export type AuctionResultLine = {
   | "failureDismissalAllowed"
 >;
 
-export type AuctionAttemptStatus =
-  | "SOLD"
-  | "FAILED"
-  | "PARTIALLY_SOLD"
-  | "RETURN_INFERRED";
+export type AuctionAttemptStatus = NonNullable<
+  ApiSchemas["AuctionLotResultRequest"]["attemptStatus"]
+>;
 
 export type AuctionAttempt = {
   id: number;

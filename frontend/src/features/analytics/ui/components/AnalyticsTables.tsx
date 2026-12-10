@@ -56,7 +56,10 @@ export function SlipTable({
                     </td>
                   ) : null}
                   <td className="px-2 py-2">
-                    <PaymentBadge status={slip.paymentStatus} />
+                    <PaymentBadge
+                      category={slip.paymentCategory}
+                      status={slip.paymentStatus}
+                    />
                   </td>
                 </tr>
               ))
@@ -140,13 +143,23 @@ function insightIcon(tone: SalesInsight["tone"]) {
   );
 }
 
-function PaymentBadge({ status }: { status: string }) {
-  const paid = ["PAID", "입금완료", "입금 완료"].includes(status);
-  const partial = status.includes("부분");
+function PaymentBadge({
+  category,
+  status,
+}: {
+  category: AnalyticsSlipSummary["paymentCategory"];
+  status: string;
+}) {
   return (
     <StatusBadge
       size="compact"
-      tone={paid ? "green" : partial ? "orange" : "red"}
+      tone={
+        category === "PAID"
+          ? "green"
+          : category === "PARTIAL"
+            ? "orange"
+            : "red"
+      }
     >
       {status}
     </StatusBadge>

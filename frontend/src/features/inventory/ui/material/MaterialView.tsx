@@ -22,6 +22,7 @@ import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
 import { useConfirm } from "@/shared/ui/ConfirmDialog";
+import { InlineError } from "@/shared/ui/InlineError";
 
 export function MaterialView({
   toolbar,
@@ -57,6 +58,10 @@ export function MaterialView({
     pageData.content.find((item) => item.id === selectedId) ??
     pageData.content[0];
   const [editing, setEditing] = useState(false);
+  const [actionError, setActionError] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const [form, setForm] = useState<MaterialPayload>({
     category: selected?.category ?? "자재",
     name: selected?.name ?? "",
@@ -158,8 +163,12 @@ export function MaterialView({
                         }))
                       )
                         return;
+                      setActionError(null);
                       void onDelete(selected.id).catch((error: Error) => {
-                        window.alert(error.message);
+                        setActionError({
+                          id: selected.id,
+                          message: error.message,
+                        });
                       });
                     }}
                   >
@@ -168,11 +177,15 @@ export function MaterialView({
                   {selected.status === "ACTIVE" ? (
                     <DetailActionButton
                       tone="danger"
-                      onClick={() =>
+                      onClick={() => {
+                        setActionError(null);
                         void onDeactivate(selected.id).catch((error: Error) => {
-                          window.alert(error.message);
-                        })
-                      }
+                          setActionError({
+                            id: selected.id,
+                            message: error.message,
+                          });
+                        });
+                      }}
                     >
                       비활성화
                     </DetailActionButton>
@@ -202,15 +215,24 @@ export function MaterialView({
                 </>
               }
             />
+            {actionError?.id === selected.id ? (
+              <InlineError className="mx-4 mt-3">
+                {actionError.message}
+              </InlineError>
+            ) : null}
             {editing ? (
               <form
                 className="grid gap-3 p-4"
                 onSubmit={(event) => {
                   event.preventDefault();
+                  setActionError(null);
                   void onUpdate(selected.id, form)
                     .then(() => setEditing(false))
                     .catch((error: Error) => {
-                      window.alert(error.message);
+                      setActionError({
+                        id: selected.id,
+                        message: error.message,
+                      });
                     });
                 }}
               >

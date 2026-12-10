@@ -554,8 +554,10 @@ src/
 - 농장 현황의 선택·줌 요청은 직전 요청을 취소하고 최신 요청만 화면 상태에 반영한다.
 - 작업 유형 응답은 등록 가능 모드, 워크플로, 대상 종류, 설정 수정 가능 여부를 제공한다. 프론트엔드는 작업 코드 목록을 다시 조합하지 않고 이 capability로 등록 화면과 실행 화면을 구성한다.
 - 프론트 API 호출은 인증 요청을 제외하고 공통 `requestApi`를 사용해 쿠키·클라이언트 식별자·인증 만료·오류 메시지 처리를 공유한다.
+- React Query key는 feature별 key factory(`salesQueryKeys`, `workRecordQueryKeys`, `inventoryQueryKeys`)와 `entities/farm`의 `farmQueryKeys`로 만든다. 다른 feature가 무효화하는 key root는 `farmMutationQueryKeys`에 두고 각 feature factory가 이를 파생한다. 컴포넌트에 key 배열 리터럴을 직접 쓰지 않는다.
 - 모달은 공통 Radix Dialog 기반을 우선 사용해 포커스 트랩, Esc 닫기, 포커스 복귀를 보장한다.
 - 확인 질문은 `window.confirm` 대신 `shared/ui/ConfirmDialog`의 `useConfirm()`을 사용한다. 작성 중 폼 닫기는 `DISCARD_DRAFT_CONFIRM`을 공유한다.
+- 검증·실패 메시지는 `window.alert` 대신 관련 입력이나 상세 영역 옆에 `shared/ui/InlineError`로 표시한다.
 - 화면별 복잡한 상태는 페이지 내부에 몰아넣지 않는다.
 - 범용 UI는 `shared/ui`에 두고 shadcn/Radix primitive는
   `shared/ui/primitives`에 둔다. 특정 도메인이나 기능에 종속된 UI는

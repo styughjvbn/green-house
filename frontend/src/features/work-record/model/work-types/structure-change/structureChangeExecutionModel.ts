@@ -1,3 +1,4 @@
+import type { components } from "@/shared/api/generated/openapi";
 import type { OrchidGroup, WorkOperation } from "@/entities/farm/types";
 import type {
   FarmPlacementReference,
@@ -18,7 +19,9 @@ export type StructureChangeOperation = Pick<
   | "workTypeCode"
 >;
 
-export type ResultPurpose = "NORMAL" | "DIVIDE_CANDIDATE" | "HELD";
+export type ResultPurpose = NonNullable<
+  components["schemas"]["StructureChangeResultRequest"]["purpose"]
+>;
 
 export type ResultRow = {
   key: string;

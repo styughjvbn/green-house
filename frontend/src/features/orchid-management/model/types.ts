@@ -1,3 +1,4 @@
+import type { components } from "@/shared/api/generated/openapi";
 import type {
   BedZone,
   OrchidManagementBedOrderItem,
@@ -111,14 +112,9 @@ export type WorkOperationCorrections = {
   >;
 };
 
-export type OrchidGroupLineageRelationType =
-  | "CREATED_FROM_INBOUND"
-  | "REPOTTED_TO"
-  | "SPLIT_TO"
-  | "MERGED_TO"
-  | "MOVED_TO"
-  | "POTTED_TO"
-  | "CORRECTED_TO";
+export type OrchidGroupLineageRelationType = NonNullable<
+  components["schemas"]["OrchidGroupLineageItemResponse"]["relationType"]
+>;
 
 export type OrchidGroupLineageItem = {
   id: number;
@@ -197,7 +193,9 @@ export type OrchidGroupCollection = {
   name: string;
   description: string | null;
   purpose: string | null;
-  status: "ACTIVE" | "ARCHIVED";
+  status: NonNullable<
+    components["schemas"]["OrchidGroupCollectionResponse"]["status"]
+  >;
   orchidGroupCount: number;
   totalQuantity: number;
   createdBy: string | null;

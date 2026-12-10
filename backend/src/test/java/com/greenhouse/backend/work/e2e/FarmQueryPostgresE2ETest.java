@@ -160,6 +160,7 @@ class FarmQueryPostgresE2ETest extends WorkE2ETestBase {
                               detail.varietyName(),
                               detail.quantity(),
                               detail.status(),
+                              detail.statusCategory(),
                               detail.ageYear(),
                               detail.potSize(),
                               detail.sortOrder());

@@ -72,9 +72,7 @@ export function InboundDetailCard({
                 수정
               </DetailActionButton>
             ) : null}
-            {record.inboundType === "FLASK_SEEDLING" &&
-            record.createdOrchidGroups.length === 0 &&
-            record.status !== "CANCELED" ? (
+            {record.availableActions.includes("EXECUTE_POTTING") ? (
               <DetailActionButton icon={Scissors} onClick={onOpenPotting}>
                 포트 작업 실행
               </DetailActionButton>

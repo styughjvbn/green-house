@@ -27,6 +27,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { InventoryDialogShell } from "../common/InventoryDialogShell";
+import { InlineError } from "@/shared/ui/InlineError";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
 
@@ -65,6 +66,7 @@ export function InboundCreateDialog({
   );
   const [worker, setWorker] = useState("");
   const [memo, setMemo] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -84,8 +86,9 @@ export function InboundCreateDialog({
         className="mt-4 grid gap-3 md:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
+          setFormError(null);
           if (!flaskType && !placement) {
-            window.alert("배치 위치를 선택해주세요.");
+            setFormError("배치 위치를 선택해주세요.");
             return;
           }
           const normalizedNewGenus = newGenus.trim();
@@ -95,7 +98,7 @@ export function InboundCreateDialog({
             varietyMode === "new" &&
             (!normalizedNewGenus || !normalizedNewName)
           ) {
-            window.alert("새 품종의 속과 품종명을 입력해주세요.");
+            setFormError("새 품종의 속과 품종명을 입력해주세요.");
             return;
           }
 
@@ -273,6 +276,7 @@ export function InboundCreateDialog({
             onChange={(event) => setMemo(event.target.value)}
           />
         </label>
+        <InlineError className="md:col-span-2">{formError}</InlineError>
         <div className="flex justify-end gap-2 md:col-span-2">
           <Button variant="outline" type="button" onClick={onClose}>
             취소
