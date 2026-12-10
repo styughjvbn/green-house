@@ -6367,6 +6367,11 @@ export interface components {
             resultCount?: number;
             /** Format: int64 */
             reviewCount?: number;
+            /**
+             * Format: int64
+             * @description 묶음의 최신 수집 결과에서 판독된 판매금액 합계
+             */
+            totalSaleAmount?: number | null;
         };
         FaxAuctionResultGroupPage: {
             hasNext?: boolean;

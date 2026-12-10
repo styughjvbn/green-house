@@ -71,7 +71,14 @@ function resultColumns(selectedRowId: string | undefined): ColumnDef<Result>[] {
       header: "단가",
       size: 76,
       meta: { align: "right", cellClassName: "tabular-nums" },
-      cell: ({ row }) => numberLabel(row.original.unitPrice, "원"),
+      cell: ({ row }) => numberLabel(row.original.unitPrice),
+    },
+    {
+      accessorKey: "saleAmount",
+      header: "금액",
+      size: 96,
+      meta: { align: "right", cellClassName: "tabular-nums" },
+      cell: ({ row }) => numberLabel(row.original.saleAmount),
     },
     {
       accessorKey: "memo",

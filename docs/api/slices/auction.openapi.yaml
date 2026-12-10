@@ -2184,6 +2184,12 @@ components:
         reviewCount:
           type: integer
           format: int64
+        totalSaleAmount:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 묶음의 최신 수집 결과에서 판독된 판매금액 합계
     FaxAuctionResultGroupPage:
       type: object
       properties:

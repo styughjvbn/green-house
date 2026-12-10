@@ -107,7 +107,7 @@ export function MatchingActionBar({
               )}
             </p>
             <p className="text-xs text-[#5c6960] tabular-nums">
-              {formatAmount(amount)}원
+              {formatAmount(amount)}
             </p>
           </>
         ) : (

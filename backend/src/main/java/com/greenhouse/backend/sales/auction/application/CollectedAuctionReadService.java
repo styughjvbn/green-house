@@ -4,6 +4,7 @@ import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxOriginalImageSource;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
@@ -44,7 +45,8 @@ public class CollectedAuctionReadService {
                         group.resultCount(),
                         group.pendingCount(),
                         group.reviewCount(),
-                        group.confirmedCount()))
+                        group.confirmedCount(),
+                        group.totalSaleAmount()))
             .toList(),
         offset + size < result.totalElements(),
         result.totalElements());
@@ -132,7 +134,8 @@ public class CollectedAuctionReadService {
       long resultCount,
       long pendingCount,
       long reviewCount,
-      long confirmedCount) {}
+      long confirmedCount,
+      @Schema(nullable = true, description = "묶음의 최신 수집 결과에서 판독된 판매금액 합계") Long totalSaleAmount) {}
 
   public record FaxAuctionResultRow(
       String documentId,

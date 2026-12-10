@@ -28,7 +28,7 @@ public class CollectedAuctionResultRepository {
       WITH current_rows AS (
         SELECT r.id, r.auction_date, r.market, r.auction_number, r.confirmed_observation_id,
                source.id AS observation_id, source.document_id, source.source_version,
-               source.page_number, source.row_number, source.original_path, source.raw::text AS raw,
+               source.page_number, source.row_number, source.original_path, source.raw,
                (r.auction_date IS DISTINCT FROM CAST(source.raw ->> 'auctionDate' AS date)
                 OR r.market IS DISTINCT FROM source.raw ->> 'market'
                 OR r.auction_number IS DISTINCT FROM source.raw ->> 'auctionNumber') AS identity_changed,
@@ -89,7 +89,8 @@ public class CollectedAuctionResultRepository {
       long resultCount,
       long pendingCount,
       long reviewCount,
-      long confirmedCount) {}
+      long confirmedCount,
+      Long totalSaleAmount) {}
 
   public record Current(
       long id,
@@ -346,7 +347,8 @@ public class CollectedAuctionResultRepository {
           SELECT auction_date, market, count(*) AS total,
                count(*) FILTER (WHERE listed_status = 'MATCH_PENDING') AS pending,
                count(*) FILTER (WHERE listed_status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
-               count(*) FILTER (WHERE listed_status = 'CONFIRMED') AS confirmed
+               count(*) FILTER (WHERE listed_status = 'CONFIRMED') AS confirmed,
+               CAST(sum(CAST(raw ->> 'saleAmount' AS bigint)) AS bigint) AS total_sale_amount
           FROM listed_rows
           WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
             AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
@@ -385,7 +387,8 @@ public class CollectedAuctionResultRepository {
                           total,
                           rs.getLong("pending"),
                           rs.getLong("review"),
-                          rs.getLong("confirmed")));
+                          rs.getLong("confirmed"),
+                          rs.getObject("total_sale_amount", Long.class)));
                 }
               } while (rs.next());
               return new GroupPage(List.copyOf(items), totalElements);

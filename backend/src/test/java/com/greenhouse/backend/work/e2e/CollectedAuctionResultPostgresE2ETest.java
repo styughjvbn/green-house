@@ -903,9 +903,11 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   void countsFilteredAuctionDateAndMarketGroupsAcrossPages() throws Exception {
     var original = source(1, 150000);
     imports.store(original);
+    imports.store(source(2, 165000));
     var payload = (ObjectNode) original.payload().deepCopy();
     var nextDate = AUCTION.plusDays(1);
     payload.put("auctionDate", nextDate.toString());
+    ((ObjectNode) payload.path("rows").get(1)).put("saleAmount", 25000);
     imports.store(new Document("second-date", "second-date/fax.tif", 1, Instant.EPOCH, payload));
 
     var first = results.groups(null, null, "유통(양재)", "233-10", false, 0, 1);
@@ -916,16 +918,40 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
             group -> {
               assertThat(group.auctionDate()).isEqualTo(nextDate);
               assertThat(group.resultCount()).isEqualTo(2);
+              assertThat(group.totalSaleAmount()).isEqualTo(175_000L);
             });
     var second = results.groups(null, null, "유통(양재)", "233-10", false, 1, 1);
     assertThat(second.totalElements()).isEqualTo(2);
     assertThat(second.items())
         .singleElement()
-        .satisfies(group -> assertThat(group.auctionDate()).isEqualTo(AUCTION));
+        .satisfies(
+            group -> {
+              assertThat(group.auctionDate()).isEqualTo(AUCTION);
+              assertThat(group.totalSaleAmount()).isEqualTo(165_000L);
+            });
     var pastEnd = results.groups(null, null, "유통(양재)", "233-10", false, 2, 1);
     assertThat(pastEnd.totalElements()).isEqualTo(2);
     assertThat(pastEnd.items()).isEmpty();
     assertThat(results.groups(null, null, "음성", null, false, 0, 1).totalElements()).isZero();
+  }
+
+  @Test
+  void distinguishesUnreadableSaleAmountsFromZero() throws Exception {
+    var original = source(1, 150000);
+    var zeroPayload = (ObjectNode) original.payload().deepCopy();
+    ((ObjectNode) zeroPayload.path("rows").get(0)).remove("saleAmount");
+    imports.store(new Document(original.id(), original.path(), 1, Instant.EPOCH, zeroPayload));
+
+    var unreadablePayload = zeroPayload.deepCopy();
+    unreadablePayload.put("auctionDate", AUCTION.plusDays(1).toString());
+    ((ObjectNode) unreadablePayload.path("rows").get(1)).remove("saleAmount");
+    imports.store(
+        new Document("unreadable", "unreadable/fax.tif", 1, Instant.EPOCH, unreadablePayload));
+
+    var groups = results.groups(null, null, null, null, false, 0, 10).items();
+    assertThat(groups)
+        .extracting(CollectedAuctionResultRepository.Group::totalSaleAmount)
+        .containsExactly(null, 0L);
   }
 
   @Test

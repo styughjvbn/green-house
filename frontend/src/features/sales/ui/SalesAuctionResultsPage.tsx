@@ -21,12 +21,14 @@ import {
 } from "@/shared/ui/listFilterBadges";
 import { CollectedAuctionDetailPanel } from "./auction/CollectedAuctionDetailPanel";
 import {
+  numberLabel,
   rowKey,
   type Group,
   type ResultFilter,
 } from "./auction/collectedAuctionDisplay";
 import { CollectedAuctionAutoMatch } from "./auction/CollectedAuctionAutoMatch";
 import { TabLayout, TabSplit } from "@/shared/ui/TabLayout";
+import { formatShortDate } from "@/shared/lib/dateFormat";
 
 const emptyGroupFilters = () => ({
   auctionNumber: "",
@@ -60,9 +62,9 @@ const groupColumns: ColumnDef<Group>[] = [
       <button
         type="button"
         className={selectionLabel}
-        aria-label={`${row.original.auctionDate ?? "날짜 미확인"} ${row.original.market ?? "경매장 미확인"} 결과 보기`}
+        aria-label={`${formatShortDate(row.original.auctionDate ?? "날짜 미확인")} ${row.original.market ?? "경매장 미확인"} 결과 보기`}
       >
-        {row.original.auctionDate ?? "미확인"}
+        {formatShortDate(row.original.auctionDate ?? "미확인")}
       </button>
     ),
   },
@@ -75,20 +77,27 @@ const groupColumns: ColumnDef<Group>[] = [
   {
     accessorKey: "resultCount",
     header: "결과",
-    size: 50,
+    size: 40,
     meta: { align: "right" },
   },
   {
     accessorKey: "pendingCount",
     header: "대기",
-    size: 50,
+    size: 40,
     meta: { align: "right" },
   },
   {
     accessorKey: "reviewCount",
     header: "검토",
-    size: 50,
+    size: 40,
     meta: { align: "right" },
+  },
+  {
+    accessorKey: "totalSaleAmount",
+    header: "합계",
+    size: 108,
+    meta: { align: "right", cellClassName: "tabular-nums" },
+    cell: ({ row }) => numberLabel(row.original.totalSaleAmount),
   },
 ];
 

@@ -27,7 +27,7 @@ export function label(value: string | null | undefined) {
   return value || "판독 불가";
 }
 
-export function numberLabel(value: number | null | undefined, unit: string) {
+export function numberLabel(value: number | null | undefined, unit = "") {
   return value == null
     ? "판독 불가"
     : `${value.toLocaleString("ko-KR")}${unit}`;
