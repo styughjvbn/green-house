@@ -430,6 +430,7 @@ export function toFarmStatusItem(
     splitPlacementAllowed: group.splitPlacementAllowed,
     startPosition: group.startPosition,
     status: group.status,
+    statusCategory: group.statusCategory,
     trayCount: group.trayCount,
     varietyId: group.varietyId,
     houseId: group.houseId,

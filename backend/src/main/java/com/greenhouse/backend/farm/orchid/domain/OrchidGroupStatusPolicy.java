@@ -52,4 +52,17 @@ public final class OrchidGroupStatusPolicy {
   public static boolean isSaleable(String status) {
     return !UNAVAILABLE_FOR_SALE_STATUSES.contains(status);
   }
+
+  public static OrchidGroupStatusCategory category(String status) {
+    if (isInactive(status)) {
+      return OrchidGroupStatusCategory.INACTIVE;
+    }
+    if (ABNORMAL.equals(status) || PEST_DISEASE.equals(status)) {
+      return OrchidGroupStatusCategory.ABNORMAL;
+    }
+    if (WARNING.equals(status)) {
+      return OrchidGroupStatusCategory.WARNING;
+    }
+    return OrchidGroupStatusCategory.NORMAL;
+  }
 }

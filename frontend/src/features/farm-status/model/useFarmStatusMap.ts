@@ -425,6 +425,7 @@ export function useFarmStatusMap({
             genus: group.genus,
             quantity: group.quantity,
             status: group.status,
+            statusCategory: group.statusCategory,
             houseId: group.houseId,
             houseNumber: group.houseNumber,
             physicalBedId:

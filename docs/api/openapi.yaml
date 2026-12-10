@@ -7077,6 +7077,13 @@ components:
           type: number
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         trayCount:
           type: integer
           format: int32
@@ -12253,6 +12260,13 @@ components:
           format: int32
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         varietyName:
           type: string
     FarmStatusOrchidGroupListResponse:
@@ -12354,6 +12368,13 @@ components:
           type: number
         status:
           type: string
+        statusCategory:
+          type: string
+          enum:
+          - NORMAL
+          - WARNING
+          - ABNORMAL
+          - INACTIVE
         varietyColor:
           type: string
         varietyId:

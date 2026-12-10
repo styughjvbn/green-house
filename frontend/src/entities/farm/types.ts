@@ -16,6 +16,10 @@ export type PlacementCapacityMode = NonNullable<
   ApiSchemas["BedZoneCapacityRequest"]["capacityMode"]
 >;
 
+export type OrchidGroupStatusCategory = NonNullable<
+  ApiSchemas["OrchidGroupResponse"]["statusCategory"]
+>;
+
 export type OrchidGroup = {
   id: number;
   bedZoneId: number;
@@ -28,6 +32,7 @@ export type OrchidGroup = {
   potSizeCode: NonNullable<ApiSchemas["OrchidGroupResponse"]["potSizeCode"]>;
   ageYear: number | null;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   placementType: string | null;
   trayCount: number | null;
   splitPlacementAllowed: boolean;
@@ -150,6 +155,7 @@ export type FarmStatusMapOrchidGroup = {
   varietyName: string;
   quantity: number;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   ageYear: number | null;
   potSize: string | null;
   sortOrder: number;
@@ -189,6 +195,7 @@ export type FarmStatusOrchidGroupItem = {
   genus: string | null;
   quantity: number;
   status: string;
+  statusCategory: OrchidGroupStatusCategory;
   houseId: number;
   houseNumber: number;
   physicalBedId: number;

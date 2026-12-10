@@ -153,7 +153,7 @@ function BedZoneMapBlock({
           zone.orchidGroups.slice(0, showDetail ? 8 : 5).map((group) => (
             <span
               key={group.id}
-              className={`rounded px-2 py-1 text-xs font-semibold ${group.status === "정상" ? "bg-[#2e9d4d] text-white" : "bg-[#f59e0b] text-white"}`}
+              className={`rounded px-2 py-1 text-xs font-semibold ${group.statusCategory === "NORMAL" ? "bg-[#2e9d4d] text-white" : "bg-[#f59e0b] text-white"}`}
             >
               {showDetail
                 ? `${group.varietyName} ${group.quantity}분`

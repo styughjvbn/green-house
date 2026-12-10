@@ -163,6 +163,7 @@ function hydrateMapHouses(mapData: FarmStatusMapProps["mapData"]) {
       potSizeCode: "UNSPECIFIED",
       ageYear: group.ageYear,
       status: group.status,
+      statusCategory: group.statusCategory,
       placementType: null,
       trayCount: null,
       splitPlacementAllowed: false,

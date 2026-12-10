@@ -2,6 +2,8 @@ package com.greenhouse.backend.farm.orchid.web.dto;
 
 import com.greenhouse.backend.common.config.TimeConfig;
 import com.greenhouse.backend.farm.orchid.domain.OrchidGroup;
+import com.greenhouse.backend.farm.orchid.domain.OrchidGroupStatusCategory;
+import com.greenhouse.backend.farm.orchid.domain.OrchidGroupStatusPolicy;
 import com.greenhouse.backend.farm.orchid.domain.PotSizeCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,6 +22,7 @@ public record OrchidGroupResponse(
     PotSizeCode potSizeCode,
     Integer ageYear,
     String status,
+    OrchidGroupStatusCategory statusCategory,
     String placementType,
     Integer trayCount,
     Boolean splitPlacementAllowed,
@@ -49,6 +52,7 @@ public record OrchidGroupResponse(
         orchidGroup.getPotSizeCode(),
         calculateAgeYear(orchidGroup, businessDate),
         orchidGroup.getStatus(),
+        OrchidGroupStatusPolicy.category(orchidGroup.getStatus()),
         orchidGroup.getPlacementType(),
         orchidGroup.getTrayCount(),
         orchidGroup.getSplitPlacementAllowed(),

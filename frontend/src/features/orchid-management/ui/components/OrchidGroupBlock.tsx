@@ -27,8 +27,7 @@ function OrchidGroupBlock({
   onSelect: (orchidGroupId: number) => void;
 }) {
   const suppressClickRef = useRef(false);
-  const warning =
-    orchidGroup.status !== "정상" && orchidGroup.status !== "판매 가능";
+  const warning = orchidGroup.statusCategory !== "NORMAL";
   const density = resolveDensity(heightPx);
   const varietyColor =
     distinguishVarietyColors && !muted && !selected

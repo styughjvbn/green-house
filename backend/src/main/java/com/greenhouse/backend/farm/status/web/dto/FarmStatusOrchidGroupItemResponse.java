@@ -1,6 +1,8 @@
 package com.greenhouse.backend.farm.status.web.dto;
 
 import com.greenhouse.backend.farm.orchid.domain.OrchidGroup;
+import com.greenhouse.backend.farm.orchid.domain.OrchidGroupStatusCategory;
+import com.greenhouse.backend.farm.orchid.domain.OrchidGroupStatusPolicy;
 
 public record FarmStatusOrchidGroupItemResponse(
     Long orchidGroupId,
@@ -8,6 +10,7 @@ public record FarmStatusOrchidGroupItemResponse(
     String genus,
     Integer quantity,
     String status,
+    OrchidGroupStatusCategory statusCategory,
     Long houseId,
     Integer houseNumber,
     Long physicalBedId,
@@ -26,6 +29,7 @@ public record FarmStatusOrchidGroupItemResponse(
         orchidGroup.getGenus(),
         orchidGroup.getQuantity(),
         orchidGroup.getStatus(),
+        OrchidGroupStatusPolicy.category(orchidGroup.getStatus()),
         house.getId(),
         house.getNumber(),
         physicalBed.getId(),

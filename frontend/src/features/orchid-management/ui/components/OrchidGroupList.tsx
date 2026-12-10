@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import type { OrchidGroup } from "@/entities/farm/types";
+import type {
+  OrchidGroup,
+  OrchidGroupStatusCategory,
+} from "@/entities/farm/types";
 import { Copy, Edit2, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 import { Button } from "@/shared/ui/primitives/button";
@@ -98,7 +101,7 @@ export default function OrchidGroupList({
                       <div className="flex items-center gap-2">
                         <span
                           className={`h-2.5 w-2.5 shrink-0 rounded-full ${getStatusDotClass(
-                            orchidGroup.status,
+                            orchidGroup.statusCategory,
                           )}`}
                         />
                         <p className="truncate text-sm font-bold text-foreground">
@@ -123,7 +126,10 @@ export default function OrchidGroupList({
 
                   <div className="flex shrink-0 flex-col items-end gap-2.5">
                     <div className="flex items-center gap-1.5">
-                      <OrchidStatusBadge value={orchidGroup.status} />
+                      <OrchidStatusBadge
+                        category={orchidGroup.statusCategory}
+                        value={orchidGroup.status}
+                      />
                       <IconAction
                         label="복사"
                         disabled={multiSelectEnabled}
@@ -215,13 +221,15 @@ function IconAction({
   );
 }
 
-function OrchidStatusBadge({ value }: { value: string }) {
+function OrchidStatusBadge({
+  category,
+  value,
+}: {
+  category: OrchidGroupStatusCategory;
+  value: string;
+}) {
   const tone =
-    value === "정상" || value === "판매 가능"
-      ? "green"
-      : value.includes("주의")
-        ? "orange"
-        : "red";
+    category === "NORMAL" ? "green" : category === "WARNING" ? "orange" : "red";
 
   return <StatusBadge tone={tone}>{value}</StatusBadge>;
 }
@@ -235,8 +243,8 @@ function formatOrchidMeta(orchidGroup: OrchidGroup) {
     .join(" · ");
 }
 
-function getStatusDotClass(status: string) {
-  if (status === "정상" || status === "판매 가능") return "bg-primary";
-  if (status.includes("주의")) return "bg-[#f59e0b]";
+function getStatusDotClass(category: OrchidGroupStatusCategory) {
+  if (category === "NORMAL") return "bg-primary";
+  if (category === "WARNING") return "bg-[#f59e0b]";
   return "bg-[#e52d2d]";
 }
