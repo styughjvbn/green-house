@@ -182,6 +182,7 @@ METHOD	com.greenhouse.backend.sales.document.api.DocumentPaymentApi.response(jav
 METHOD	com.greenhouse.backend.sales.document.api.DocumentPaymentApi.updateBalance(java.lang.Long, java.lang.Long)
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.boxes()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.itemName()
+METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.memo()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.quantity()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.shipmentGrade()
 METHOD	com.greenhouse.backend.sales.document.spi.AuctionDocumentPort$LotDraft.sourceItemId()

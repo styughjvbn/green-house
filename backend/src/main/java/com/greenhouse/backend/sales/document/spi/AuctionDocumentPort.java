@@ -31,14 +31,15 @@ public interface AuctionDocumentPort {
       String varietyName,
       String shipmentGrade,
       Integer quantity,
-      Integer boxes) {
+      Integer boxes,
+      String memo) {
     public LotDraft(
         Long sourceItemId,
         String itemName,
         String varietyName,
         String shipmentGrade,
         Integer quantity) {
-      this(sourceItemId, itemName, varietyName, shipmentGrade, quantity, null);
+      this(sourceItemId, itemName, varietyName, shipmentGrade, quantity, null, null);
     }
   }
 

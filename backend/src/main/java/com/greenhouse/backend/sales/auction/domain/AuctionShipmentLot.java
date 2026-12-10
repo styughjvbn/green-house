@@ -105,10 +105,21 @@ public class AuctionShipmentLot extends BaseEntity {
 
   public AuctionShipmentLot(
       String itemName, String varietyName, String grade, Integer boxes, Integer quantity) {
+    this(itemName, varietyName, grade, boxes, quantity, null);
+  }
+
+  public AuctionShipmentLot(
+      String itemName,
+      String varietyName,
+      String grade,
+      Integer boxes,
+      Integer quantity,
+      String memo) {
     this.itemName = itemName;
     this.varietyName = varietyName;
     this.shipmentGrade = grade;
     this.boxes = boxes;
+    this.memo = memo;
     this.shippedQuantity = quantity;
     this.soldQuantity = 0;
     this.waitingQuantity = quantity;
