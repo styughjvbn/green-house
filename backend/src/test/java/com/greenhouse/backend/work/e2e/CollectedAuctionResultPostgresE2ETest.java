@@ -239,6 +239,32 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
+  void confirmingAnInferredFailureMovesAnUnsoldLotToReauction() throws Exception {
+    long partner = auctionHouse("음성");
+    long lot = shipment(partner, 10).lot();
+    seedInferredFailures(lot, 10, AUCTION);
+    var line =
+        get("/api/auction-lots/" + lot).data().path("attempts").get(0).path("resultLines").get(0);
+    var confirmed =
+        post(
+            "/api/auction-lots/"
+                + lot
+                + "/results/"
+                + line.path("id").asLong()
+                + "/confirm-failure",
+            "{\"quantity\":10}");
+
+    assertThat(confirmed.status()).isEqualTo(200);
+    assertThat(confirmed.data().path("currentStatus").asText()).isEqualTo("REAUCTION_WAITING");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT reason FROM auction_lot_status_history WHERE shipment_lot_id = ?",
+                String.class,
+                lot))
+        .isEqualTo("유찰 추정 확인");
+  }
+
+  @Test
   void keepsOnlyTheUnsoldBalanceInLaterInferredFailures() throws Exception {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();

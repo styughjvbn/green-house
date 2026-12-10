@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class AuctionRoundFailureInferenceTest {
 
@@ -100,6 +101,36 @@ class AuctionRoundFailureInferenceTest {
   }
 
   @Test
+  void confirmedFailureMakesALotWithoutOutcomeWaitForReauction() {
+    var lot = lot(10);
+    lot.inferRoundFailure(DATE, 10);
+    var line = identified(lot.getAttempts().getFirst().getResultLines().getFirst(), 1L);
+
+    lot.confirmInferredRoundFailure(1L, 10, AT, "operator");
+    lot.confirmInferredRoundFailure(1L, 10, AT, "operator");
+
+    assertThat(line.isUnconfirmedInferredFailure()).isFalse();
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.REAUCTION_WAITING);
+    assertThat(lot.getStatusHistory())
+        .singleElement()
+        .satisfies(history -> assertThat(history.getReason()).isEqualTo("유찰 추정 확인"));
+  }
+
+  @Test
+  void confirmedEarlierFailureLeavesTheStatusALaterSaleDecided() {
+    var lot = lot(10);
+    lot.inferRoundFailure(DATE, 10);
+    var line = identified(lot.getAttempts().getFirst().getResultLines().getFirst(), 1L);
+    lot.recordCollectedResult(DATE.plusDays(3), 4, 1000, null, null, AT);
+    int history = lot.getStatusHistory().size();
+
+    lot.confirmInferredRoundFailure(1L, line.getQuantity(), AT, "operator");
+
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.PARTIALLY_SOLD);
+    assertThat(lot.getStatusHistory()).hasSize(history);
+  }
+
+  @Test
   void cancellingEveryInferenceReopensQuantityAdjustment() {
     var lot = lot(10);
     lot.inferRoundFailure(DATE, 10);
@@ -131,6 +162,11 @@ class AuctionRoundFailureInferenceTest {
                 lot.recordResult(
                     DATE, null, AuctionAttemptStatus.FAILED, List.of(), null, null, AT))
         .isInstanceOf(ConflictException.class);
+  }
+
+  private static AuctionResultLine identified(AuctionResultLine line, long id) {
+    ReflectionTestUtils.setField(line, "id", id);
+    return line;
   }
 
   private static AuctionShipmentLot lot(int quantity) {

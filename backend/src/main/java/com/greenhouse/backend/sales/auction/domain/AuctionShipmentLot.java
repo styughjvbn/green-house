@@ -401,6 +401,20 @@ public class AuctionShipmentLot extends BaseEntity {
             .findFirst()
             .orElseThrow(() -> new NotFoundException("경매 결과 행을 찾을 수 없습니다."));
     line.confirmInferredFailure(quantity, at, actor);
+    // Sold or returned quantities keep deciding the status; only a lot with no outcome yet
+    // becomes a re-auction candidate, whichever round the confirmed failure belongs to.
+    if (soldQuantity == 0
+        && (currentStatus == AuctionLotStatus.WAITING
+            || currentStatus == AuctionLotStatus.IN_PROGRESS))
+      recordChange(
+          AuctionLotStatus.REAUCTION_WAITING,
+          "유찰 추정 확인",
+          actor,
+          null,
+          at,
+          soldQuantity,
+          waitingQuantity,
+          returnedQuantity);
   }
 
   /** Cancels an unconfirmed failure inference; the round leaves the lot's history. */
