@@ -220,18 +220,22 @@ export function AuctionResultPane({
                         );
                       }}
                     >
-                      <td className={cell}>
-                        <input
-                          type="checkbox"
-                          className="accent-[#159447]"
-                          aria-label={`${row.auctionNumber} 선택`}
-                          checked={checked}
-                          disabled={!enabled}
+                      <td className={`${cell} relative`}>
+                        <label
+                          className={`before:absolute before:inset-0 ${enabled ? "cursor-pointer" : "cursor-not-allowed"}`}
                           onClick={(event) => event.stopPropagation()}
-                          onChange={() =>
-                            onToggle(row, group.auctionDate ?? "", groupId)
-                          }
-                        />
+                        >
+                          <input
+                            type="checkbox"
+                            className="relative [cursor:inherit] accent-[#159447]"
+                            aria-label={`${row.auctionNumber} 선택`}
+                            checked={checked}
+                            disabled={!enabled}
+                            onChange={() =>
+                              onToggle(row, group.auctionDate ?? "", groupId)
+                            }
+                          />
+                        </label>
                       </td>
                       <th
                         scope="row"
