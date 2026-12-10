@@ -99,8 +99,6 @@ CI에서는 `python3 scripts/generate_openapi.py --timeout 300`으로 실행한�
 
 `GET /api/auction-results/auto-match/preview`는 연결 예정 건수, 검토 예정 건수, 적용 규칙 버전을 반환한다. `POST /api/auction-results/auto-match`에 미리보기의 `rulesVersion`을 보내면 규칙 변경 시 `409 / AUCTION_MATCHING_RULES_CHANGED`로 응답한다. 관리자 설정의 `GET`·`PUT /api/auction-matching-rules`로 새 규칙 버전을 관리한다. 수정 시 읽어온 버전을 보내며 다른 수정이 먼저 반영됐으면 같은 충돌 코드를 반환한다.
 
-`GET /api/auction-results/eumseong-round-failures`는 선택한 음성 경매일의 개최 확인, 결과 대사 상태, 미표기 유찰 대상과 수량을 조회한다. 판매 결과를 확인한 후 같은 경로의 `POST`에 미리보기 버전을 전달한다. 후보가 바뀌었으면 `409 / AUCTION_ROUND_FAILURES_CHANGED`로 다시 조회한다.
-
 `POST /api/auction-lots/{id}/results/{lineId}/confirm-failure`는 화면에서 본 유찰 추정 수량을 받아 현재 LOT 상세를 반환한다. 대사 결과로 수량이 줄거나 추정이 취소됐으면 `409 / AUCTION_INFERRED_FAILURE_CHANGED`로 응답한다. 같은 수량으로 다시 확인하면 최초 확인 이력을 유지한다.
 
 경매 결과 입력:

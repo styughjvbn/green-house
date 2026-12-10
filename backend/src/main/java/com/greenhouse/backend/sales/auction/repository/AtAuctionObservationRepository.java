@@ -20,22 +20,6 @@ public class AtAuctionObservationRepository {
   private final NamedParameterJdbcTemplate jdbc;
   private final JdbcClient query;
 
-  public boolean hasConfirmedStatistics(long partnerId, LocalDate date) {
-    return query
-        .sql(
-            """
-            SELECT EXISTS (
-              SELECT 1 FROM auction_at_orchid_observations
-               WHERE partner_id = :partner AND auction_date = :date
-                 AND source = 'STATISTICS' AND last_confirmed_at IS NOT NULL
-            )
-            """)
-        .param("partner", partnerId)
-        .param("date", date)
-        .query(Boolean.class)
-        .single();
-  }
-
   public List<LocalDate> confirmedDates(long partnerId, LocalDate from, LocalDate through) {
     return query
         .sql(

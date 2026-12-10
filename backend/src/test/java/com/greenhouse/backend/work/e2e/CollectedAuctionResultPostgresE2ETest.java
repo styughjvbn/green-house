@@ -10,7 +10,6 @@ import com.greenhouse.backend.farm.variety.domain.Variety;
 import com.greenhouse.backend.farm.variety.repository.VarietyRepository;
 import com.greenhouse.backend.sales.api.document.SalesType;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
-import com.greenhouse.backend.sales.auction.application.AtAuctionObservationService;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MarketSettings;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MemoRule;
@@ -24,12 +23,7 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingResultSelection;
-import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService;
-import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.RoundFailureCandidate;
-import com.greenhouse.backend.sales.auction.application.EumseongRoundFailureService.RoundFailureReadiness;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
-import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation;
-import com.greenhouse.backend.sales.auction.domain.AtAuctionObservation.Source;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
@@ -43,6 +37,7 @@ import com.greenhouse.backend.sales.document.domain.SalesSlipItem;
 import com.greenhouse.backend.sales.document.repository.SalesSlipRepository;
 import com.greenhouse.backend.sales.partner.domain.BusinessPartner;
 import com.greenhouse.backend.sales.partner.repository.BusinessPartnerRepository;
+import java.sql.Date;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -66,8 +61,6 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @Autowired CollectedAuctionAutoMatchService autoMatch;
   @Autowired AuctionMatchingRulesService matchingRules;
   @Autowired CollectedAuctionReviewService review;
-  @Autowired AtAuctionObservationService observations;
-  @Autowired EumseongRoundFailureService roundFailures;
   @Autowired AuctionMatchingWorkspaceService workspace;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
@@ -85,56 +78,13 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void registersOnlyUnaccountedQuantitiesForAConfirmedEumseongRound() throws Exception {
-    long eumseong = auctionHouse("음성");
-    long soldLot = shipment(eumseong, 10).lot();
-    long noSale = shipment(eumseong, 7, "2송이", "핑크러브").lot();
-    shipment(auctionHouse("유통(양재)"), 10);
-    assertThat(roundFailures.preview(AUCTION).readiness())
-        .isEqualTo(RoundFailureReadiness.ROUND_UNCONFIRMED);
-    observations.store(
-        eumseong,
-        Source.REALTIME,
-        Instant.parse("2026-06-21T00:30:00Z"),
-        List.of(new AtAuctionObservation(AUCTION, true, null)));
-    assertThat(roundFailures.preview(AUCTION).readiness())
-        .isEqualTo(RoundFailureReadiness.ROUND_UNCONFIRMED);
-    confirmAuctionDay(eumseong, AUCTION);
-    long sale = importRoundSale(AUCTION, "241-10", 6);
-    assertThat(roundFailures.preview(AUCTION).readiness())
-        .isEqualTo(RoundFailureReadiness.RESULTS_PENDING);
-    confirmRoundSale(sale, soldLot, 6);
-
-    var preview = roundFailures.preview(AUCTION);
-    assertThat(preview.candidates())
-        .containsExactly(
-            new RoundFailureCandidate(soldLot, SHIPMENT, "미니퍼플", 4),
-            new RoundFailureCandidate(noSale, SHIPMENT, "핑크러브", 7));
-    assertThat(roundFailures.register(AUCTION, preview.revision()).registeredCount()).isEqualTo(2);
-    assertThatThrownBy(() -> roundFailures.register(AUCTION, preview.revision()))
-        .isInstanceOf(ConflictException.class);
-    assertThat(roundFailures.preview(AUCTION).candidates()).isEmpty();
-    assertThat(lots.findById(soldLot).orElseThrow().getWaitingQuantity()).isEqualTo(4);
-    assertThat(lots.findById(noSale).orElseThrow().getWaitingQuantity()).isEqualTo(7);
-    assertThat(roundLines(soldLot)).containsExactly(6, 4);
-    assertThat(roundLines(noSale)).containsExactly(7);
-
-    long nextRoundSale = importRoundSale(AUCTION.plusDays(3), "241-30", 4);
-    confirmRoundSale(nextRoundSale, soldLot, 4);
-    assertThat(roundLines(soldLot)).containsExactly(6, 4, 4);
-  }
-
-  @Test
-  void recordsEarlierRoundsAndReconcilesAnInferredFailureWhenASaleArrivesLate() throws Exception {
+  void confirmsAnExistingFailureAndReconcilesLaterInferencesWhenASaleArrivesLate() throws Exception {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();
     var second = AUCTION.plusDays(3);
     var third = AUCTION.plusDays(6);
     var fourth = AUCTION.plusDays(9);
-    for (var date : List.of(fourth, AUCTION, second, third)) {
-      confirmAuctionDay(partner, date);
-      roundFailures.register(date, roundFailures.preview(date).revision());
-    }
+    seedInferredFailures(lot, 10, AUCTION, second, third, fourth);
 
     var attempts = get("/api/auction-lots/" + lot).data().path("attempts");
     var firstResult = attempts.get(0).path("resultLines").get(0);
@@ -180,7 +130,6 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                 lot))
         .containsExactly(10, 10, 10, 10);
     assertThat(lots.findById(lot).orElseThrow().getWaitingQuantity()).isZero();
-    assertThat(roundFailures.preview(fourth).candidates()).isEmpty();
     assertThat(
             post(
                     "/api/auction-lots/" + lot + "/results/" + thirdLine + "/confirm-failure",
@@ -193,10 +142,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   void keepsOnlyTheUnsoldBalanceInLaterInferredFailures() throws Exception {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();
-    for (var date : List.of(AUCTION, AUCTION.plusDays(3), AUCTION.plusDays(6))) {
-      confirmAuctionDay(partner, date);
-      roundFailures.register(date, roundFailures.preview(date).revision());
-    }
+    seedInferredFailures(lot, 10, AUCTION, AUCTION.plusDays(3), AUCTION.plusDays(6));
     confirmRoundSale(importRoundSale(AUCTION.plusDays(3), "241-25", 6), lot, 6);
 
     assertThat(roundLines(lot)).containsExactly(10, 4, 6, 4);
@@ -219,8 +165,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();
     var later = AUCTION.plusDays(3);
-    confirmAuctionDay(partner, later);
-    roundFailures.register(later, roundFailures.preview(later).revision());
+    seedInferredFailures(lot, 10, later);
     var line =
         get("/api/auction-lots/" + lot).data().path("attempts").get(0).path("resultLines").get(0);
     var path =
@@ -239,12 +184,30 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         .getId();
   }
 
-  private void confirmAuctionDay(long partnerId, LocalDate date) {
-    observations.store(
-        partnerId,
-        Source.STATISTICS,
-        Instant.parse("2026-06-30T01:00:00Z"),
-        List.of(new AtAuctionObservation(date, true, 200L)));
+  private void seedInferredFailures(long lotId, int quantity, LocalDate... dates) {
+    for (int i = 0; i < dates.length; i++) {
+      jdbc.update(
+          """
+          WITH legacy_attempt AS (
+            INSERT INTO auction_attempts (
+              shipment_lot_id, attempt_no, auction_date, attempt_status, collected,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, 'FAILED', true, localtimestamp, localtimestamp)
+            RETURNING id, auction_date
+          )
+          INSERT INTO auction_result_lines (
+            auction_attempt_id, auction_date, quantity, inferred_failure_initial_quantity,
+            unit_price, amount, inspection_status, note, created_at, updated_at
+          )
+          SELECT id, auction_date, ?, ?, 0, 0, 'NORMAL', '결과지 미표기 유찰',
+                 localtimestamp, localtimestamp FROM legacy_attempt
+          """,
+          lotId,
+          i + 1,
+          Date.valueOf(dates[i]),
+          quantity,
+          quantity);
+    }
   }
 
   private long importRoundSale(LocalDate date, String number, int quantity) throws Exception {
@@ -277,7 +240,8 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         """
         SELECT line.quantity FROM auction_result_lines line
         JOIN auction_attempts attempt ON attempt.id = line.auction_attempt_id
-        WHERE attempt.shipment_lot_id = ? ORDER BY attempt.auction_date, line.id
+        WHERE attempt.shipment_lot_id = ?
+        ORDER BY attempt.auction_date, line.inferred_failure_initial_quantity IS NULL, line.id
         """,
         Integer.class,
         lotId);

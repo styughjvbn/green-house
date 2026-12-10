@@ -2034,48 +2034,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseCollectedAuctionResultDetail'
-  /api/auction-results/eumseong-round-failures:
-    get:
-      tags:
-      - fax-auction-result-controller
-      operationId: previewEumseongRoundFailures
-      parameters:
-      - name: auctionDate
-        in: query
-        required: true
-        schema:
-          type: string
-          format: date
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponseEumseongRoundFailurePreview'
-    post:
-      tags:
-      - fax-auction-result-controller
-      operationId: registerEumseongRoundFailures
-      parameters:
-      - name: auctionDate
-        in: query
-        required: true
-        schema:
-          type: string
-          format: date
-      - name: revision
-        in: query
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponseEumseongRoundFailureRegistration'
   /api/auction-results/auto-match:
     post:
       tags:
@@ -8776,19 +8734,6 @@ components:
           format: int64
       required:
       - allocations
-    ApiResponseEumseongRoundFailureRegistration:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/EumseongRoundFailureRegistration'
-        message:
-          type: string
-    EumseongRoundFailureRegistration:
-      type: object
-      properties:
-        registeredCount:
-          type: integer
-          format: int32
     ApiResponseAutoMatchResult:
       type: object
       properties:
@@ -12980,46 +12925,6 @@ components:
         totalElements:
           type: integer
           format: int64
-    ApiResponseEumseongRoundFailurePreview:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/EumseongRoundFailurePreview'
-        message:
-          type: string
-    EumseongRoundFailurePreview:
-      type: object
-      properties:
-        candidates:
-          type: array
-          items:
-            $ref: '#/components/schemas/RoundFailureCandidate'
-        pendingCount:
-          type: integer
-          format: int64
-        readiness:
-          type: string
-          enum:
-          - READY
-          - ROUND_UNCONFIRMED
-          - RESULTS_PENDING
-          - SEARCH_LIMIT_REACHED
-        revision:
-          type: string
-    RoundFailureCandidate:
-      type: object
-      properties:
-        lotId:
-          type: integer
-          format: int64
-        quantity:
-          type: integer
-          format: int32
-        shipmentDate:
-          type: string
-          format: date
-        varietyName:
-          type: string
     ApiResponseAutoMatchPreview:
       type: object
       properties:
