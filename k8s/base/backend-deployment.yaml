@@ -23,9 +23,6 @@ spec:
         runAsGroup: 10001
         fsGroup: 10001
         fsGroupChangePolicy: OnRootMismatch
-        # Fax OCR originals are owned by the fax-backup group (gid 1000).
-        supplementalGroups:
-          - 1000
       volumes:
         - name: sales-photos
           persistentVolumeClaim:
