@@ -627,7 +627,10 @@ AI 전표 진행 상태의 서버 원본은 요청별 SSE가 제공하고 프론
 
 - form draft와 submit/pending/error는 form 또는 응집된 hook 가까이에 둔다. 수정 초기값을 effect로 계속 동기화하지 않고 dialog key, 명시적 open event, form 초기화 함수 중 하나를 사용한다.
 - submit 중복을 막고 서버 validation 메시지를 공통 API 오류 처리로 노출한다. loading, empty, error를 동시에 참으로 만들 수 있는 별도 boolean 조합보다 Query 상태나 명시적 union을 사용한다.
-- dialog는 `shared/ui/primitives/dialog.tsx`를 우선 사용한다. 입력에는 label, 아이콘 버튼에는 접근 가능한 이름, 비동기 버튼에는 disabled/pending 상태를 제공한다.
+- dialog는 `shared/ui/primitives/dialog.tsx`를 사용하고 `fixed inset-0` 오버레이를 직접 만들지 않는다. 작성 중인 폼은 `onInteractOutside`에서 바깥 클릭 닫기를 막고, ESC·닫기 버튼은 확인 후 닫는 요청 함수로 연결한다. 입력에는 label, 아이콘 버튼에는 접근 가능한 이름, 비동기 버튼에는 disabled/pending 상태를 제공한다.
+- 폼 컨트롤은 `primitives/input`·`native-select`·`textarea`, 라벨 묶음은 `shared/ui/FormField`를 사용한다. 기능별 `Field`·`inputClass`를 새로 만들지 않는다. select는 태블릿·고령 사용자를 위해 native select를 유지한다.
+- 버튼은 `primitives/button`의 variant(`default`·`outline`·`secondary`·`ghost`·`destructive`·`destructive-outline`·`link`)를 우선 사용하고, 상태 표시는 `shared/ui/StatusBadge`의 tone으로 표현한다. 도메인 상태→tone 매핑만 feature에 둔다.
+- 색상은 `app/globals.css`의 테마 토큰(`primary`, `foreground-subtle`, `border`, `input`, `muted`, `destructive`, `success`·`info`·`warning`·`neutral` 등)을 사용하고 hex 임의값을 새로 추가하지 않는다. 기존 hex는 수정하는 파일부터 토큰으로 옮긴다.
 - 태블릿 주요 동작은 hover 없이 사용할 수 있어야 한다. 반복 사용 버튼과 선택 대상은 충분한 touch target을 확보한다.
 - 목록 필터의 검색 행·팝오버·적용 조건 배지는 `shared/ui/ListFilterToolbar.tsx`로 조합한다. 공통 컴포넌트는 열림·포커스·표현만 소유하며, 입력 중인 값과 적용된 URL 조건·배지 문구·조회 콜백은 feature가 제공한다. 팝오버 입력은 `FilterControls`의 `layout="row"`로 기준명과 선택 항목을 2열로 배치하고, 단순 체크박스는 별도 하단 영역으로 전달한다. 적용된 필터가 있을 때 배지 행 오른쪽 끝에 전체 초기화를 표시하고, 전체 초기화·팝오버 조건 초기화·검색어 해제는 별도 feature 콜백으로 전달한다. 팝오버 조건 초기화는 검색어를 유지한다. 배지별 해제 콜백도 feature가 제공하며, 개별 해제는 해당 URL 조건과 입력값만 초기화하고 나머지 입력 중인 값은 유지한다. `DataTable`의 `emptyAction`은 feature가 성공한 빈 조회 상태에서만 제공한다.
 
