@@ -30,5 +30,5 @@ data:
   SALES_AUCTION_AT_BUSAN_PARTNER_ID: "2"
   SALES_AUCTION_AT_YANGJAE_PARTNER_ID: "3"
   SALES_AUCTION_AT_EUMSEONG_PARTNER_ID: "4"
-  # Enable only after past auction results have been backfilled.
-  SALES_AUCTION_ROUND_FAILURE_ENABLED: "false"
+  # Past auction results were backfilled on 2026-12-10.
+  SALES_AUCTION_ROUND_FAILURE_ENABLED: "true"
