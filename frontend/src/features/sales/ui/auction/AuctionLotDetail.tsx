@@ -111,10 +111,10 @@ export function AuctionLotDetail({
       client.setQueryData(salesQueryKeys.auction.lot(updated.id), updated);
       void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
       void client.invalidateQueries({
-        queryKey: ["sales", "collected-auction-review"],
+        queryKey: salesQueryKeys.collectedResults.reviews,
       });
       void client.invalidateQueries({
-        queryKey: ["sales", "collected-auction-match-preview"],
+        queryKey: salesQueryKeys.collectedResults.matchPreview,
       });
     },
     onError: (_, request) => {

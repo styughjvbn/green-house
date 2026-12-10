@@ -15,6 +15,7 @@ import {
 } from "../lib/bedViewportUtils";
 import type { BedViewportState } from "./bedViewportTypes";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
 export function useBedViewport(
   initialViewport: OrchidManagementViewport,
   bedOrder: OrchidManagementBedOrderItem[],
@@ -186,10 +187,5 @@ export function orchidManagementViewportQueryKey(
   startBedId: number,
   bedCount: VisibleBedCount,
 ) {
-  return [
-    "farm-status",
-    "orchid-management-viewport",
-    startBedId,
-    bedCount,
-  ] as const;
+  return farmQueryKeys.status.viewport(startBedId, bedCount);
 }

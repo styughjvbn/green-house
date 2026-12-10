@@ -6,7 +6,21 @@ export const workRecordQueryKeys = {
   references: {
     all: ["workRecords", "references"] as const,
     workTypes: ["workRecords", "references", "workTypes"] as const,
-    houses: ["workRecords", "references", "houses"] as const,
+    houses: farmMutationQueryKeys.workReferenceHouses,
+  },
+  registration: {
+    presetTargets: (orchidGroupIds: readonly number[]) =>
+      [
+        "workRecords",
+        "registration",
+        "presetTargets",
+        ...orchidGroupIds,
+      ] as const,
+  },
+  targets: {
+    groupOptions: ["workRecords", "target-group-options"] as const,
+    derivedMembers: (groupKey: string) =>
+      ["workRecords", "derived-target-members", groupKey] as const,
   },
   operations: {
     all: farmMutationQueryKeys.workOperations,
@@ -34,6 +48,12 @@ export const workRecordQueryKeys = {
         ...farmMutationQueryKeys.workOperations,
         workOperationId,
         "details",
+      ] as const,
+    cancelEligibility: (workOperationId: number) =>
+      [
+        ...farmMutationQueryKeys.workOperations,
+        workOperationId,
+        "cancel-eligibility",
       ] as const,
     relations: (workOperationId: number, kind: string) =>
       [

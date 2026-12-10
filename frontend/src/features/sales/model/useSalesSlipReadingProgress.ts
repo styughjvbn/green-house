@@ -3,6 +3,7 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SalesSlipReadingProgress } from "../api/types";
 import { streamSalesSlipReadingProgress } from "../api/salesApi";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 function reconnectDelay(signal: AbortSignal, milliseconds: number) {
   return new Promise<void>((resolve) => {
     if (signal.aborted) return resolve();
@@ -27,7 +28,7 @@ export function useSalesSlipReadingProgress(
   const sessionId = request?.sessionId;
   const requestId = request?.requestId;
   const query = useQuery<SalesSlipReadingProgress>({
-    queryKey: ["sales", "photoReadingProgress", sessionId, requestId],
+    queryKey: salesQueryKeys.slips.readingProgress(sessionId, requestId),
     queryFn: skipToken,
     gcTime: 0,
   });
@@ -45,12 +46,10 @@ export function useSalesSlipReadingProgress(
             (progress) => {
               if (controller.signal.aborted) return;
               client.setQueryData(
-                [
-                  "sales",
-                  "photoReadingProgress",
+                salesQueryKeys.slips.readingProgress(
                   activeSessionId,
                   activeRequestId,
-                ],
+                ),
                 progress,
               );
               setUnavailableRequest(null);

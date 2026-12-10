@@ -15,6 +15,7 @@ import {
 import { SalesSlipPhotoViewer } from "../slips/SalesSlipPhotoViewer";
 import { rowKey, type Result } from "./collectedAuctionDisplay";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 type SourcePage = components["schemas"]["FaxOriginalPage"];
 
 export function CollectedAuctionSourceDialog({
@@ -76,7 +77,10 @@ function SourceViewer({
   const page =
     selectedPage ?? selectedSource?.pageNumber ?? reference?.pageNumber ?? 1;
   const image = useQuery({
-    queryKey: ["sales", "fax-original-page", reference?.resultId, page],
+    queryKey: salesQueryKeys.collectedResults.sourcePage(
+      reference?.resultId,
+      page,
+    ),
     enabled: reference != null,
     queryFn: ({ signal }) =>
       requestApi<SourcePage>(

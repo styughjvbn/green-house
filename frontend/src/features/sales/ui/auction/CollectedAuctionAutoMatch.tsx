@@ -20,7 +20,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const preview = useQuery({
-    queryKey: ["sales", "collected-auction-match-preview"],
+    queryKey: salesQueryKeys.collectedResults.matchPreview,
     enabled: open,
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -39,16 +39,16 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({
-          queryKey: ["sales", "collected-auction-match-preview"],
+          queryKey: salesQueryKeys.collectedResults.matchPreview,
         }),
         client.invalidateQueries({
-          queryKey: ["sales", "fax-auction-result-groups"],
+          queryKey: salesQueryKeys.collectedResults.groups,
         }),
         client.invalidateQueries({
-          queryKey: ["sales", "fax-auction-result-rows"],
+          queryKey: salesQueryKeys.collectedResults.rows,
         }),
         client.invalidateQueries({
-          queryKey: ["sales", "collected-auction-review"],
+          queryKey: salesQueryKeys.collectedResults.reviews,
         }),
         client.invalidateQueries({ queryKey: salesQueryKeys.auction.all }),
         client.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),

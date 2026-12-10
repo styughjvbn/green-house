@@ -20,6 +20,7 @@ import {
 } from "../../api/workRecordApi";
 import { Button } from "@/shared/ui/primitives/button";
 
+import { workRecordQueryKeys } from "@/features/work-record/model/workRecordQueryKeys";
 export function WorkOperationVoidDialog({
   operation,
   onClose,
@@ -34,7 +35,7 @@ export function WorkOperationVoidDialog({
     `work-cancel-${operation.id}-${createUuid()}`.slice(0, 100),
   );
   const eligibility = useQuery({
-    queryKey: ["work-operations", operation.id, "cancel-eligibility"],
+    queryKey: workRecordQueryKeys.operations.cancelEligibility(operation.id),
     queryFn: () => getWorkOperationCancellationEligibility(operation.id),
   });
   const voidMutation = useMutation({

@@ -42,7 +42,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Button } from "@/shared/ui/primitives/button";
 
-const base = ["sales", "allocationWorkspace"] as const;
+const base = salesQueryKeys.payments.allocationWorkspace;
 const buttonClass =
   "inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d7ded5] bg-white px-3 text-xs font-semibold text-foreground-subtle disabled:opacity-40";
 const typeLabel = (type: AllocationTargetType) =>
@@ -193,9 +193,9 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
           queryKey: salesQueryKeys.auction.proceedsPages,
         }),
         cache.invalidateQueries({
-          queryKey: ["sales", "auctionProceeds", "detail"],
+          queryKey: salesQueryKeys.auction.proceedsDetails,
         }),
-        cache.invalidateQueries({ queryKey: ["sales", "paymentEvents"] }),
+        cache.invalidateQueries({ queryKey: salesQueryKeys.payments.events }),
         cache.invalidateQueries({
           queryKey: salesQueryKeys.payments.unassigned(partnerId),
         }),

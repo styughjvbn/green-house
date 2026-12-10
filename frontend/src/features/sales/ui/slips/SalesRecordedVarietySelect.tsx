@@ -12,6 +12,7 @@ import {
 import type { VarietyOption } from "@/entities/farm/types";
 import { getSalesRecordedVarieties } from "../../api/salesApi";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 type Option = {
   id: number;
   value: string;
@@ -39,7 +40,7 @@ export function SalesRecordedVarietySelect({
   const [keyword, setKeyword] = useState("");
   const normalized = keyword.trim();
   const query = useInfiniteQuery({
-    queryKey: ["sales", "recordVarieties", normalized, 20],
+    queryKey: salesQueryKeys.slips.recordedVarieties(normalized, 20),
     queryFn: ({ pageParam, signal }) =>
       getSalesRecordedVarieties(normalized, pageParam, signal),
     initialPageParam: 0,

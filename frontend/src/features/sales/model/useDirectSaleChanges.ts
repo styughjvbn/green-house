@@ -14,6 +14,8 @@ import {
 } from "../lib/directChangeRequests";
 import { salesQueryKeys } from "./salesQueryKeys";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
+import { farmMutationQueryKeys } from "@/entities/farm/model/farmMutationQueries";
 export function useDirectSaleChanges(
   id: number,
   page: number,
@@ -36,13 +38,7 @@ export function useDirectSaleChanges(
   });
   const arrivals = useQuery({
     enabled,
-    queryKey: [
-      ...salesQueryKeys.slips.all,
-      "returnArrivals",
-      id,
-      arrivalPage,
-      10,
-    ],
+    queryKey: salesQueryKeys.slips.returnArrivals(id, arrivalPage),
     queryFn: ({ signal }) => getDirectReturnArrivals(id, arrivalPage, signal),
   });
   const mutation = useMutation({
@@ -52,22 +48,25 @@ export function useDirectSaleChanges(
       requests.complete(id, request.key);
       await Promise.all([
         client.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),
-        client.invalidateQueries({ queryKey: ["sales", "paymentBalance"] }),
         client.invalidateQueries({
-          queryKey: ["sales", "allocationWorkspace"],
+          queryKey: salesQueryKeys.payments.balances,
         }),
-        client.invalidateQueries({ queryKey: ["analytics"] }),
+        client.invalidateQueries({
+          queryKey: salesQueryKeys.payments.allocationWorkspace,
+        }),
         client.invalidateQueries({ queryKey: salesQueryKeys.partners.all }),
         ...(request.operation === "ARRIVAL" ||
         request.operation === "ARRIVAL_CANCEL"
           ? [
-              client.invalidateQueries({ queryKey: ["farm-status"] }),
-              client.invalidateQueries({ queryKey: ["inventory"] }),
+              client.invalidateQueries({ queryKey: farmQueryKeys.status.all }),
               client.invalidateQueries({
-                queryKey: ["workRecords", "references", "houses"],
+                queryKey: farmMutationQueryKeys.inventory,
               }),
               client.invalidateQueries({
-                queryKey: ["sales", "auctionReturnHouses"],
+                queryKey: farmMutationQueryKeys.workReferenceHouses,
+              }),
+              client.invalidateQueries({
+                queryKey: salesQueryKeys.returns.houses,
               }),
             ]
           : []),

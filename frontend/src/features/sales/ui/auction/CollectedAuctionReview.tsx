@@ -64,10 +64,10 @@ export function CollectedAuctionReview({
   function changed(value: Review) {
     client.setQueryData(reviewOptions.queryKey, value);
     void client.invalidateQueries({
-      queryKey: ["sales", "fax-auction-result-groups"],
+      queryKey: salesQueryKeys.collectedResults.groups,
     });
     void client.invalidateQueries({
-      queryKey: ["sales", "fax-auction-result-rows"],
+      queryKey: salesQueryKeys.collectedResults.rows,
     });
     void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
     void client.invalidateQueries({ queryKey: salesQueryKeys.slips.all });

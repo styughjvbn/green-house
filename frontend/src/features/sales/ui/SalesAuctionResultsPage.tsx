@@ -30,6 +30,7 @@ import { CollectedAuctionAutoMatch } from "./auction/CollectedAuctionAutoMatch";
 import { TabLayout, TabSplit } from "@/shared/ui/TabLayout";
 import { formatShortDate } from "@/shared/lib/dateFormat";
 
+import { salesQueryKeys } from "@/features/sales/model/salesQueryKeys";
 const emptyGroupFilters = () => ({
   auctionNumber: "",
   from: "",
@@ -180,7 +181,7 @@ export function SalesAuctionResultsPage() {
     reviewOnly: reviewOnly ? "true" : "",
   });
   const groups = useQuery({
-    queryKey: ["sales", "fax-auction-result-groups", groupQuery],
+    queryKey: salesQueryKeys.collectedResults.groupPage(groupQuery),
     queryFn: ({ signal }) =>
       requestApi<components["schemas"]["FaxAuctionResultGroupPage"]>(
         `/auction-results/groups?${groupQuery}`,
@@ -215,12 +216,10 @@ export function SalesAuctionResultsPage() {
     page: rowPage,
   });
   const rows = useQuery({
-    queryKey: [
-      "sales",
-      "fax-auction-result-rows",
+    queryKey: salesQueryKeys.collectedResults.rowPage(
       selectedGroupKey,
       detailQuery,
-    ],
+    ),
     queryFn: ({ signal }) =>
       requestApi<components["schemas"]["FaxResultPageFaxAuctionResultRow"]>(
         `/auction-results/rows?${detailQuery}`,

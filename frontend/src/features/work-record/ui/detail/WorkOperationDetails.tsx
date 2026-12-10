@@ -33,6 +33,7 @@ import {
 import { useAppEnvironment } from "@/shared/runtime/RuntimeContext";
 import { WorkOperationFlowGraph } from "./WorkOperationFlowGraph";
 
+import { farmQueryKeys } from "@/entities/farm/model/farmQueryKeys";
 const DETAIL_LABELS: Record<string, string> = {
   actualQuantity: "실제 수량",
   ageYear: "년생",
@@ -789,7 +790,7 @@ function ExecutionResultCard({
   );
   const groupId = result.orchidGroupId;
   const group = useQuery({
-    queryKey: ["orchid-groups", groupId],
+    queryKey: farmQueryKeys.orchidGroups.detail(groupId),
     queryFn: ({ signal }) =>
       fetchApi<OrchidGroup>(`/orchid-groups/${groupId}`, { signal }),
     enabled: editing && groupId != null,

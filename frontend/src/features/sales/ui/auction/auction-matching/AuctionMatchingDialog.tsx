@@ -424,11 +424,11 @@ function MatchingWorkspace({
       client.invalidateQueries({ queryKey: salesQueryKeys.auction.all }),
       client.invalidateQueries({ queryKey: salesQueryKeys.slips.all }),
       ...[
-        "fax-auction-result-groups",
-        "fax-auction-result-rows",
-        "collected-auction-review",
-        "collected-auction-match-preview",
-      ].map((key) => client.invalidateQueries({ queryKey: ["sales", key] })),
+        salesQueryKeys.collectedResults.groups,
+        salesQueryKeys.collectedResults.rows,
+        salesQueryKeys.collectedResults.reviews,
+        salesQueryKeys.collectedResults.matchPreview,
+      ].map((queryKey) => client.invalidateQueries({ queryKey })),
     ]);
   }
 
