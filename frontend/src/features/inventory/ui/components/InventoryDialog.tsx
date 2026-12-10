@@ -15,6 +15,7 @@ import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { InventoryDialogShell } from "../common/InventoryDialogShell";
 import { FormField } from "@/shared/ui/FormField";
+import { InlineError } from "@/shared/ui/InlineError";
 import { Button } from "@/shared/ui/primitives/button";
 
 type InventoryDialogProps =
@@ -72,6 +73,7 @@ function VarietyDialogForm({
     description: "",
     memo: "",
   });
+  const [formError, setFormError] = useState<string | null>(null);
 
   return (
     <form
@@ -82,7 +84,7 @@ function VarietyDialogForm({
         const name = form.name.trim();
 
         if (!genus || !name) {
-          window.alert("속과 품종명을 입력해주세요.");
+          setFormError("속과 품종명을 입력해주세요.");
           return;
         }
 
@@ -148,6 +150,7 @@ function VarietyDialogForm({
           }
         />
       </label>
+      <InlineError className="md:col-span-2">{formError}</InlineError>
       <DialogActions onCancel={onClose} submitLabel="등록" />
     </form>
   );
