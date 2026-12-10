@@ -13,13 +13,7 @@ import {
   DialogTrigger,
 } from "@/shared/ui/primitives/dialog";
 import { SalesSlipPhotoViewer } from "../slips/SalesSlipPhotoViewer";
-import {
-  gradeLabel,
-  label,
-  memoLabel,
-  rowKey,
-  type Result,
-} from "./collectedAuctionDisplay";
+import { rowKey, type Result } from "./collectedAuctionDisplay";
 
 type SourcePage = components["schemas"]["FaxOriginalPage"];
 
@@ -171,30 +165,6 @@ function SourceViewer({
               className="max-h-[65dvh] w-full object-contain"
             />
           )
-        )}
-        {sourceRows.length > 0 && (
-          <details
-            className="border-border rounded-md border text-xs"
-            open={!reference || image.isError}
-          >
-            <summary className="bg-muted cursor-pointer px-3 py-2 font-semibold">
-              OCR 원문
-            </summary>
-            <ul className="divide-border divide-y">
-              {sourceRows.map((row) => (
-                <li key={rowKey(row)} className="space-y-0.5 px-3 py-2">
-                  <p className="font-medium">
-                    {label(row.auctionNumber)} · {row.pageNumber}쪽{" "}
-                    {row.rowNumber}행 · OCR v{row.version}
-                  </p>
-                  <p className="text-muted-foreground break-words">
-                    {label(row.itemName)} · 등급 {gradeLabel(row)} · 메모{" "}
-                    {memoLabel(row)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </details>
         )}
       </div>
     </>

@@ -10,7 +10,6 @@ import { salesHref } from "@/shared/config/routes";
 import { Button } from "@/shared/ui/primitives/button";
 import {
   label,
-  memoLabel,
   numberLabel,
   statusLabels,
   statusStyles,
@@ -46,38 +45,9 @@ const matchingReasonLabels: Record<
   REVIEW_REQUIRED: "원문이나 정정값을 확인해주세요.",
 };
 
-const automaticReviewReasonLabels: Record<
-  NonNullable<Review["automaticReviewReasons"]>[number],
-  string
-> = {
-  WEAK_VARIETY_AND_GRADE:
-    "원문의 품종과 등급만으로 추천 품목을 확인하기 어렵습니다.",
-  MEMO_CONFLICTS_WITH_PRINTED_VARIETY:
-    "원문에 인쇄된 품종과 메모로 해석한 품종이 다릅니다.",
-  INHERITED_MEMO: "이전 행의 메모를 적용했습니다.",
-  MULTIPLE_LOTS: "결과 수량을 여러 출하 품목에 나눠야 합니다.",
-  HISTORICAL_ALLOCATION: "기존 경매 이력을 확인해야 합니다.",
-  EARLIER_RESULT_REQUIRES_REVIEW:
-    "같은 출하 품목의 더 이른 경매 결과를 먼저 확인해주세요.",
-};
-
 const field = "min-w-0 rounded-md border border-input px-2 py-1.5 text-sm";
 const link =
   "font-semibold text-accent-foreground underline-offset-4 hover:underline";
-const reviewLabels: Record<string, string> = {
-  sequenceNumber: "원본 순번",
-  auctionNumber: "경매번호",
-  itemName: "품종",
-  grade: "등급",
-  memo: "메모",
-  quantity: "수량",
-  unitPrice: "단가",
-  saleAmount: "판매금액",
-  numeric_value_missing_or_invalid: "수량·금액 판독 확인",
-  row_amount_mismatch: "수량 × 단가와 판매금액 불일치",
-  duplicate_auction_number: "같은 경매번호가 여러 원본에서 발견됨",
-};
-
 export function CollectedAuctionReview({
   row,
   onOpenMatching,
@@ -198,104 +168,95 @@ function ReviewForm({
         )}
       </header>
 
-      <div className="@container">
-        <div className="grid gap-3 @[28rem]:grid-cols-2">
-          <OriginalReading row={row} review={review} />
-          <section
-            className="border-border flex min-w-0 flex-col gap-2 border-t pt-2.5 @[28rem]:border-t-0 @[28rem]:border-l @[28rem]:pt-0 @[28rem]:pl-3"
-            aria-label="출하 품목 연결 정보"
-          >
-            <h4 className="text-xs font-semibold">출하 품목 연결 정보</h4>
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-              <DetailItem name="연결 상태">
-                <span className={status && statusStyles[status]}>
-                  {status === "CONFIRMED" || status === "CORRECTION_REQUIRED"
-                    ? statusLabels[status]
-                    : "미연결"}
-                </span>
-                {" · "}
-                {numberLabel(values?.quantity ?? row.quantity, "분")}
+      <section
+        className="flex min-w-0 flex-col gap-2"
+        aria-label="출하 품목 연결 정보"
+      >
+        <h4 className="text-xs font-semibold">출하 품목 연결 정보</h4>
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+          <DetailItem name="연결 상태">
+            <span className={status && statusStyles[status]}>
+              {status === "CONFIRMED" || status === "CORRECTION_REQUIRED"
+                ? statusLabels[status]
+                : "미연결"}
+            </span>
+            {" · "}
+            {numberLabel(values?.quantity ?? row.quantity, "분")}
+          </DetailItem>
+          {existing.length > 0 ? (
+            <DetailItem name="연결된 품목">
+              <ul className="space-y-1">
+                {existing.map(
+                  ({ lotId, quantity }) =>
+                    lotId != null && (
+                      <li key={lotId}>
+                        <LotLink id={lotId} /> · {numberLabel(quantity, "분")}
+                      </li>
+                    ),
+                )}
+              </ul>
+            </DetailItem>
+          ) : (
+            primaryLotId != null && (
+              <DetailItem name={recommended.length ? "추천 품목" : "후보 품목"}>
+                <LotLink id={primaryLotId} />
+                {primaryCandidate?.varietyName &&
+                  ` · ${primaryCandidate.varietyName}`}
+                {recommended.length > 1 && ` 외 ${recommended.length - 1}건`}
+                {primaryCandidate && (
+                  <p className="text-muted-foreground mt-0.5">
+                    {primaryCandidate.shipmentDate &&
+                      `${primaryCandidate.shipmentDate} 출하 · `}
+                    연결 가능{" "}
+                    {numberLabel(primaryCandidate.availableQuantity, "분")}
+                  </p>
+                )}
               </DetailItem>
-              {existing.length > 0 ? (
-                <DetailItem name="연결된 품목">
-                  <ul className="space-y-1">
-                    {existing.map(
-                      ({ lotId, quantity }) =>
-                        lotId != null && (
-                          <li key={lotId}>
-                            <LotLink id={lotId} /> ·{" "}
-                            {numberLabel(quantity, "분")}
-                          </li>
-                        ),
-                    )}
-                  </ul>
-                </DetailItem>
-              ) : (
-                primaryLotId != null && (
-                  <DetailItem
-                    name={recommended.length ? "추천 품목" : "후보 품목"}
-                  >
-                    <LotLink id={primaryLotId} />
-                    {primaryCandidate?.varietyName &&
-                      ` · ${primaryCandidate.varietyName}`}
-                    {recommended.length > 1 &&
-                      ` 외 ${recommended.length - 1}건`}
-                    {primaryCandidate && (
-                      <p className="text-muted-foreground mt-0.5">
-                        {primaryCandidate.shipmentDate &&
-                          `${primaryCandidate.shipmentDate} 출하 · `}
-                        연결 가능{" "}
-                        {numberLabel(primaryCandidate.availableQuantity, "분")}
-                      </p>
-                    )}
-                  </DetailItem>
-                )
+            )
+          )}
+        </dl>
+        {review.matchingReason && (
+          <p className="text-muted-foreground text-xs">
+            {matchingReasonLabels[review.matchingReason]}
+            {review.historicalLotId != null &&
+              review.historicalLotId !== primaryLotId && (
+                <>
+                  {" "}
+                  <LotLink id={review.historicalLotId} />
+                </>
               )}
-            </dl>
-            {review.matchingReason && (
-              <p className="text-muted-foreground text-xs">
-                {matchingReasonLabels[review.matchingReason]}
-                {review.historicalLotId != null &&
-                  review.historicalLotId !== primaryLotId && (
-                    <>
-                      {" "}
-                      <LotLink id={review.historicalLotId} />
-                    </>
-                  )}
-              </p>
-            )}
-            {loading && (
-              <p role="status" className="text-muted-foreground text-xs">
-                출하 품목 연결 정보를 불러오는 중입니다.
-              </p>
-            )}
-            {review.correctable && !loading && !lotRows.length && (
-              <p className="text-muted-foreground text-xs">
-                연결할 출하 품목 후보가 없습니다.
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="text-destructive text-xs">
-                {error}
-              </p>
-            )}
-            {row.resultId != null && (
-              <div className="mt-auto flex justify-end pt-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={pending || loading}
-                  onClick={(event) =>
-                    onOpenMatching(event.currentTarget, primaryLotId)
-                  }
-                >
-                  출하 품목 매칭 화면 열기
-                </Button>
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+          </p>
+        )}
+        {loading && (
+          <p role="status" className="text-muted-foreground text-xs">
+            출하 품목 연결 정보를 불러오는 중입니다.
+          </p>
+        )}
+        {review.correctable && !loading && !lotRows.length && (
+          <p className="text-muted-foreground text-xs">
+            연결할 출하 품목 후보가 없습니다.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-destructive text-xs">
+            {error}
+          </p>
+        )}
+        {row.resultId != null && (
+          <div className="mt-auto flex justify-end pt-1">
+            <Button
+              type="button"
+              size="sm"
+              disabled={pending || loading}
+              onClick={(event) =>
+                onOpenMatching(event.currentTarget, primaryLotId)
+              }
+            >
+              출하 품목 매칭 화면 열기
+            </Button>
+          </div>
+        )}
+      </section>
 
       {correcting && (
         <form
@@ -393,102 +354,6 @@ function ReviewForm({
             정정 저장
           </Button>
         </form>
-      )}
-    </section>
-  );
-}
-
-function OriginalReading({ row, review }: { row: Result; review: Review }) {
-  const checks = [
-    ...new Set([...(row.reviewFields ?? []), ...(row.checks ?? [])]),
-  ];
-  const reasons = review.automaticReviewReasons ?? [];
-  const comparison = review.comparison;
-  const memoSource = review.appliedMemoSource;
-  const correction = review.values;
-  const hasWarning =
-    checks.length > 0 ||
-    reasons.length > 0 ||
-    comparison?.conflictingGrade ||
-    row.status === "CORRECTION_REQUIRED";
-
-  return (
-    <section className="min-w-0 space-y-2" aria-label="원본 판독 정보">
-      <h4 className="text-xs font-semibold">원본 판독 정보</h4>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-        <DetailItem name="원본 위치">
-          {row.pageNumber}쪽 {row.rowNumber}행 · OCR v{row.version}
-        </DetailItem>
-        <DetailItem name="메모 원문">{memoLabel(row)}</DetailItem>
-        <DetailItem name="판매금액">
-          {numberLabel(row.saleAmount, "원")}
-        </DetailItem>
-        {row.shipmentDate && (
-          <DetailItem name="출하일">{row.shipmentDate}</DetailItem>
-        )}
-        {row.quality && <DetailItem name="품질 원문">{row.quality}</DetailItem>}
-        {row.marketOriginal && (
-          <DetailItem name="경매장 원문">{row.marketOriginal}</DetailItem>
-        )}
-        {row.originalPath && (
-          <DetailItem name="원본 파일">{row.originalPath}</DetailItem>
-        )}
-        {comparison?.name && (
-          <DetailItem name="비교용 표기">
-            비교용 품종 {comparison.name}
-            {comparison.normalizedGrade &&
-              ` · 비교용 규격 ${comparison.normalizedGrade}`}
-            {comparison.memo && ` · 비교용 메모 ${comparison.memo}`}
-          </DetailItem>
-        )}
-        {!comparison?.name &&
-          row.effectiveItemName &&
-          row.effectiveItemName !== row.itemName && (
-            <DetailItem name="비교용 품종">{row.effectiveItemName}</DetailItem>
-          )}
-        {!comparison?.memo &&
-          row.effectiveMemo &&
-          row.effectiveMemo !== row.memo && (
-            <DetailItem name="비교용 메모">{row.effectiveMemo}</DetailItem>
-          )}
-        {memoSource?.inherited && (
-          <DetailItem name="메모 출처">
-            {memoSource.page}쪽 {memoSource.table}번 표 {memoSource.row}행
-          </DetailItem>
-        )}
-        {review.correctionReason && (
-          <DetailItem name="최근 정정">
-            {review.correctionReason}
-            <p className="text-muted-foreground mt-0.5">
-              정정값 {numberLabel(correction?.quantity, "분")} · 단가{" "}
-              {numberLabel(correction?.unitPrice, "원")} · 판매금액{" "}
-              {numberLabel(correction?.saleAmount, "원")}
-            </p>
-          </DetailItem>
-        )}
-      </dl>
-      {hasWarning && (
-        <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
-          <p className="font-semibold">검토 필요</p>
-          {checks.length > 0 && (
-            <p>
-              확인 항목 ·{" "}
-              {checks.map((check) => reviewLabels[check] ?? check).join(", ")}
-            </p>
-          )}
-          {reasons.map((reason) => (
-            <p key={reason}>{automaticReviewReasonLabels[reason]}</p>
-          ))}
-          {comparison?.conflictingGrade && (
-            <p>품명 코드와 등급·품질 표기를 확인해주세요.</p>
-          )}
-          {row.status === "CORRECTION_REQUIRED" && (
-            <p>
-              확정 뒤 새 팩스 값이 들어왔습니다. 기존 배분과 최신 원문을
-              확인해주세요.
-            </p>
-          )}
-        </div>
       )}
     </section>
   );
