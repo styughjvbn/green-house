@@ -11,12 +11,13 @@ import type {
 
 const VISIBLE_BED_COUNT = 3;
 const BUFFER_BED_COUNT = 3;
+const EMPTY_BED_ORDER: OrchidManagementBedOrderItem[] = [];
 
 export function useFarmBedViewportCache(initialBedId: number | null) {
   const [viewportIndex, setViewportIndex] = useState(0);
   const initialViewport = useQuery(farmBedViewportQueryOptions(initialBedId));
   const bedOrderQuery = useQuery(farmBedOrderQueryOptions());
-  const bedOrder = bedOrderQuery.data ?? [];
+  const bedOrder = bedOrderQuery.data ?? EMPTY_BED_ORDER;
   const viewportStartBedIds = useMemo(
     () => bufferStartBedIds(bedOrder, viewportIndex),
     [bedOrder, viewportIndex],

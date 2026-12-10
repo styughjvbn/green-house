@@ -44,12 +44,7 @@ import {
   salesSlipPageQueryOptions,
 } from "./salesQueryOptions";
 import { salesQueryKeys } from "./salesQueryKeys";
-import type {
-  SalesSlipForm,
-  SalesFilterState,
-  SalesItemForm,
-  SalesAllocationForm,
-} from "./types";
+import type { SalesSlipForm, SalesFilterState } from "./types";
 
 export function useSalesSlips({
   initialShowCreateSlip = false,
@@ -404,16 +399,4 @@ function toMessage(error: unknown) {
   return error instanceof Error
     ? error.message
     : "요청 중 문제가 발생했습니다.";
-}
-
-function isSameSalesItemVariety(
-  item: Pick<SalesItemForm, "genus" | "itemName">,
-  target: Pick<SalesAllocationForm, "genus" | "varietyName">,
-) {
-  const itemName = item.itemName.trim();
-  const genus = item.genus.trim();
-  return (
-    (!itemName || itemName === target.varietyName) &&
-    (!genus || genus === target.genus)
-  );
 }

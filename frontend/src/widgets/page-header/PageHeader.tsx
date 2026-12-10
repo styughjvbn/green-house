@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { Bell, CalendarDays, ChevronRight, CloudSun } from "lucide-react";
-import type { ReactNode } from "react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import { useOptionalRuntimeContext } from "@/shared/runtime/RuntimeContext";
 
 type PageHeaderProps = {
@@ -19,7 +18,6 @@ type PageHeaderProps = {
   }[];
   notificationCount?: number;
   temperatureLabel?: string;
-  children?: ReactNode;
 };
 
 export function PageHeader({
@@ -29,9 +27,9 @@ export function PageHeader({
   className = "",
   collapsed: _collapsed = false,
   compactSubNavigation,
-  notificationCount = 0,
-  temperatureLabel = "24째C",
-  children,
+  // Kept for the disabled notification/temperature widgets (see TODOs below).
+  notificationCount: _notificationCount = 0,
+  temperatureLabel: _temperatureLabel = "24째C",
 }: PageHeaderProps) {
   const businessContext = useOptionalRuntimeContext();
   const todayLabel = businessContext

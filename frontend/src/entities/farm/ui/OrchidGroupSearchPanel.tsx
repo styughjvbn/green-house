@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { type FocusEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
 import type { OrchidGroup } from "@/entities/farm/types";
 
 export type OrchidGroupSearchFilters = {
@@ -34,7 +34,6 @@ export function OrchidGroupSearchPanel<
   resultDescription,
   showResultIndex = false,
   selectedGroupKey = null,
-  statuses: initialStatuses = [],
   variant = "default",
   onClear,
   onSelectGroup,
@@ -68,17 +67,6 @@ export function OrchidGroupSearchPanel<
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const resultListRef = useRef<HTMLDivElement>(null);
-  const statuses = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...initialStatuses,
-          ...(filters.status ? [filters.status] : []),
-          ...results.map((orchidGroup) => orchidGroup.status),
-        ]),
-      ).sort(),
-    [filters.status, initialStatuses, results],
-  );
   const resultCount = hasActiveSearch ? (filteredCount ?? results.length) : 0;
   const open = hasActiveSearch && !collapsed;
   const resultIds = results.map((orchidGroup) => orchidGroup.id).join(",");

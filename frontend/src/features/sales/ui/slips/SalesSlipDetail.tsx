@@ -2,12 +2,12 @@ import { SalesSlipPhotoPreview } from "./SalesSlipPhotoPreview";
 import type { DirectPricePortion } from "../../api/directChangeTypes";
 import { useDirectSaleChangeActions } from "./DirectSaleChangeActions";
 import { salesDispatchLabel } from "../../lib/salesDisplay";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { AuctionLotStatusBadge } from "../common/SalesStatusBadge";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Ban, ChevronDown, Copy, Pencil, Printer, Truck } from "lucide-react";
+import { Ban, Pencil, Printer, Truck } from "lucide-react";
 import type { SalesSlip, SalesSlipItem } from "@/entities/farm/types";
 import { formatShortDate } from "@/shared/lib/dateFormat";
 import { DataTable } from "@/shared/ui/DataTable";
@@ -278,9 +278,7 @@ function SalesSlipLoadedDetail({
   onEditSalesSlip,
   onCompleteSalesSlip,
 }: Omit<SalesSlipDetailProps, "salesSlip"> & { salesSlip: SalesSlip }) {
-  const [partnerInfoOpen, setPartnerInfoOpen] = useState(false);
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
-  const [slipInfoOpen, setSlipInfoOpen] = useState(false);
   const changes = useDirectSaleChangeActions(
     salesSlip.salesType === "DIRECT" ? salesSlip.id : null,
   );
@@ -476,64 +474,5 @@ function SalesSlipLoadedDetail({
         />
       ) : null}
     </>
-  );
-}
-function InfoBox({
-  children,
-  open,
-  preview,
-  title,
-  onToggle,
-}: {
-  children: ReactNode;
-  open: boolean;
-  preview?: string | null;
-  title: string;
-  onToggle: () => void;
-}) {
-  return (
-    <div className="rounded-md border border-border">
-      <button
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0 font-bold text-foreground">{title}</span>
-          {preview ? (
-            <span className="truncate text-sm font-semibold text-foreground-subtle">
-              {preview}
-            </span>
-          ) : null}
-        </div>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
-      </button>
-      {open ? (
-        <dl className="space-y-2 border-t border-border-subtle px-4 py-3 text-sm">
-          {children}
-        </dl>
-      ) : null}
-    </div>
-  );
-}
-function Description({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null;
-}) {
-  return (
-    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="truncate font-medium text-foreground-subtle">
-        {value ?? "-"}
-      </dd>
-    </div>
   );
 }

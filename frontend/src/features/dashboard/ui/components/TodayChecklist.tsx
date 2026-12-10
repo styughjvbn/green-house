@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { toneBorder } from "../../lib/dashboardView";
 import { DashboardPanel } from "./DashboardPanel";
 import { Button } from "@/shared/ui/primitives/button";

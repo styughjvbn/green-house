@@ -468,7 +468,7 @@ function FarmPlacementBedCarousel({
 
       <div ref={emblaRef} className="overflow-hidden">
         <div className="-ml-3 flex touch-pan-y">
-          {bedOrder.map((bedOrderItem, index) => {
+          {bedOrder.map((bedOrderItem) => {
             const bed = bedsById.get(bedOrderItem.id);
             const house = {
               id: bedOrderItem.houseId,

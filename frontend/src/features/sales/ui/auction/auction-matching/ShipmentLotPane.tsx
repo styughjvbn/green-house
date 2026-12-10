@@ -18,7 +18,6 @@ import {
   pane,
   scrollPane,
   searchKey,
-  toolButton,
   type LotCandidateLabel,
 } from "./matchingPaneStyles";
 
@@ -73,22 +72,6 @@ export function ShipmentLotPane({
   const lotCount = shown.reduce((count, group) => count + group.lots.length, 0);
   const slipCount = shown.filter((group) => group.slipId != null).length;
   const withoutSlipCount = shown.length - slipCount;
-  const visibleLots = shown.flatMap((group) =>
-    closed.has(shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0))
-      ? []
-      : group.lots.map((lot) => ({
-          ...lot,
-          key: shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0),
-        })),
-  );
-  const selectedIndex = visibleLots.findIndex(
-    (lot) => lot.lotId === selectedId,
-  );
-  const selectable = (lot: (typeof visibleLots)[number]) =>
-    lot.selectable || (lot.lotId != null && candidates.has(lot.lotId));
-  const next =
-    visibleLots.slice(selectedIndex + 1).find(selectable) ??
-    visibleLots.slice(0, Math.max(0, selectedIndex)).find(selectable);
 
   useEffect(() => {
     if (selectedId == null || requestedScroll.current !== selectedId) return;
@@ -252,8 +235,11 @@ export function ShipmentLotPane({
                         <button
                           type="button"
                           aria-pressed={selected}
-                          aria-label={`출하 품목 #${id} 선택`}
-                          aria-description={candidate && `${candidate} 품목`}
+                          aria-label={
+                            candidate
+                              ? `출하 품목 #${id} 선택, ${candidate} 품목`
+                              : `출하 품목 #${id} 선택`
+                          }
                           className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-primary"
                           disabled={pending}
                           onClick={(event) => {

@@ -6,7 +6,7 @@ import type {
   FarmStatusOrchidGroupList,
   HouseStatusSummary,
 } from "@/entities/farm/types";
-import { hasHouseWarning, selectionTitle } from "../../lib/farmStatusView";
+import { hasHouseWarning } from "../../lib/farmStatusView";
 import type { SelectedFarmStatusOrchidGroup } from "../../model/types";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 
