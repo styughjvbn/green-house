@@ -78,6 +78,48 @@ export const salesQueryKeys = {
     allocationWorkspace: ["sales", "allocationWorkspace"] as const,
     allocationWorkspaceOf: (partnerId: number) =>
       ["sales", "allocationWorkspace", partnerId] as const,
+    allocationSources: (partnerId: number, page: number) =>
+      ["sales", "allocationWorkspace", partnerId, "sources", page, 10] as const,
+    allocationReceipt: (partnerId: number, receiptId: number | null) =>
+      [
+        "sales",
+        "allocationWorkspace",
+        partnerId,
+        "receipt",
+        receiptId,
+      ] as const,
+    receiptAllocations: (
+      partnerId: number,
+      receiptId: number | null,
+      page: number,
+    ) =>
+      [
+        "sales",
+        "allocationWorkspace",
+        partnerId,
+        "allocations",
+        receiptId,
+        page,
+        10,
+      ] as const,
+    allocationMetadata: (partnerId: number) =>
+      ["sales", "allocationWorkspace", partnerId, "metadata"] as const,
+    allocationTargets: (
+      partnerId: number,
+      targetType: string,
+      keyword: string,
+      page: number,
+    ) =>
+      [
+        "sales",
+        "allocationWorkspace",
+        partnerId,
+        "targets",
+        targetType,
+        keyword,
+        page,
+        10,
+      ] as const,
     unassigned: (partnerId: number) =>
       ["sales", "unassignedReceipts", partnerId] as const,
     unassignedPage: (partnerId: number, page: number) =>

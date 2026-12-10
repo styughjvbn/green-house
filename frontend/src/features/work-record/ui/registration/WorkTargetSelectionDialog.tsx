@@ -5,10 +5,10 @@ import { ChevronDown, Layers3, LoaderCircle, Users } from "lucide-react";
 import type { House, OrchidGroup } from "@/entities/farm/types";
 import {
   FarmGroupSelectionDialog,
-  SelectionCheckbox,
-  selectionStateByIds,
   type FarmSelectionContext,
 } from "@/entities/farm/ui/FarmGroupSelectionDialog";
+import { SelectionCheckbox } from "@/entities/farm/ui/FarmSelectionBedCarousel";
+import { selectionStateByIds } from "@/entities/farm/ui/farmSelectionTree";
 import {
   getDerivedWorkTargetMembers,
   getWorkTargetGroupOptions,
