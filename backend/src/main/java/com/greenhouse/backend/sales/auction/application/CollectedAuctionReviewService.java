@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -94,6 +95,18 @@ public class CollectedAuctionReviewService {
           List<@NotNull @Valid MatchingResultSelection> results) {}
 
   public record MatchingWorkspaceConfirmation(int confirmedCount) {}
+
+  public record MatchingSelectionIssue(
+      Long resultId,
+      String auctionNumber,
+      MatchingSelectionReason reason,
+      List<String> readingChecks) {}
+
+  public record MatchingSelectionCheck(
+      boolean confirmable,
+      long quantity,
+      int availableQuantity,
+      List<MatchingSelectionIssue> issues) {}
 
   public record CorrectCollectedAuctionResult(
       @Positive long observationId,
@@ -354,16 +367,15 @@ public class CollectedAuctionReviewService {
             && saved.getFirst().lotId() == request.lotId()) continue;
         throw stale();
       }
-      if (AuctionMatchingWorkspaceService.state(current, values, correctionId)
-              != AuctionMatchingWorkspaceService.MatchingResultState.UNLINKED
-          || !market.equals(values.market())) throw stale();
+      var issues =
+          AuctionMatchingSelectionPolicy.resultIssues(
+              current, values, correctionId, market, shipmentDate);
+      if (issues.stream().anyMatch(AuctionMatchingSelectionPolicy.STALE::contains)) throw stale();
       var auctionDate = values.auctionDate();
       if ((referenceDate != null
               && (auctionDate.isBefore(referenceDate)
                   || auctionDate.isAfter(referenceDate.plusMonths(1))))
-          || auctionDate.isBefore(shipmentDate)
-          || auctionDate.isAfter(shipmentDate.plusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS))
-          || values.shipmentDate() != null && shipmentDate.isAfter(values.shipmentDate()))
+          || issues.stream().anyMatch(AuctionMatchingSelectionPolicy.OUTSIDE_WINDOW::contains))
         throw new ConflictException(
             "COLLECTED_RESULT_OUTSIDE_MATCHING_WINDOW", "선택한 경매 결과의 날짜와 출하 품목의 출하일을 확인해 주세요.");
       var allocation = new CollectedAuctionAllocation(target.getId(), values.quantity().intValue());
@@ -384,6 +396,62 @@ public class CollectedAuctionReviewService {
     pending.sort(Comparator.comparing(p -> p.confirmation().values().auctionDate()));
     if (!pending.isEmpty()) saveConfirmations(pending, partnerId, actor);
     return new MatchingWorkspaceConfirmation(selections.size());
+  }
+
+  /** 대사 화면에서 확정 전에 선택 조합을 검사한다. 확정 요청은 같은 정책으로 다시 검증한다. */
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public MatchingSelectionCheck checkWorkspace(long lotId, List<Long> resultIds) {
+    if (resultIds.isEmpty() || resultIds.size() > WORKSPACE_BATCH_LIMIT)
+      throw new IllegalArgumentException("경매 결과를 1건 이상 50건 이하로 선택해 주세요.");
+    if (resultIds.stream().distinct().count() != resultIds.size())
+      throw new IllegalArgumentException("같은 경매 결과는 한 번만 선택할 수 있습니다.");
+    var lot =
+        lots.findWithDetailsById(lotId)
+            .orElseThrow(() -> new NotFoundException("출하 품목을 찾을 수 없습니다."));
+    var shipment = lot.getShipment();
+    var market = partners.getInfo(shipment.getAuctionHouseId()).name();
+    boolean hasSlip =
+        documents
+            .findDocumentIdsByShipmentIds(List.of(shipment.getId()))
+            .containsKey(shipment.getId());
+    var issues = new ArrayList<MatchingSelectionIssue>();
+    if (!AuctionMatchingSelectionPolicy.lotSelectable(lot, hasSlip))
+      issues.add(
+          new MatchingSelectionIssue(
+              null, null, MatchingSelectionReason.LOT_NOT_SELECTABLE, List.of()));
+    var rows =
+        collected.workspaceRowsByIds(resultIds).stream()
+            .collect(Collectors.toMap(row -> row.current().id(), row -> row));
+    long quantity = 0;
+    for (var resultId : resultIds) {
+      var row = rows.get(resultId);
+      if (row == null) throw new NotFoundException("수집 경매 결과를 찾을 수 없습니다.");
+      var values = row.values();
+      quantity += values.quantity() == null ? 0 : values.quantity();
+      for (var reason :
+          AuctionMatchingSelectionPolicy.resultIssues(
+              row.current(), values, row.correctionId(), market, shipment.getShipmentDate()))
+        issues.add(
+            new MatchingSelectionIssue(
+                resultId,
+                values.auctionNumber(),
+                reason,
+                reason == MatchingSelectionReason.RESULT_READING_REVIEW
+                    ? readingChecks(values)
+                    : List.of()));
+    }
+    int available = lot.getWaitingQuantity();
+    if (quantity > available)
+      issues.add(
+          new MatchingSelectionIssue(
+              null, null, MatchingSelectionReason.QUANTITY_EXCEEDED, List.of()));
+    return new MatchingSelectionCheck(issues.isEmpty(), quantity, available, List.copyOf(issues));
+  }
+
+  private static List<String> readingChecks(CollectedAuctionRow values) {
+    var checks = new LinkedHashSet<String>(values.reviewFields());
+    checks.addAll(values.checks());
+    return List.copyOf(checks);
   }
 
   record AutomaticMatchPlan(

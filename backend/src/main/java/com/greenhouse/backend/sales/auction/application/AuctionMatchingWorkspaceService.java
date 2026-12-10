@@ -7,7 +7,6 @@ import com.greenhouse.backend.sales.api.partner.PartnerTextMatch;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
-import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
 import com.greenhouse.backend.sales.auction.domain.matching.AuctionLotMatcher;
 import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotRepository;
@@ -82,7 +81,8 @@ public class AuctionMatchingWorkspaceService {
       Long unitPrice,
       Long saleAmount,
       LocalDate printedShipmentDate,
-      MatchingResultState state) {}
+      MatchingResultState state,
+      boolean selectable) {}
 
   public record MatchingAuctionGroup(
       LocalDate auctionDate, String round, int linkedCount, List<MatchingResult> results) {}
@@ -390,7 +390,7 @@ public class AuctionMatchingWorkspaceService {
         lot.getWaitingQuantity(),
         lot.getReturnedQuantity(),
         lot.getCurrentStatus(),
-        hasSlip && lot.isCollectedMatchingAvailable() && lot.getWaitingQuantity() > 0,
+        AuctionMatchingSelectionPolicy.lotSelectable(lot, hasSlip),
         shipmentDate,
         shipmentDate.plusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS));
   }
@@ -399,6 +399,7 @@ public class AuctionMatchingWorkspaceService {
     var values = row.values();
     var current = row.current();
     var grade = values.quality() == null ? values.grade() : values.quality();
+    var state = state(current, values, row.correctionId());
     return new MatchingResult(
         current.id(),
         current.observationId(),
@@ -411,24 +412,12 @@ public class AuctionMatchingWorkspaceService {
         values.unitPrice(),
         values.saleAmount(),
         values.shipmentDate(),
-        state(current, values, row.correctionId()));
+        state,
+        AuctionMatchingSelectionPolicy.resultSelectable(state));
   }
 
   static MatchingResultState state(Current current, CollectedAuctionRow values, Long correctionId) {
-    if (current.confirmedObservationId() != null)
-      return current.status().equals("CORRECTION_REQUIRED")
-          ? MatchingResultState.CORRECTION_REQUIRED
-          : MatchingResultState.LINKED;
-    if (current.identityChanged()
-        || !values.hasBusinessIdentity()
-        || values.itemName() == null
-        || !values.hasUsableQuantityAndAmount()
-        || correctionId == null && !current.status().equals("MATCH_PENDING")
-        || CollectedAuctionNormalization.compare(values, values.memo()).conflictingGrade())
-      return MatchingResultState.REVIEW_REQUIRED;
-    return Objects.equals(values.saleAmount(), 0L)
-        ? MatchingResultState.FAILED
-        : MatchingResultState.UNLINKED;
+    return AuctionMatchingSelectionPolicy.state(current, values, correctionId);
   }
 
   private record AuctionGroupKey(LocalDate date, String round) {}

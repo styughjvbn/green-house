@@ -8,6 +8,7 @@ import {
 } from "@/shared/ui/primitives/dialog";
 import type { AuctionResultFormPayload } from "../../../api/types";
 import { getAuctionLot } from "../../../api/salesApi";
+import { matchingSelectionMessage } from "../../../lib/matchingSelectionMessage";
 import { salesQueryKeys } from "../../../model/salesQueryKeys";
 import { AuctionResultDialog } from "../AuctionResultDialog";
 import {
@@ -23,11 +24,11 @@ import {
   confirmMatchingContext,
   matchingEntryOptions,
   matchingBatchOptions,
+  matchingSelectionCheckOptions,
   shipmentKey,
   resultKey,
   type FocusedItem,
   type MatchingConnection,
-  type MatchingLot,
   type MatchingResult,
 } from "./auctionMatchingQueries";
 import {
@@ -218,6 +219,7 @@ function MatchingWorkspace({
   );
   const [picked, setPicked] = useState(() => new Map<number, PickedResult>());
   const [notice, setNotice] = useState("");
+  // 이번 버전은 직접 입력 진입을 막아 두었으므로(하단 manualAction TODO) directId는 항상 null이다.
   const [directId, setDirectId] = useState<number | null>(null);
   const directTrigger = useRef<HTMLButtonElement>(null);
   const lotViewport = useRef<HTMLDivElement>(null);
@@ -277,7 +279,7 @@ function MatchingWorkspace({
     const date = initialGroup?.auctionDate;
     if (row && date) {
       setInitialResultId(undefined);
-      if (canPick(row))
+      if (row.selectable)
         setPicked(
           new Map(picked).set(initialResultId, {
             row,
@@ -488,34 +490,44 @@ function MatchingWorkspace({
     onSettled: () => onSavingChange(false),
   });
 
-  const validBatch =
-    results.length > 0 &&
-    results.every(({ row, date }) => eligible(currentLot, row, date)) &&
-    quantity <= (currentLot?.waiting ?? 0);
+  const selectionCheck = useQuery(
+    matchingSelectionCheckOptions(
+      lotId,
+      results.flatMap(({ row }) =>
+        row.resultId == null ? [] : [row.resultId],
+      ),
+    ),
+  );
   const reviewStale = !!review && !reviewMatches;
   const valid =
     !(resultId != null && resultReview.isPending) &&
     !reviewStale &&
     (candidate
       ? quantity > 0 && quantity <= (candidate.availableQuantity ?? 0)
-      : validBatch);
+      : selectionCheck.data?.confirmable === true);
   const pending = mutation.isPending || resultConfirmation.isPending;
   const directBusy = directId !== null && !lotDetail.isError;
-  const selectionError = (() => {
-    if (reviewStale) return "결과 변경됨 · 다시 선택하세요";
+  const selectionError = reviewStale
+    ? "결과 변경됨 · 다시 선택하세요"
+    : candidate
+      ? undefined
+      : selectionCheck.error?.message;
+  const selectionNotice = (() => {
     if (
       valid ||
+      reviewStale ||
       !currentLot ||
       picked.size === 0 ||
       (resultId != null && resultReview.isPending)
     )
       return;
-
-    const available = candidate?.availableQuantity ?? currentLot.waiting ?? 0;
-    if (quantity > available)
-      return `연결 가능 수량 ${formatAmount(quantity - available)}분 초과`;
-
-    return "결과 판독값과 출하일을 확인하세요";
+    if (candidate) {
+      const available = candidate.availableQuantity ?? 0;
+      return quantity > available
+        ? `연결 가능 수량 ${formatAmount(quantity - available)}분 초과`
+        : undefined;
+    }
+    return matchingSelectionMessage(selectionCheck.data);
   })();
 
   function confirmSelection() {
@@ -592,7 +604,7 @@ function MatchingWorkspace({
             !directBusy &&
             row.resultId != null &&
             (picked.has(row.resultId) ||
-              (picked.size < maxSelections && canPick(row)))
+              (picked.size < maxSelections && row.selectable === true))
           }
           onToggle={(row, date, key) => {
             const id = row.resultId;
@@ -627,6 +639,7 @@ function MatchingWorkspace({
         }
         notice={
           notice ||
+          selectionNotice ||
           (picked.size === maxSelections
             ? `최대 ${picked.size}건 선택 가능`
             : undefined)
@@ -685,30 +698,5 @@ function MatchingWorkspace({
         />
       )}
     </>
-  );
-}
-
-function eligible(
-  lot: MatchingLot | undefined,
-  row: MatchingResult,
-  date: string,
-) {
-  return (
-    !!lot?.selectable &&
-    row.state === "UNLINKED" &&
-    !!row.observationId &&
-    date >= (lot.firstAuctionDate ?? "") &&
-    date <= (lot.lastAuctionDate ?? "") &&
-    (!row.printedShipmentDate ||
-      row.printedShipmentDate >= (lot.firstAuctionDate ?? ""))
-  );
-}
-
-function canPick(row: MatchingResult) {
-  return (
-    row.observationId != null &&
-    (row.state === "UNLINKED" ||
-      row.state === "REVIEW_REQUIRED" ||
-      row.state === "FAILED")
   );
 }

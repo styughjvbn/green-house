@@ -15,6 +15,7 @@ import com.greenhouse.backend.sales.auction.application.AuctionTrackingService;
 import com.greenhouse.backend.sales.auction.application.CancelAuctionArrivalCommand;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
+import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingSelectionCheck;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingWorkspaceConfirmation;
 import com.greenhouse.backend.sales.auction.application.RecordAuctionResultCommand;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
@@ -32,6 +33,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -72,6 +74,13 @@ public class AuctionTrackingController {
       @RequestParam @jakarta.validation.constraints.Size(max = 180) String anchor,
       @RequestParam(defaultValue = "INITIAL") BatchDirection direction) {
     return ApiResponse.ok(workspace.auctionBatch(marketId, anchor, direction));
+  }
+
+  @GetMapping("/auction-matching/check")
+  @Operation(summary = "대사 화면 선택 조합의 연결 가능 여부와 사유 조회")
+  public ApiResponse<MatchingSelectionCheck> checkMatching(
+      @RequestParam long lotId, @RequestParam List<Long> resultIds) {
+    return ApiResponse.ok(collectedReview.checkWorkspace(lotId, resultIds));
   }
 
   @PostMapping("/auction-matching/confirm")

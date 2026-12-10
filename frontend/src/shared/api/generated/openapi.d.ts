@@ -2566,6 +2566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-matching/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 대사 화면 선택 조합의 연결 가능 여부와 사유 조회 */
+        get: operations["checkMatching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-lots": {
         parameters: {
             query?: never;
@@ -6503,6 +6520,7 @@ export interface components {
             resultId?: number;
             /** Format: int64 */
             saleAmount?: number;
+            selectable?: boolean;
             /** @enum {string} */
             state?: "UNLINKED" | "REVIEW_REQUIRED" | "FAILED" | "LINKED" | "CORRECTION_REQUIRED";
             /** Format: int64 */
@@ -6527,6 +6545,26 @@ export interface components {
             resultId?: number;
             /** Format: int64 */
             slipId?: number;
+        };
+        ApiResponseMatchingSelectionCheck: {
+            data?: components["schemas"]["MatchingSelectionCheck"];
+            message?: string;
+        };
+        MatchingSelectionCheck: {
+            /** Format: int32 */
+            availableQuantity?: number;
+            confirmable?: boolean;
+            issues?: components["schemas"]["MatchingSelectionIssue"][];
+            /** Format: int64 */
+            quantity?: number;
+        };
+        MatchingSelectionIssue: {
+            auctionNumber?: string;
+            readingChecks?: string[];
+            /** @enum {string} */
+            reason?: "LOT_NOT_SELECTABLE" | "RESULT_LINKED" | "RESULT_IDENTITY_CHANGED" | "RESULT_IDENTITY_MISSING" | "RESULT_VALUES_UNREADABLE" | "RESULT_READING_REVIEW" | "RESULT_GRADE_CONFLICT" | "RESULT_FAILED" | "MARKET_MISMATCH" | "AUCTION_DATE_OUTSIDE_WINDOW" | "PRINTED_SHIPMENT_DATE_BEFORE_LOT" | "QUANTITY_EXCEEDED";
+            /** Format: int64 */
+            resultId?: number;
         };
         ApiResponsePageResponseAuctionLotResponse: {
             data?: components["schemas"]["PageResponseAuctionLotResponse"];
@@ -11290,6 +11328,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseMatchingEntry"];
+                };
+            };
+        };
+    };
+    checkMatching: {
+        parameters: {
+            query: {
+                lotId: number;
+                resultIds: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingSelectionCheck"];
                 };
             };
         };

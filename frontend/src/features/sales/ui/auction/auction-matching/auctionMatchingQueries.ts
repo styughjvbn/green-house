@@ -95,6 +95,25 @@ export function matchingBatchOptions<Side extends MatchingSide>(
   });
 }
 
+export function matchingSelectionCheckOptions(
+  lotId: number | null,
+  resultIds: number[],
+) {
+  const ids = [...resultIds].sort((left, right) => left - right);
+  return queryOptions({
+    queryKey: [...rootKey, "check", lotId, ids] as const,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ lotId: String(lotId) });
+      for (const id of ids) params.append("resultIds", String(id));
+      return requestApi<Schemas["MatchingSelectionCheck"]>(
+        `/auction-matching/check?${params}`,
+        { signal },
+      );
+    },
+    enabled: lotId != null && ids.length > 0,
+  });
+}
+
 export function confirmMatchingContext(
   command: Schemas["ConfirmMatchingWorkspace"],
 ) {

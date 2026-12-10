@@ -189,7 +189,7 @@ public class CollectedAuctionResultRepository {
   public List<WorkspaceRow> workspaceRowsForGroups(String market, List<String> groups, int limit) {
     if (groups.isEmpty()) return List.of();
     return workspaceRowsQuery(
-            "AND ("
+            "c.market = :market AND ("
                 + RESULT_GROUP_KEY
                     .replace("auction_date", "c.auction_date")
                     .replace("auction_number", "c.auction_number")
@@ -202,11 +202,20 @@ public class CollectedAuctionResultRepository {
   }
 
   public List<WorkspaceRow> workspaceRows(String market, LocalDate from, LocalDate to, int limit) {
-    return workspaceRowsQuery("AND c.auction_date BETWEEN :from AND :to")
+    return workspaceRowsQuery("c.market = :market AND c.auction_date BETWEEN :from AND :to")
         .param("market", market)
         .param("from", from)
         .param("to", to)
         .param("limit", limit)
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRowsByIds(List<Long> ids) {
+    if (ids.isEmpty()) return List.of();
+    return workspaceRowsQuery("c.id IN (:ids)")
+        .param("ids", ids)
+        .param("limit", ids.size())
         .query(this::workspaceRow)
         .list();
   }
@@ -222,7 +231,7 @@ public class CollectedAuctionResultRepository {
           SELECT id, corrected FROM auction_collected_corrections WHERE observation_id = c.observation_id
           ORDER BY id DESC LIMIT 1
         ) correction ON true
-        WHERE c.market = :market %s
+        WHERE %s
         ORDER BY c.auction_date, c.document_id, c.page_number, c.row_number, c.id LIMIT :limit
         """
                 .formatted(predicate));

@@ -4841,6 +4841,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseMatchingEntry'
+  /api/auction-matching/check:
+    get:
+      tags:
+      - auction-tracking-controller
+      summary: 대사 화면 선택 조합의 연결 가능 여부와 사유 조회
+      operationId: checkMatching
+      parameters:
+      - name: lotId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: resultIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMatchingSelectionCheck'
   /api/auction-lots:
     get:
       tags:
@@ -13200,6 +13228,8 @@ components:
         saleAmount:
           type: integer
           format: int64
+        selectable:
+          type: boolean
         state:
           type: string
           enum:
@@ -13241,6 +13271,55 @@ components:
           type: integer
           format: int64
         slipId:
+          type: integer
+          format: int64
+    ApiResponseMatchingSelectionCheck:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MatchingSelectionCheck'
+        message:
+          type: string
+    MatchingSelectionCheck:
+      type: object
+      properties:
+        availableQuantity:
+          type: integer
+          format: int32
+        confirmable:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchingSelectionIssue'
+        quantity:
+          type: integer
+          format: int64
+    MatchingSelectionIssue:
+      type: object
+      properties:
+        auctionNumber:
+          type: string
+        readingChecks:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+          enum:
+          - LOT_NOT_SELECTABLE
+          - RESULT_LINKED
+          - RESULT_IDENTITY_CHANGED
+          - RESULT_IDENTITY_MISSING
+          - RESULT_VALUES_UNREADABLE
+          - RESULT_READING_REVIEW
+          - RESULT_GRADE_CONFLICT
+          - RESULT_FAILED
+          - MARKET_MISMATCH
+          - AUCTION_DATE_OUTSIDE_WINDOW
+          - PRINTED_SHIPMENT_DATE_BEFORE_LOT
+          - QUANTITY_EXCEEDED
+        resultId:
           type: integer
           format: int64
     ApiResponsePageResponseAuctionLotResponse:

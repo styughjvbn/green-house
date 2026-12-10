@@ -26,6 +26,7 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.ConfirmMatchingWorkspace;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingResultSelection;
+import com.greenhouse.backend.sales.auction.application.MatchingSelectionReason;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
@@ -725,6 +726,24 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
         new MatchingResultSelection(dayOne.get(1).resultId(), dayOne.get(1).observationId(), null);
     var dayTwo = before.auctionGroups().getLast().results().getFirst();
     var second = new MatchingResultSelection(dayTwo.resultId(), dayTwo.observationId(), null);
+
+    var overAllocated =
+        review.checkWorkspace(
+            target.lot(), List.of(second.resultId(), extra.resultId(), first.resultId()));
+    assertThat(overAllocated.confirmable()).isFalse();
+    assertThat(overAllocated.quantity()).isEqualTo(31);
+    assertThat(overAllocated.availableQuantity()).isEqualTo(30);
+    assertThat(overAllocated.issues())
+        .extracting(CollectedAuctionReviewService.MatchingSelectionIssue::reason)
+        .containsExactly(MatchingSelectionReason.QUANTITY_EXCEEDED);
+    assertThat(review.checkWorkspace(target.lot(), List.of(dayOne.getLast().resultId())).issues())
+        .extracting(CollectedAuctionReviewService.MatchingSelectionIssue::reason)
+        .containsExactly(MatchingSelectionReason.RESULT_FAILED);
+    assertThat(
+            review
+                .checkWorkspace(target.lot(), List.of(second.resultId(), first.resultId()))
+                .confirmable())
+        .isTrue();
 
     assertThatThrownBy(
             () ->
