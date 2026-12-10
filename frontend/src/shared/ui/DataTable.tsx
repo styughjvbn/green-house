@@ -32,8 +32,18 @@ export type DataTableToolbar =
   | ReactNode
   | ((columnSettings: ReactNode) => ReactNode);
 
-type DataTableProps<TData> = {
-  actions?: ReactNode;
+/** headerToolbar는 머리글 전체를 직접 그리므로 actions와 함께 받지 않는다. */
+type DataTableHeaderProps =
+  | { actions?: ReactNode; headerToolbar?: undefined }
+  | {
+      actions?: never;
+      headerToolbar: (
+        columnSettings: ReactNode,
+        heading: ReactNode,
+      ) => ReactNode;
+    };
+
+type DataTableProps<TData> = DataTableHeaderProps & {
   columns: ColumnDef<TData, unknown>[];
   data: TData[];
   emptyAction?: ReactNode;
@@ -54,7 +64,6 @@ type DataTableProps<TData> = {
   sorting?: SortingState;
   title: ReactNode;
   toolbar?: DataTableToolbar;
-  headerToolbar?: (columnSettings: ReactNode, heading: ReactNode) => ReactNode;
   totalLabel?: string;
   totalPages?: number;
   onPageChange?: (pageIndex: number) => void;
