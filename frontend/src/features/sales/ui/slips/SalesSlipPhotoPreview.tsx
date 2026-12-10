@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SalesSlipPhotoViewer } from "./SalesSlipPhotoViewer";
 import { getSalesSlipPhoto, getSalesSlipPhotoInfo } from "../../api/salesApi";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function SalesSlipPhotoPreview({
   salesSlipId,
@@ -36,14 +37,15 @@ export function SalesSlipPhotoPreview({
   if (!info.data) return null;
   return (
     <section className="border-b border-[#e7ebe5] p-4">
-      <button
+      <Button
         type="button"
         aria-expanded={open}
-        className="min-h-10 rounded-md border border-input px-3 text-sm font-semibold"
+        variant="outline"
+        className="h-10 px-3"
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "첨부 사진 접기" : "첨부 사진 보기"}
-      </button>
+      </Button>
       {open ? (
         <div className="mt-3">
           {photo.isPending ? (

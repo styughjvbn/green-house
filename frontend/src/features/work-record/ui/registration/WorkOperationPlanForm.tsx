@@ -8,6 +8,7 @@ import { getWorkTypeDefinition } from "../../model/work-types/workTypeDefinition
 import { TextField } from "../common/FormFields";
 import { WorkOperationTargetPreview } from "./WorkOperationTargetPreview";
 import { workPlanGuidance } from "../common/workOperationLabels";
+import { Button } from "@/shared/ui/primitives/button";
 
 type TargetSummary = {
   title: string;
@@ -169,14 +170,14 @@ export function WorkOperationPlanForm({
               </button>
             ) : null}
             {!isInboundPotting ? (
-              <button
-                className="rounded-md border border-input bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-50"
+              <Button
+                variant="outline"
                 disabled={loading || optionsLoading || !canPreview}
                 type="button"
                 onClick={onLoadPreview}
               >
                 {loading ? "확인 중" : "대상 요약 갱신"}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -322,21 +323,17 @@ export function WorkOperationPlanForm({
             {recordMode ? "작업 기록으로 저장" : "작업 계획으로 저장"}
           </p>
           <div className="flex gap-2">
-            <button
-              className="rounded-md border border-input bg-white px-4 py-2 text-sm font-semibold text-[#435047]"
-              type="button"
-              onClick={onCancel}
-            >
+            <Button variant="outline" type="button" onClick={onCancel}>
               취소
-            </button>
-            <button
-              className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
+            </Button>
+            <Button
+              className="px-5"
               disabled={saveUnavailableReason != null}
               type="button"
               onClick={onSave}
             >
               {saveLabel}
-            </button>
+            </Button>
           </div>
           {saveUnavailableReason ? (
             <p className="basis-full text-xs text-[#8a5b2f]">

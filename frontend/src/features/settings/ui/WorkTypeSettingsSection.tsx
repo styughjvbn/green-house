@@ -11,6 +11,7 @@ import {
   reorderSettingWorkTypes,
   updateSettingWorkType,
 } from "../api/workTypeSettingsApi";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkTypeSettingsSection() {
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
@@ -138,15 +139,14 @@ export function WorkTypeSettingsSection() {
           value={newTemplate}
           onChange={setNewTemplate}
         />
-        <button
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        <Button
           type="button"
           disabled={saving || !newName.trim()}
           onClick={createWorkType}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           추가
-        </button>
+        </Button>
       </div>
 
       {errorMessage ? (
@@ -215,18 +215,20 @@ export function WorkTypeSettingsSection() {
                 {workType.active ? "사용" : "미사용"}
               </button>
               <div className="flex gap-1">
-                <button
+                <Button
                   aria-label={`${workType.name} 위로 이동`}
-                  className="h-10 flex-1 rounded-md border border-[#d7ddd4] disabled:opacity-40"
+                  variant="outline"
+                  className="h-10 flex-1"
                   type="button"
                   disabled={saving || !editable || index === 0}
                   onClick={() => move(workType, -1)}
                 >
                   <ArrowUp className="mx-auto h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                   aria-label={`${workType.name} 아래로 이동`}
-                  className="h-10 flex-1 rounded-md border border-[#d7ddd4] disabled:opacity-40"
+                  variant="outline"
+                  className="h-10 flex-1"
                   type="button"
                   disabled={
                     saving || !editable || index === workTypes.length - 1
@@ -234,7 +236,7 @@ export function WorkTypeSettingsSection() {
                   onClick={() => move(workType, 1)}
                 >
                   <ArrowDown className="mx-auto h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </div>
           );

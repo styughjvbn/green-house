@@ -9,6 +9,7 @@ import {
 import { useFontScaleSetting } from "../model/useFontScaleSetting";
 import { AuctionMatchingRulesSection } from "./AuctionMatchingRulesSection";
 import { WorkTypeSettingsSection } from "./WorkTypeSettingsSection";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
   const { fontScale, resetFontScale, updateFontScale } = useFontScaleSetting();
@@ -65,13 +66,9 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
             </p>
           </div>
 
-          <button
-            className="rounded-md border border-input px-4 py-2 text-sm font-semibold text-[#435047]"
-            type="button"
-            onClick={resetFontScale}
-          >
+          <Button variant="outline" type="button" onClick={resetFontScale}>
             기본값으로 되돌리기
-          </button>
+          </Button>
         </div>
       </section>
       {demoMode ? (

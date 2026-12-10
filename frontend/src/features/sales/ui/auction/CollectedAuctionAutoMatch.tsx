@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/shared/ui/primitives/dialog";
 import { salesQueryKeys } from "../../model/salesQueryKeys";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
   const client = useQueryClient();
@@ -126,18 +127,21 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
         )}
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
-            <button
+            <Button
               type="button"
-              className="rounded-md border border-border px-3 py-1.5 text-sm"
+              variant="outline"
+              size="sm"
+              className="text-sm"
               disabled={match.isPending}
             >
               {match.data ? "닫기" : "취소"}
-            </button>
+            </Button>
           </DialogClose>
           {!match.data && (
-            <button
+            <Button
               type="button"
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              size="sm"
+              className="text-sm"
               disabled={
                 match.isPending ||
                 preview.isFetching ||
@@ -150,7 +154,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
               }}
             >
               {match.isPending ? "매칭 중…" : "매칭 실행"}
-            </button>
+            </Button>
           )}
         </div>
       </DialogContent>

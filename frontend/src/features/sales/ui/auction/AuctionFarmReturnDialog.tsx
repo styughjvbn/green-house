@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
 import type { AuctionArrival, AuctionFollowUp } from "../../api/types";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function AuctionFarmReturnDialog({
   lot,
@@ -63,14 +64,14 @@ export function AuctionFarmReturnDialog({
             <p className="text-sm">
               도착 대기 {summary.pendingQuantity.toLocaleString()}분
             </p>
-            <button
+            <Button
               type="button"
-              className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="px-3"
               disabled={blocked || summary.arrivalAllowed !== true}
               onClick={onArrival}
             >
               실제 도착 등록
-            </button>
+            </Button>
           </div>
           {summary.inferredReturnQuantity > 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -110,16 +111,18 @@ export function AuctionFarmReturnDialog({
                           {arrival.quantity.toLocaleString()}분 ·{" "}
                           {arrival.canceledAt ? "도착 취소됨" : "실제 도착"}
                         </span>
-                        <button
+                        <Button
                           type="button"
                           disabled={
                             blocked || arrival.cancellationAllowed !== true
                           }
-                          className="rounded border px-2 py-1 disabled:opacity-50"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2"
                           onClick={(event) => onCancelArrival(arrival, event)}
                         >
                           도착 취소 정정
-                        </button>
+                        </Button>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {arrival.recordOnly

@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function BusinessPartnerCreateForm({
   form,
@@ -102,13 +103,9 @@ export function BusinessPartnerCreateForm({
             value={form.memo}
             onChange={(value) => onChange("memo", value)}
           />
-          <button
-            className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            disabled={saving}
-            type="submit"
-          >
+          <Button className="h-10 w-full" disabled={saving} type="submit">
             {saving ? "저장 중" : "거래처 저장"}
-          </button>
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

@@ -15,6 +15,7 @@ import { formatShortDate } from "@/shared/lib/dateFormat";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import type { ManualPaymentPayload } from "../../api/salesApi";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function ManualPaymentPanel({
   targetType,
@@ -197,13 +198,13 @@ export function ManualPaymentPanel({
                     onChange={(event) => setMemo(event.target.value)}
                   />
                 </FormField>
-                <button
-                  className="h-9 rounded-md bg-primary px-4 text-xs font-semibold text-white disabled:opacity-50 sm:col-span-2 sm:justify-self-end"
+                <Button
+                  className="text-xs sm:col-span-2 sm:justify-self-end"
                   type="submit"
                   disabled={saving}
                 >
                   {saving ? "처리 중" : "수납 기록"}
-                </button>
+                </Button>
               </fieldset>
               <p className="mt-2 text-xs text-muted-foreground">
                 현재 잔액까지만 이 대상에 배분하고, 초과 수납액은 거래처 미배분

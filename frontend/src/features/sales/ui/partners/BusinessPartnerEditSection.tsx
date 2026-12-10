@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/DetailCard";
 import type { BusinessPartnerForm } from "../../model/types";
 import { TextField } from "../common/FormFields";
+import { Button } from "@/shared/ui/primitives/button";
 
 export type BusinessPartnerDetailMode = "read" | "basic" | "print";
 
@@ -146,14 +147,14 @@ export function BusinessPartnerEditSection({
               onChange={(value) => change("memo", value)}
             />
             <div className="flex justify-end">
-              <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-white disabled:opacity-50"
+              <Button
+                className="gap-1.5 px-3 text-xs"
                 type="submit"
                 disabled={saving}
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "저장 중" : "정보 저장"}
-              </button>
+              </Button>
             </div>
           </form>
         ) : mode === "print" ? (

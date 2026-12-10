@@ -30,6 +30,7 @@ import {
 } from "../../lib/salesForm";
 import { SalesSlipCreateForm } from "./SalesSlipCreateForm";
 import { SalesSlipPhotoProgress } from "./SalesSlipPhotoProgress";
+import { Button } from "@/shared/ui/primitives/button";
 
 const photoStatuses = {
   regionsNeeded: { label: "영역 선택 필요", tone: "waiting", icon: ScanLine },
@@ -244,15 +245,17 @@ export function SalesSlipPhotoRegistrationDialog({
               내용을 확인하고 저장해주세요.
             </p>
           </div>
-          <button
+          <Button
             type="button"
             aria-label="닫기"
             disabled={blocking}
             onClick={requestClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] disabled:opacity-60"
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </header>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#dbe8dc] px-4 py-3">
           <div className="flex flex-wrap gap-2">

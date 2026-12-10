@@ -19,6 +19,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function SalesSlipPrintDialog({
   salesSlip,
@@ -95,8 +96,7 @@ export function SalesSlipPrintDialog({
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-[#117c3b] disabled:cursor-not-allowed disabled:opacity-50"
+            <Button
               type="button"
               disabled={
                 settingsLoading || commercialLoading || !!commercialError
@@ -109,7 +109,7 @@ export function SalesSlipPrintDialog({
                 aria-hidden="true"
               />
               {settingsLoading ? "불러오는 중" : "인쇄"}
-            </button>
+            </Button>
             <button
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#d9dfda] text-[#435047] hover:bg-muted"
               type="button"

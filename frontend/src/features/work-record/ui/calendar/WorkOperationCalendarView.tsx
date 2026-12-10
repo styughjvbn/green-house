@@ -17,6 +17,7 @@ import { WorkFilters } from "../WorkFilters";
 import { useWorkFilters } from "../../model/operation/useWorkFilters";
 import { FilterResetButton } from "@/shared/ui/FilterControls";
 import { WorkOperationDetailPanel } from "../detail/WorkOperationDetailPanel";
+import { Button } from "@/shared/ui/primitives/button";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
@@ -70,9 +71,10 @@ export function WorkOperationCalendarView({
           <div className="shrink-0 border-b border-[#e7ebe5] px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1">
-                <button
+                <Button
                   aria-label="이전 달"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-muted"
+                  variant="outline"
+                  size="icon-sm"
                   type="button"
                   onClick={() => changeMonth(-1)}
                 >
@@ -81,13 +83,14 @@ export function WorkOperationCalendarView({
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
                 <h2 className="min-w-32 text-center text-base font-bold text-foreground">
                   {month}
                 </h2>
-                <button
+                <Button
                   aria-label="다음 달"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-muted"
+                  variant="outline"
+                  size="icon-sm"
                   type="button"
                   onClick={() => changeMonth(1)}
                 >
@@ -96,7 +99,7 @@ export function WorkOperationCalendarView({
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
               </div>
               <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
                 <span className="text-xs font-semibold whitespace-nowrap text-primary">

@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkOperationEndRemainingDialog({
   operation,
@@ -45,14 +46,14 @@ export function WorkOperationEndRemainingDialog({
           <p>종료한 뒤에는 이 작업을 추가로 실행할 수 없습니다.</p>
         </div>
         <footer className="flex justify-end gap-2 border-t border-[#e4e9e3] p-4">
-          <button
-            className="rounded-md border border-[#d7ddd4] px-4 py-2 text-sm font-semibold"
+          <Button
+            variant="outline"
             disabled={loading}
             type="button"
             onClick={onClose}
           >
             닫기
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#765f5a] px-4 py-2 text-sm font-bold text-white disabled:opacity-45"
             disabled={loading}

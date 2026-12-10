@@ -19,6 +19,7 @@ import {
 } from "../../api/salesApi";
 import { createSettlementFeatures } from "../../model/settlementCapabilities";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function PartnerSettlementSettingsSection({
   partner,
@@ -379,14 +380,14 @@ export function PartnerSettlementSettingsSection({
           </FormField>
 
           <div className="flex justify-end">
-            <button
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-white disabled:opacity-50"
+            <Button
+              className="gap-1.5 px-3 text-xs"
               type="submit"
               disabled={saving}
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "저장 중" : "설정 저장"}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (

@@ -466,14 +466,15 @@ function ReceiptPanel({
                         {item.parentEventId ? (
                           <span>원본 #{item.parentEventId}</span>
                         ) : null}
-                        <button
+                        <Button
                           disabled={
                             saving ||
                             !!pending ||
                             !item.unassignedCancellationAllowed
                           }
                           type="button"
-                          className="ml-auto rounded border px-3 py-2 disabled:opacity-40"
+                          variant="outline"
+                          className="ml-auto px-3"
                           onClick={(event) => {
                             returnFocus.current = event.currentTarget;
                             setReason("");
@@ -482,7 +483,7 @@ function ReceiptPanel({
                           }}
                         >
                           오입력 취소
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -561,23 +562,24 @@ function ReceiptPanel({
                   onChange={(e) => setReason(e.target.value)}
                 />
               </label>
-              <button className="rounded border px-4 py-2" type="submit">
+              <Button variant="outline" type="submit">
                 오입력 취소 확정
-              </button>
+              </Button>
             </fieldset>
             {error ? (
               <p role="alert" className="text-red-700">
                 {error}
               </p>
             ) : null}
-            <button
-              className="mt-3 rounded border px-4 py-2"
+            <Button
+              variant="outline"
+              className="mt-3"
               disabled={saving}
               type="button"
               onClick={() => setCancelId(null)}
             >
               닫기
-            </button>
+            </Button>
           </form>
         </DialogContent>
       </Dialog>

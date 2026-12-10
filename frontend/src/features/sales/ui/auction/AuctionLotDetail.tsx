@@ -31,6 +31,7 @@ import { AuctionLotStatusBadge } from "@/features/sales/ui/common/SalesStatusBad
 import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 type InferredFailure = {
   lotId: number;
@@ -259,14 +260,16 @@ export function AuctionLotDetail({
                                   {followUpLabels[selectedMethod]}
                                 </span>
                               ) : null}
-                              <button
+                              <Button
                                 type="button"
-                                className="rounded-md border bg-white px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                                variant="outline"
+                                size="sm"
+                                className="h-7"
                                 disabled={decisionBlocked}
                                 onClick={openDecision}
                               >
                                 유찰 처리
-                              </button>
+                              </Button>
                             </>
                           ) : null
                         }
@@ -384,19 +387,21 @@ export function AuctionLotDetail({
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
-                <button
+                <Button
                   type="button"
                   disabled={confirmation.isPending}
-                  className="rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                  variant="outline"
+                  className="px-3"
                 >
                   닫기
-                </button>
+                </Button>
               </DialogClose>
               {failure.cancelAllowed && (
-                <button
+                <Button
                   type="button"
                   disabled={confirmation.isPending}
-                  className="rounded-md border border-[#d9b8b8] bg-white px-3 py-2 text-sm font-semibold text-[#9b2c2c] disabled:opacity-50"
+                  variant="destructive-outline"
+                  className="px-3"
                   onClick={() =>
                     confirmation.mutate({ failure, action: "cancel" })
                   }
@@ -405,7 +410,7 @@ export function AuctionLotDetail({
                   confirmation.variables?.action === "cancel"
                     ? "취소 중…"
                     : "유찰 취소"}
-                </button>
+                </Button>
               )}
               {failure.confirmAllowed && (
                 <button

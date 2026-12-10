@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkCompletionDateDialog({
   title,
@@ -61,15 +62,10 @@ export function WorkCompletionDateDialog({
           </label>
         </div>
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border px-4 py-2 text-sm"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          </Button>
+          <Button
             disabled={!completedDate}
             type="button"
             onClick={() => {
@@ -78,7 +74,7 @@ export function WorkCompletionDateDialog({
             }}
           >
             완료 처리
-          </button>
+          </Button>
         </footer>
       </DialogContent>
     </Dialog>

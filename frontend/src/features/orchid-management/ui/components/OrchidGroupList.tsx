@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { OrchidGroup } from "@/entities/farm/types";
 import { Copy, Edit2, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function OrchidGroupList({
   compact,
@@ -198,9 +199,10 @@ function IconAction({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       aria-label={label}
-      className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-[#435047] disabled:opacity-40"
+      variant="outline"
+      size="icon-sm"
       disabled={disabled}
       type="button"
       onClick={(event) => {
@@ -209,7 +211,7 @@ function IconAction({
       }}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 

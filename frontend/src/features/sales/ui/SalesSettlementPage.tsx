@@ -6,6 +6,7 @@ import { PaymentAllocationWorkspace } from "./payment/PaymentAllocationWorkspace
 import { UnassignedReceiptView } from "./payment/UnassignedReceiptView";
 import { TabLayout } from "@/shared/ui/TabLayout";
 import { AuctionSettlementView } from "./auction/AuctionSettlementView";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function SalesSettlementPage() {
   const view = useSearchParams().get("view");
@@ -16,30 +17,30 @@ export function SalesSettlementPage() {
     <main className="h-full min-h-0">
       <TabLayout>
         <nav aria-label="수납 업무" className="flex gap-2">
-          <button
+          <Button
             type="button"
             aria-pressed={!receipts && !allocations}
-            className="rounded border px-4 py-2"
+            variant="outline"
             onClick={() => write((p) => p.delete("view"), "push")}
           >
             경매 대금
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             aria-pressed={receipts}
-            className="rounded border px-4 py-2"
+            variant="outline"
             onClick={() => write((p) => p.set("view", "receipts"), "push")}
           >
             대상 미지정 수납
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             aria-pressed={allocations}
-            className="rounded border px-4 py-2"
+            variant="outline"
             onClick={() => write((p) => p.set("view", "allocations"), "push")}
           >
             배분·정정
-          </button>
+          </Button>
         </nav>
         {allocations ? (
           <PaymentAllocationWorkspace />

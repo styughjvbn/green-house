@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function InboundPottingTargetDialog({
   candidates,
@@ -109,14 +110,13 @@ export function InboundPottingTargetDialog({
           <span className="text-sm font-semibold">
             {selectedIds.size}건 선택
           </span>
-          <button
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          <Button
             disabled={selectedIds.size === 0}
             type="button"
             onClick={() => onConfirm(new Set(selectedIds))}
           >
             대상 확정
-          </button>
+          </Button>
         </footer>
       </DialogContent>
     </Dialog>

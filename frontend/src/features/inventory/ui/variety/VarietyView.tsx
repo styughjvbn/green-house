@@ -22,6 +22,7 @@ import { PotSizeInput } from "../common/PotSizeInput";
 import { Input } from "@/shared/ui/primitives/input";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function VarietyView({
   toolbar,
@@ -328,12 +329,7 @@ export function VarietyView({
                     />
                   </label>
                   <div className="flex justify-end">
-                    <button
-                      className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-                      type="submit"
-                    >
-                      저장
-                    </button>
+                    <Button type="submit">저장</Button>
                   </div>
                 </form>
               ) : (

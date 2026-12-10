@@ -15,6 +15,7 @@ import {
   type ResultRow,
   type StructureChangeOperation,
 } from "../../../model/work-types/structure-change/structureChangeExecutionModel";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function StructureChangeResultFields({
   commonAgeYear,
@@ -79,14 +80,16 @@ export function StructureChangeResultFields({
               : "원본별 속성·수량·현재 배치를 기본값으로 추론했습니다."}
           </p>
         </div>
-        <button
-          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs"
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1 px-2"
           type="button"
           onClick={onAdd}
         >
           <Plus className="h-3 w-3" aria-hidden="true" />
           {movement ? "이동 대상 추가" : "결과 분리"}
-        </button>
+        </Button>
       </div>
       {!movement ? (
         <div className="grid gap-2 rounded-md border border-border bg-white p-3 sm:grid-cols-2">

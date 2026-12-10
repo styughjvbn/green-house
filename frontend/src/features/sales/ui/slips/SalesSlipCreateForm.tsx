@@ -23,6 +23,7 @@ import {
 import { SalesSlipItemEditor } from "./SalesSlipItemEditor";
 import { SalesOrchidGroupSearchSelect } from "./SalesOrchidGroupSearchSelect";
 import { SalesRecordedVarietySelect } from "./SalesRecordedVarietySelect";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function SalesSlipCreateForm({
   embedded = false,
@@ -525,14 +526,16 @@ export function SalesSlipCreateForm({
                           />
                         ) : null}
                         {mode === "create" && group.itemName ? (
-                          <button
+                          <Button
                             type="button"
                             disabled={inputsDisabled}
-                            className="h-7 rounded-md border border-input px-3 text-xs font-semibold text-[#29422e] disabled:opacity-50"
+                            variant="outline"
+                            size="sm"
+                            className="h-7"
                             onClick={() => onAddItem(group.rows.at(-1)!.index)}
                           >
                             품목 분리
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </div>
@@ -601,16 +604,17 @@ export function SalesSlipCreateForm({
                 ) : null}
               </div>
               <div className="ml-auto flex items-center gap-2">
-                <button
-                  className="h-10 rounded-md border border-[#d7ddd4] px-4 text-sm font-semibold text-[#435047] disabled:opacity-60"
+                <Button
+                  variant="outline"
+                  className="h-10"
                   disabled={busy}
                   onClick={onCancel}
                   type="button"
                 >
                   취소
-                </button>
-                <button
-                  className="h-10 rounded-md bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
+                </Button>
+                <Button
+                  className="h-10 px-5"
                   disabled={
                     busy ||
                     !form.partnerId ||
@@ -627,7 +631,7 @@ export function SalesSlipCreateForm({
                         : form.salesType === "AUCTION"
                           ? "경매 출하 전표 저장"
                           : "판매 전표 저장"))}
-                </button>
+                </Button>
               </div>
             </div>
           </footer>

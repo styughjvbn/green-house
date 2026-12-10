@@ -20,6 +20,7 @@ import { followUpLabels } from "../../lib/auctionDisplay";
 import { Input } from "@/shared/ui/primitives/input";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function AuctionFollowUpDialog({
   mode,
@@ -207,25 +208,21 @@ export function AuctionFollowUpDialog({
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={saving}
-                className="rounded border px-4 py-2 disabled:opacity-50"
+                variant="outline"
                 onClick={onClose}
               >
                 닫기
-              </button>
-              <button
-                type="submit"
-                disabled={disabled}
-                className="rounded bg-primary px-4 py-2 font-bold text-white disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={disabled} className="font-bold">
                 {saving
                   ? "저장 중…"
                   : mode === "decision"
                     ? "처리 방법 저장"
                     : "도착 취소 저장"}
-              </button>
+              </Button>
             </div>
           </form>
         )}

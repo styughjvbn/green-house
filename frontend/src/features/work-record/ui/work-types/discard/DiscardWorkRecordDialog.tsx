@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 type DiscardResult = {
   orchidGroupId: number;
@@ -203,14 +204,14 @@ export function DiscardWorkRecordDialog({
         </div>
 
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border px-4 py-2 text-sm"
+          <Button
+            variant="outline"
             disabled={saving}
             type="button"
             onClick={requestClose}
           >
             취소
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#b5472f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             disabled={saving || groups.length === 0}

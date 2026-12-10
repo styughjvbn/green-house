@@ -3,6 +3,7 @@
 import { CalendarDays, RotateCcw, Search } from "lucide-react";
 import { isAnalyticsDateRangeValid } from "../../lib/analyticsDateRange";
 import type { AnalyticsFilters as FilterValues } from "../../model/types";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function AnalyticsFilters({
   values,
@@ -45,23 +46,24 @@ export function AnalyticsFilters({
             />
           </div>
         </label>
-        <button
-          className="flex h-9 items-center justify-center gap-2 rounded-md border border-[#d7ded8] px-4 text-xs font-semibold"
+        <Button
+          variant="outline"
+          className="text-xs"
           type="button"
           onClick={onReset}
         >
           <RotateCcw className="h-4 w-4" />
           초기화
-        </button>
-        <button
-          className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-5 text-xs font-semibold text-white"
+        </Button>
+        <Button
+          className="px-5 text-xs"
           type="button"
           onClick={onApply}
           disabled={invalidRange || pending}
         >
           <Search className="h-4 w-4" />
           {pending ? "조회 중" : "조회"}
-        </button>
+        </Button>
       </div>
       <p
         className={`mt-2 text-[11px] ${invalidRange ? "text-[#c5442d]" : "text-[#7a857e]"}`}

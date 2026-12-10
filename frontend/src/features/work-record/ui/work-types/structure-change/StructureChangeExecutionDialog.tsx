@@ -23,6 +23,7 @@ import {
 } from "../../../model/work-types/structure-change/structureChangeExecutionModel";
 import { allocateMovementQuantities } from "../../../model/work-types/structure-change/movementQuantityAllocation";
 import { useStructureChangeExecution } from "../../../model/work-types/structure-change/useStructureChangeExecution";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function StructureChangeExecutionDialog({
   houses,
@@ -233,8 +234,7 @@ export function StructureChangeExecutionDialog({
         >
           취소
         </button>
-        <button
-          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        <Button
           disabled={form.saving || form.availableSources.length === 0}
           type="button"
           onClick={() => void form.submit()}
@@ -246,7 +246,7 @@ export function StructureChangeExecutionDialog({
               : recordMode
                 ? "작업 기록 저장"
                 : "이번 실행 저장"}
-        </button>
+        </Button>
         {recordMode && recordNavigation ? (
           <button
             className="rounded-md bg-[#0f6f35] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"

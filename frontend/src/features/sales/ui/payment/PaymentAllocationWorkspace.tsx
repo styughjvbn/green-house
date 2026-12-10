@@ -40,6 +40,7 @@ import type { ReceiptRequest } from "../../lib/receiptRequest";
 import { salesQueryKeys } from "../../model/salesQueryKeys";
 import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 const base = ["sales", "allocationWorkspace"] as const;
 const buttonClass =
@@ -601,12 +602,9 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
               >
                 배분 항목 추가
               </button>
-              <button
-                type="submit"
-                className="ml-2 rounded bg-primary px-4 py-2 text-white"
-              >
+              <Button type="submit" className="ml-2">
                 {mode === "CORRECT" ? "정정 확정" : "배분 확정"}
-              </button>
+              </Button>
             </fieldset>
             {error && (
               <p role="alert" className="text-red-700">

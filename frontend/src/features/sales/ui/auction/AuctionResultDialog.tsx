@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/primitives/dialog";
 import { FormField } from "@/shared/ui/FormField";
 import { Input } from "@/shared/ui/primitives/input";
+import { Button } from "@/shared/ui/primitives/button";
 
 type ResultLineForm = {
   key: string;
@@ -244,8 +245,10 @@ export function AuctionResultDialog({
                     {lot.waitingQuantity.toLocaleString()}분
                   </p>
                 </div>
-                <button
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-[#d7ded5] px-3 text-xs font-semibold"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
                   type="button"
                   onClick={() =>
                     setResultLines((current) => [
@@ -255,7 +258,7 @@ export function AuctionResultDialog({
                   }
                 >
                   <Plus className="h-3.5 w-3.5" />행 추가
-                </button>
+                </Button>
               </div>
               <div className="mt-3 space-y-2">
                 {resultLines.map((line) => (
@@ -296,8 +299,9 @@ export function AuctionResultDialog({
                       }
                     />
                     <div className="flex items-end">
-                      <button
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground disabled:opacity-40"
+                      <Button
+                        variant="outline"
+                        size="icon"
                         type="button"
                         disabled={resultLines.length === 1}
                         onClick={() =>
@@ -307,7 +311,7 @@ export function AuctionResultDialog({
                         }
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -336,21 +340,21 @@ export function AuctionResultDialog({
                     : "대기 수량 전체를 반환 추정으로 기록"}
             </p>
             <div className="flex gap-2">
-              <button
-                className="h-9 rounded-md border border-[#d7ddd4] px-4 text-sm font-semibold"
+              <Button
+                variant="outline"
                 type="button"
                 onClick={onClose}
                 disabled={loading}
               >
                 취소
-              </button>
-              <button
-                className="h-9 rounded-md bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
+              </Button>
+              <Button
+                className="font-bold"
                 type="submit"
                 disabled={loading || !resultDate}
               >
                 경매 결과 저장
-              </button>
+              </Button>
             </div>
           </div>
         </form>

@@ -16,6 +16,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function PottingWorkRecordDialog({
   candidates,
@@ -192,8 +193,7 @@ export function PottingWorkRecordDialog({
               onSelect={setActiveKey}
             />
             {activeGroup?.candidates.map((candidate, index) => (
-              <button
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              <Button
                 disabled={saving}
                 form={`potting-record-${candidate.id}`}
                 key={candidate.id}
@@ -202,16 +202,17 @@ export function PottingWorkRecordDialog({
                 {activeGroup.candidates.length > 1
                   ? `입고 결과 ${index + 1} 입력 완료`
                   : "현재 품종 입력 완료"}
-              </button>
+              </Button>
             ))}
-            <button
-              className="ml-2 rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
+            <Button
+              variant="outline"
+              className="ml-2"
               disabled={saving}
               type="button"
               onClick={requestClose}
             >
               취소
-            </button>
+            </Button>
             <button
               className="rounded-md bg-[#0f6f35] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
               disabled={saving || executions.size !== candidates.length}

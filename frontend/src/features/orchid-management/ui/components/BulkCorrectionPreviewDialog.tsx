@@ -8,6 +8,7 @@ import {
 } from "@/shared/ui/primitives/dialog";
 import type { OrchidGroup, VarietyOption } from "@/entities/farm/types";
 import type { OrchidGroupBatchUpdateItem } from "../../model/types";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function BulkCorrectionPreviewDialog({
   items,
@@ -54,13 +55,15 @@ export default function BulkCorrectionPreviewDialog({
               주황색으로 표시된 값만 실제로 변경됩니다.
             </p>
           </div>
-          <button
-            className="rounded-md border px-2 py-1 text-sm"
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 px-2 text-sm"
             onClick={onCancel}
             type="button"
           >
             닫기
-          </button>
+          </Button>
         </div>
         <div className="mt-3 min-h-0 flex-1 overflow-auto rounded-md border">
           <table className="w-full min-w-[900px] border-collapse text-left text-xs">
@@ -131,14 +134,14 @@ export default function BulkCorrectionPreviewDialog({
             {errorMessage}
           </p>
         ) : null}
-        <button
-          className="mt-3 w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        <Button
+          className="mt-3 w-full px-3"
           disabled={saving}
           onClick={() => void onConfirm()}
           type="button"
         >
           {saving ? "저장 중..." : "보정 저장"}
-        </button>
+        </Button>
       </DialogContent>
     </Dialog>
   );

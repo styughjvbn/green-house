@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function DiscardExecutionDialog({
   operation,
@@ -102,14 +103,15 @@ export function DiscardExecutionDialog({
               {target.remainingQuantity}분
             </p>
           </div>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded border border-[#d9dfda]"
+          <Button
+            variant="outline"
+            size="icon-sm"
             type="button"
             onClick={onClose}
             aria-label="닫기"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </header>
 
         <div className="space-y-4 p-4">
@@ -160,13 +162,9 @@ export function DiscardExecutionDialog({
         </div>
 
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border border-input px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#b5472f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             disabled={saving}

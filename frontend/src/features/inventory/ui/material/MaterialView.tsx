@@ -20,6 +20,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function MaterialView({
   toolbar,
@@ -296,12 +297,7 @@ export function MaterialView({
                   />
                 </label>
                 <div className="flex justify-end">
-                  <button
-                    className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-                    type="submit"
-                  >
-                    저장
-                  </button>
+                  <Button type="submit">저장</Button>
                 </div>
               </form>
             ) : (

@@ -12,6 +12,7 @@ import {
 } from "../../api/orchidManagementApi";
 import { FormField } from "@/shared/ui/FormField";
 import { Input } from "@/shared/ui/primitives/input";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function WorkOperationCorrectionForm({
   originalWorkOperationId,
@@ -180,14 +181,16 @@ export default function WorkOperationCorrectionForm({
               : "수량 정정은 현재 비활성화되어 있습니다. 작업일·상태 정정과 결과 생성 취소는 가능합니다."}
           </p>
         </div>
-        <button
-          className="rounded-md border px-2 py-1 text-xs"
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 px-2"
           type="button"
           disabled={saving}
           onClick={onClose}
         >
           닫기
-        </button>
+        </Button>
       </div>
 
       <div className="mt-3 rounded-md border border-[#ead9b9] bg-[#fffaf0] p-3 text-sm">

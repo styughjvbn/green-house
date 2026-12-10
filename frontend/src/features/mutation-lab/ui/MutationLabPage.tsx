@@ -26,6 +26,7 @@ import type {
   OrchidGroupMutation,
 } from "../model/types";
 import { OrchidGroupMutationGraph } from "./OrchidGroupMutationGraph";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function MutationLabPage() {
   const router = useRouter();
@@ -76,8 +77,9 @@ export function MutationLabPage() {
               전용으로 확인합니다.
             </p>
           </div>
-          <button
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-semibold text-[#35533e] disabled:opacity-50"
+          <Button
+            variant="outline"
+            className="px-3"
             type="button"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -87,7 +89,7 @@ export function MutationLabPage() {
               aria-hidden="true"
             />
             새로고침
-          </button>
+          </Button>
         </div>
 
         <form
@@ -143,19 +145,17 @@ export function MutationLabPage() {
               ))}
             </select>
           </FilterField>
-          <button
-            className="h-10 rounded-md bg-primary px-4 text-sm font-bold text-white"
-            type="submit"
-          >
+          <Button className="h-10 font-bold" type="submit">
             조회
-          </button>
-          <button
-            className="h-10 rounded-md border border-input px-4 text-sm font-semibold text-[#526158]"
+          </Button>
+          <Button
+            variant="outline"
+            className="h-10"
             type="button"
             onClick={() => router.push(pathname as Route)}
           >
             초기화
-          </button>
+          </Button>
         </form>
       </section>
 

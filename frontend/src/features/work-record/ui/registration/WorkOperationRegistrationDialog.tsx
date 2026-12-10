@@ -19,6 +19,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkOperationRegistrationDialog({
   presetOrchidGroupIds = [],
@@ -266,21 +267,18 @@ function WorkOperationRegistrationStatusDialog({
           <p className="mt-2 text-sm text-[#8f2f19]">{error.message}</p>
         ) : null}
         <div className="mt-4 flex justify-end gap-2">
-          <button
-            className="rounded-md border border-input px-3 py-2 text-sm font-semibold text-[#435047]"
+          <Button
+            variant="outline"
+            className="px-3"
             type="button"
             onClick={onClose}
           >
             닫기
-          </button>
+          </Button>
           {error ? (
-            <button
-              className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white"
-              type="button"
-              onClick={onRetry}
-            >
+            <Button className="px-3" type="button" onClick={onRetry}>
               다시 시도
-            </button>
+            </Button>
           ) : null}
         </div>
       </DialogContent>

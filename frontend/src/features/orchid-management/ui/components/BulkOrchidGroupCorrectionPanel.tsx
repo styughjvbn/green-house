@@ -7,6 +7,7 @@ import type { OrchidGroupBatchUpdateItem } from "../../model/types";
 import TextField from "./TextField";
 import VarietySearchSelect from "./VarietySearchSelect";
 import BulkCorrectionPreviewDialog from "./BulkCorrectionPreviewDialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 type BulkField =
   | "varietyId"
@@ -144,13 +145,15 @@ export default function BulkOrchidGroupCorrectionPanel({
             개별값 유지를 선택한 항목은 각 난 묶음의 기존 값을 유지합니다.
           </p>
         </div>
-        <button
-          className="rounded-md border border-[#d7ddd4] px-2 py-1.5 text-xs font-semibold"
+        <Button
+          variant="outline"
+          size="sm"
+          className="px-2"
           onClick={onCancel}
           type="button"
         >
           닫기
-        </button>
+        </Button>
       </div>
 
       <form className="mt-3 space-y-2" onSubmit={handleSubmit}>
@@ -291,15 +294,15 @@ export default function BulkOrchidGroupCorrectionPanel({
             보정하시겠다면 다시 한번 저장을 눌러주세요.
           </p>
         ) : null}
-        <button
-          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+        <Button
+          className="w-full px-3"
           disabled={
             saving || (!keepFields.has("varietyId") && !selectedVariety)
           }
           type="submit"
         >
           보정 저장
-        </button>
+        </Button>
       </form>
 
       {previewItems ? (

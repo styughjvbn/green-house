@@ -13,6 +13,7 @@ import type {
   VisibleBedCount,
 } from "@/entities/farm/types";
 import VisibleBedCountSelector from "./VisibleBedCountSelector";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function BedNavigationToolbar({
   houses,
@@ -53,15 +54,16 @@ export default function BedNavigationToolbar({
 }) {
   return (
     <section className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-white px-3 py-2 shadow-sm">
-      <button
+      <Button
         aria-label="이전 동"
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:cursor-not-allowed disabled:opacity-40"
+        variant="outline"
+        size="icon-sm"
         disabled={!hasPreviousHouse}
         type="button"
         onClick={onPrevious}
       >
         <ChevronLeft className="h-4 w-4" />
-      </button>
+      </Button>
       <select
         aria-label="동 이동"
         className="h-8 rounded-md border border-border bg-white px-3 text-sm font-semibold text-foreground"
@@ -74,15 +76,16 @@ export default function BedNavigationToolbar({
           </option>
         ))}
       </select>
-      <button
+      <Button
         aria-label="다음 동"
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:cursor-not-allowed disabled:opacity-40"
+        variant="outline"
+        size="icon-sm"
         disabled={!hasNextHouse}
         type="button"
         onClick={onNext}
       >
         <ChevronRight className="h-4 w-4" />
-      </button>
+      </Button>
       <VisibleBedCountSelector
         value={visibleBedCount}
         onChange={onVisibleBedCountChange}

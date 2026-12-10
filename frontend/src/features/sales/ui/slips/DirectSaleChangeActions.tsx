@@ -26,6 +26,7 @@ import {
 } from "./DirectReturnArrivalsPanel";
 import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 const labels: Record<DirectChangeInput["operation"], string> = {
   PRICE_ADJUSTMENT: "가격 조정",
@@ -654,13 +655,9 @@ function DirectSaleChangeForm({
         >
           닫기
         </button>
-        <button
-          className="rounded-md bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50"
-          type="submit"
-          disabled={saving || blocked}
-        >
+        <Button type="submit" disabled={saving || blocked}>
           {saving ? "저장 중" : "기록"}
-        </button>
+        </Button>
       </div>
     </form>
   );

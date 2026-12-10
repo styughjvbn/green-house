@@ -16,6 +16,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 type PottingResultRow = {
   key: string;
@@ -181,8 +182,10 @@ export function PottingExecutionForm({
               생성 수량 합계 {resultQuantityTotal(rows).toLocaleString()}개
             </p>
           </div>
-          <button
-            className="inline-flex items-center gap-1 rounded-md border border-[#d4dbd5] px-3 py-1.5 text-xs font-semibold"
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
             type="button"
             onClick={() =>
               setRows((current) => [
@@ -200,7 +203,7 @@ export function PottingExecutionForm({
             }
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 난 묶음 추가
-          </button>
+          </Button>
         </div>
         <div className="grid gap-3 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
           <FormField label="전체 결과 화분 크기">
@@ -336,27 +339,23 @@ export function PottingExecutionForm({
       ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
         {!recordItemMode ? (
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
+          <Button
+            variant="outline"
             disabled={saving}
             type="button"
             onClick={onCancel}
           >
             취소
-          </button>
+          </Button>
         ) : null}
         {!recordItemMode || showRecordSubmitButton ? (
-          <button
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            disabled={saving}
-            type="submit"
-          >
+          <Button disabled={saving} type="submit">
             {saving
               ? "처리 중"
               : recordItemMode
                 ? "현재 품종 입력 완료"
                 : submitLabel}
-          </button>
+          </Button>
         ) : null}
       </div>
     </form>

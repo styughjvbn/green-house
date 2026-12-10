@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
 import { auctionInspectionLabel } from "../../lib/auctionDisplay";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function AuctionQuantityAdjustDialog({
   lot,
@@ -82,20 +83,12 @@ export function AuctionQuantityAdjustDialog({
             {lot.totalAmount.toLocaleString()}원
           </p>
           <div className="flex justify-end gap-2">
-            <button
-              className="h-9 rounded-md border border-[#d7ddd4] px-4 text-sm font-semibold"
-              type="button"
-              onClick={onClose}
-            >
+            <Button variant="outline" type="button" onClick={onClose}>
               취소
-            </button>
-            <button
-              className="h-9 rounded-md bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
-              type="submit"
-              disabled={loading}
-            >
+            </Button>
+            <Button className="font-bold" type="submit" disabled={loading}>
               수량 보정 저장
-            </button>
+            </Button>
           </div>
         </form>
       </DialogContent>

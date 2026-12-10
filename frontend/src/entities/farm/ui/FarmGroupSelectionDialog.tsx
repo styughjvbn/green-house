@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export type FarmSelectionContext = {
   keyword: string;
@@ -321,8 +322,8 @@ export function FarmGroupSelectionDialog({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                className="rounded-md border border-input bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-40"
+              <Button
+                variant="outline"
                 disabled={selectedIds.size === 0}
                 type="button"
                 onClick={() => {
@@ -331,9 +332,8 @@ export function FarmGroupSelectionDialog({
                 }}
               >
                 선택 초기화
-              </button>
-              <button
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
+              </Button>
+              <Button
                 disabled={loading || !!error || selectedGroups.length === 0}
                 type="button"
                 onClick={() =>
@@ -341,7 +341,7 @@ export function FarmGroupSelectionDialog({
                 }
               >
                 대상 확정
-              </button>
+              </Button>
             </div>
           </footer>
         </DialogContent>
@@ -459,18 +459,20 @@ function FarmSelectionBedCarousel({
               </option>
             ))}
           </select>
-          <button
+          <Button
             aria-label="이전 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7dfd5] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={activeHouseIndex <= 0}
             type="button"
             onClick={() => scrollToHouse(activeHouseIndex - 1)}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
             aria-label="다음 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7dfd5] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={
               activeHouseIndex < 0 || activeHouseIndex >= houses.length - 1
             }
@@ -478,7 +480,7 @@ function FarmSelectionBedCarousel({
             onClick={() => scrollToHouse(activeHouseIndex + 1)}
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 

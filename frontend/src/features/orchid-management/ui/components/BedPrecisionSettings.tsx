@@ -21,6 +21,7 @@ import {
 } from "../../api/orchidManagementApi";
 import { Input } from "@/shared/ui/primitives/input";
 import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function BedPrecisionSettings({
   zone,
@@ -110,8 +111,9 @@ export default function BedPrecisionSettings({
         {expanded && profile ? (
           editing ? (
             <div className="flex gap-1">
-              <button
-                className="rounded border border-[#d5ddd5] px-3 py-1.5 text-xs font-semibold"
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => {
                   setDraft(profile);
@@ -119,25 +121,27 @@ export default function BedPrecisionSettings({
                 }}
               >
                 취소
-              </button>
-              <button
-                className="flex items-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-semibold text-white"
+              </Button>
+              <Button
+                size="sm"
+                className="gap-1"
                 disabled={saving}
                 type="button"
                 onClick={() => void save()}
               >
                 <Save className="h-3.5 w-3.5" />
                 저장
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
-              className="rounded border border-[#d5ddd5] px-3 py-1.5 text-xs font-semibold"
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={() => setEditing(true)}
             >
               설정 수정
-            </button>
+            </Button>
           )
         ) : null}
       </div>

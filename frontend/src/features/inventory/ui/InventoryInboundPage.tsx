@@ -21,6 +21,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function InventoryInboundPage() {
   const routeState = readInboundRouteState(useSearchParams());
@@ -223,21 +224,13 @@ function PlacementDataDialog({
               : "농장 배치 정보를 준비하고 있습니다."}
         </p>
         <div className="mt-4 flex justify-end gap-2">
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             닫기
-          </button>
+          </Button>
           {error ? (
-            <button
-              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-              type="button"
-              onClick={onRetry}
-            >
+            <Button type="button" onClick={onRetry}>
               다시 시도
-            </button>
+            </Button>
           ) : null}
         </div>
       </DialogContent>

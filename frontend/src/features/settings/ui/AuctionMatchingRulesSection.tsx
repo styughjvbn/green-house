@@ -6,6 +6,7 @@ import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
 import { Input } from "@/shared/ui/primitives/input";
 import { Textarea } from "@/shared/ui/primitives/textarea";
+import { Button } from "@/shared/ui/primitives/button";
 
 type Rules = components["schemas"]["AuctionMatchingRules"];
 type Update = components["schemas"]["UpdateRules"];
@@ -244,12 +245,7 @@ function RulesForm({ rules }: { rules: Rules }) {
             </fieldset>
           ))}
         </div>
-        <button
-          type="submit"
-          className="rounded bg-primary px-4 py-2 text-sm font-medium text-white"
-        >
-          규칙 저장
-        </button>
+        <Button type="submit">규칙 저장</Button>
       </fieldset>
       {(message || save.error) && (
         <p role="alert" className="text-sm text-red-700">

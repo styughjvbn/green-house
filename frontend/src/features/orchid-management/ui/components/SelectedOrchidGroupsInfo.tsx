@@ -10,6 +10,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function SelectedOrchidGroupsInfo({
   orchidGroups,
@@ -80,16 +81,17 @@ export default function SelectedOrchidGroupsInfo({
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <button
+        <Button
           aria-label="작업 추가"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
+          variant="outline"
+          size="icon-sm"
           disabled={orchidGroups.length === 0}
           onClick={onCreateWork}
           title="작업 추가"
           type="button"
         >
           <ClipboardPlus aria-hidden className="h-4 w-4" strokeWidth={1.8} />
-        </button>
+        </Button>
         <div
           className="relative"
           onBlur={(event) => {
@@ -98,11 +100,12 @@ export default function SelectedOrchidGroupsInfo({
             }
           }}
         >
-          <button
+          <Button
             aria-label="더보기"
             aria-expanded={moreMenuOpen}
             aria-haspopup="menu"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-muted"
+            variant="outline"
+            size="icon-sm"
             onClick={() => setMoreMenuOpen((current) => !current)}
             title="더보기"
             type="button"
@@ -112,7 +115,7 @@ export default function SelectedOrchidGroupsInfo({
               className="h-4 w-4"
               strokeWidth={1.8}
             />
-          </button>
+          </Button>
           {moreMenuOpen ? (
             <div
               className="absolute right-0 bottom-[calc(100%+6px)] z-30 w-40 rounded-md border border-[#d7ddd4] bg-white p-1 shadow-lg"

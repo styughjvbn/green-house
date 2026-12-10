@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { toneBorder } from "../../lib/dashboardView";
 import { DashboardPanel } from "./DashboardPanel";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function TodayChecklist({
   repotDueCount,
@@ -35,12 +36,9 @@ export function TodayChecklist({
             </span>
             <span className="text-base font-bold text-foreground">{count}</span>
             <span className="text-sm text-[#5c6a60]">{unit}</span>
-            <button
-              className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold"
-              disabled
-            >
+            <Button variant="outline" size="sm" disabled>
               확인하기
-            </button>
+            </Button>
           </div>
         ))}
       </div>

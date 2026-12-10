@@ -15,6 +15,7 @@ import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { InventoryDialogShell } from "../common/InventoryDialogShell";
 import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 type InventoryDialogProps =
   | {
@@ -281,19 +282,10 @@ function DialogActions({
 }) {
   return (
     <div className="flex justify-end gap-2 pt-2 md:col-span-2">
-      <button
-        className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-        type="button"
-        onClick={onCancel}
-      >
+      <Button variant="outline" type="button" onClick={onCancel}>
         취소
-      </button>
-      <button
-        className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-        type="submit"
-      >
-        {submitLabel}
-      </button>
+      </Button>
+      <Button type="submit">{submitLabel}</Button>
     </div>
   );
 }
