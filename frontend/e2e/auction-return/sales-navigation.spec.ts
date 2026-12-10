@@ -167,10 +167,23 @@ test("auction documents show the linked shipment item and open its details", asy
     await expect(
       page.getByRole("columnheader", { name: /^출하 품목 / }),
     ).toBeVisible();
-    const cells = row.getByRole("cell");
-    await expect(cells.nth(5)).toHaveText("0");
-    await expect(cells.nth(6)).toHaveText("30");
-    await expect(cells.nth(7)).toHaveText("0");
+    await expect(
+      page.getByRole("columnheader", { name: /^단위/ }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("columnheader", { name: /^상자/ }),
+    ).toBeInViewport();
+    await expect(row.locator('[data-column-id="unit"]')).toHaveText("15");
+    await expect(row.locator('[data-column-id="boxes"]')).toHaveText("2");
+    await expect(row.locator('[data-column-id="soldQuantity"]')).toHaveText(
+      "0",
+    );
+    await expect(row.locator('[data-column-id="waitingQuantity"]')).toHaveText(
+      "30",
+    );
+    await expect(row.locator('[data-column-id="returnedQuantity"]')).toHaveText(
+      "0",
+    );
     const link = row.getByRole("link", { name: "상세 보기", exact: true });
     await expect(link).toHaveAttribute("href", "/sales/auction?lotId=42");
     await link.click();

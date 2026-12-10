@@ -240,6 +240,8 @@ const server = http.createServer(async (req, res) => {
               genus: null,
               spec: "A",
               quantity: 30,
+              unit: 15,
+              boxes: 2,
               unitPrice: 0,
               amount: 0,
               memo: null,

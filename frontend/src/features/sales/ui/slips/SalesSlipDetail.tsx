@@ -245,7 +245,7 @@ function auctionItemColumns(): ColumnDef<SalesSlipItem, unknown>[] {
         ),
     },
   ];
-  return [...columns.slice(0, 3), ...lotColumns, ...columns.slice(3)];
+  return [...columns.slice(0, 5), ...lotColumns, ...columns.slice(5)];
 }
 type SalesSlipDetailProps = {
   loading?: boolean;
