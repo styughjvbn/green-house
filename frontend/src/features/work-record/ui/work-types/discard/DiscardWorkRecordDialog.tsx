@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
 import { Button } from "@/shared/ui/primitives/button";
+import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
 type DiscardResult = {
   orchidGroupId: number;
@@ -34,6 +35,7 @@ export function DiscardWorkRecordDialog({
     results: DiscardResult[];
   }) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const [completedDate, setCompletedDate] = useState(initialCompletedDate);
   const [worker, setWorker] = useState(initialWorker);
   const [quantities, setQuantities] = useState<Record<number, string>>(() =>
@@ -48,11 +50,8 @@ export function DiscardWorkRecordDialog({
   const [error, setError] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
 
-  function requestClose() {
-    if (
-      !isDirty ||
-      window.confirm("작성 중인 내용이 초기화됩니다. 닫을까요?")
-    ) {
+  async function requestClose() {
+    if (!isDirty || (await confirm(DISCARD_DRAFT_CONFIRM))) {
       onClose();
     }
   }

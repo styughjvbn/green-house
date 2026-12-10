@@ -23,6 +23,7 @@ import { Input } from "@/shared/ui/primitives/input";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function VarietyView({
   toolbar,
@@ -57,6 +58,7 @@ export function VarietyView({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  const confirm = useConfirm();
   const selected =
     pageData.content.find((item) => item.id === selectedId) ??
     pageData.content[0];
@@ -158,8 +160,15 @@ export function VarietyView({
                   <DetailActionButton
                     icon={Trash2}
                     tone="danger"
-                    onClick={() => {
-                      if (!window.confirm("이 품종을 삭제할까요?")) return;
+                    onClick={async () => {
+                      if (
+                        !(await confirm({
+                          title: "이 품종을 삭제할까요?",
+                          confirmLabel: "삭제",
+                          tone: "destructive",
+                        }))
+                      )
+                        return;
                       void onDelete(selected.id).catch((error: Error) => {
                         window.alert(error.message);
                       });
@@ -170,11 +179,13 @@ export function VarietyView({
                   {selected.status === "ACTIVE" ? (
                     <DetailActionButton
                       tone="danger"
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          !window.confirm(
-                            `${selected.name} 품종을 비활성화할까요?`,
-                          )
+                          !(await confirm({
+                            title: `${selected.name} 품종을 비활성화할까요?`,
+                            confirmLabel: "비활성화",
+                            tone: "destructive",
+                          }))
                         ) {
                           return;
                         }

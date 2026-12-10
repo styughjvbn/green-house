@@ -31,6 +31,7 @@ import {
 import { SalesSlipCreateForm } from "./SalesSlipCreateForm";
 import { SalesSlipPhotoProgress } from "./SalesSlipPhotoProgress";
 import { Button } from "@/shared/ui/primitives/button";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 const photoStatuses = {
   regionsNeeded: { label: "영역 선택 필요", tone: "waiting", icon: ScanLine },
@@ -88,6 +89,7 @@ export function SalesSlipPhotoRegistrationDialog({
   onClose: () => void;
   onSaved: (slip: SalesSlip) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const photos = useSalesSlipPhotoRegistration(onSaved);
   const [regionEditor, setRegionEditor] = useState<{
     ownerId: string;
@@ -157,9 +159,12 @@ export function SalesSlipPhotoRegistrationDialog({
     );
     if (
       changes.length &&
-      !window.confirm(
-        "영역을 변경하거나 제거한 전표의 입력 내용이 초기화됩니다. 적용할까요?",
-      )
+      !(await confirm({
+        title: "전표 영역을 적용할까요?",
+        description:
+          "영역을 변경하거나 제거한 전표의 입력 내용이 초기화됩니다.",
+        confirmLabel: "적용",
+      }))
     )
       return;
     if (
@@ -184,7 +189,7 @@ export function SalesSlipPhotoRegistrationDialog({
   const buttonClass = `${buttonBaseClass} border-input bg-white text-[#29422e] hover:bg-muted`;
   const primaryButtonClass = `${buttonBaseClass} border-primary bg-primary text-white hover:bg-[#10783a]`;
 
-  function requestClose() {
+  async function requestClose() {
     if (blocking) return;
     if (
       (remaining ||
@@ -192,18 +197,25 @@ export function SalesSlipPhotoRegistrationDialog({
           (entry) =>
             !photos.entries.some((child) => child.parentId === entry.id),
         )) &&
-      !window.confirm("저장하지 않은 사진과 입력 내용이 사라집니다. 닫을까요?")
+      !(await confirm({
+        title: "저장하지 않은 내용을 버리고 닫을까요?",
+        description: "저장하지 않은 사진과 입력 내용이 사라집니다.",
+        confirmLabel: "닫기",
+        tone: "destructive",
+      }))
     )
       return;
     photos.cancelReading();
     onClose();
   }
-  function confirmAndExtractSelectedDocument() {
+  async function confirmAndExtractSelectedDocument() {
     if (
       selected?.recognized &&
-      !window.confirm(
-        "사진을 다시 읽으면 입력한 거래처와 품목이 바뀝니다. 다시 읽을까요?",
-      )
+      !(await confirm({
+        title: "사진을 다시 읽을까요?",
+        description: "입력한 거래처와 품목이 바뀝니다.",
+        confirmLabel: "다시 읽기",
+      }))
     )
       return;
     void photos.extractSelectedDocument();
@@ -285,14 +297,16 @@ export function SalesSlipPhotoRegistrationDialog({
                 (!photos.photosWithoutDocumentRegionsCount &&
                   !documentsPendingExtraction.length)
               }
-              onClick={() => {
+              onClick={async () => {
                 if (
                   documentsPendingExtraction.some(
                     (entry) => entry.recognized,
                   ) &&
-                  !window.confirm(
-                    "다시 읽으면 이전에 확인한 입력 내용이 바뀝니다. 계속할까요?",
-                  )
+                  !(await confirm({
+                    title: "다시 읽을까요?",
+                    description: "이전에 확인한 입력 내용이 바뀝니다.",
+                    confirmLabel: "계속",
+                  }))
                 )
                   return;
                 void photos.automaticInput(rotations);
@@ -523,12 +537,15 @@ export function SalesSlipPhotoRegistrationDialog({
                               children.length ? buttonClass : primaryButtonClass
                             }
                             disabled={photos.busy !== null || cannotRemove}
-                            onClick={() => {
+                            onClick={async () => {
                               if (
                                 children.length &&
-                                !window.confirm(
-                                  "전표를 다시 찾으면 기존 전표 사진과 입력 내용이 바뀝니다. 계속할까요?",
-                                )
+                                !(await confirm({
+                                  title: "전표를 다시 찾을까요?",
+                                  description:
+                                    "기존 전표 사진과 입력 내용이 바뀝니다.",
+                                  confirmLabel: "계속",
+                                }))
                               )
                                 return;
                               void photos.detectSelectedPhotoRegions(

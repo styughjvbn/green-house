@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Geist } from "next/font/google";
 import { DEFAULT_FONT_SCALE, FontScaleInitializer } from "@/features/settings";
 import { QueryProvider } from "@/shared/api/QueryProvider";
+import { ConfirmProvider } from "@/shared/ui/ConfirmDialog";
 import { getRuntimeContext } from "@/shared/api/runtimeContext";
 import { resolveImagePreparationConcurrency } from "@/shared/config/imagePreparation";
 import { resolveAppEnvironment } from "@/shared/config/appEnvironment";
@@ -81,7 +82,9 @@ export default async function RootLayout({
               {demoMode ? <DemoEnvironmentBanner /> : null}
               <div className={demoMode ? "min-h-0 flex-1" : undefined}>
                 <Suspense fallback={null}>
-                  <AppShell demoMode={demoMode}>{children}</AppShell>
+                  <ConfirmProvider>
+                    <AppShell demoMode={demoMode}>{children}</AppShell>
+                  </ConfirmProvider>
                 </Suspense>
               </div>
             </div>

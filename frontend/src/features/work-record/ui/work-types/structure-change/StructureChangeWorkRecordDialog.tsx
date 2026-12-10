@@ -25,6 +25,7 @@ import {
   sourceReferencePlacements,
   type ResultRow,
 } from "../../../model/work-types/structure-change/structureChangeExecutionModel";
+import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
 type VarietyTargetGroup = {
   key: string;
@@ -54,6 +55,7 @@ export function StructureChangeWorkRecordDialog({
   onClose: () => void;
   onSubmit: (records: StructureChangeRecordPayload[]) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const groups = useMemo(
     () => groupTargetsByVariety(targets, orchidGroups),
     [orchidGroups, targets],
@@ -70,11 +72,8 @@ export function StructureChangeWorkRecordDialog({
 
   if (groups.length === 0) return null;
 
-  function requestClose() {
-    if (
-      !isDirty ||
-      window.confirm("작성 중인 내용이 초기화됩니다. 닫을까요?")
-    ) {
+  async function requestClose() {
+    if (!isDirty || (await confirm(DISCARD_DRAFT_CONFIRM))) {
       onClose();
     }
   }
@@ -124,7 +123,11 @@ export function StructureChangeWorkRecordDialog({
       );
       if (
         discardQuantity > 0 &&
-        !window.confirm(movementDiscardConfirmation(discardQuantity))
+        !(await confirm({
+          title: "남은 수량을 폐기할까요?",
+          description: movementDiscardConfirmation(discardQuantity),
+          confirmLabel: "계속",
+        }))
       ) {
         return;
       }

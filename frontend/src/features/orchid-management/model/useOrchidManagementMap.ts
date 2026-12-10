@@ -28,6 +28,7 @@ import type {
   OrchidGroupBatchUpdateItem,
   OrchidSelection,
 } from "./types";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function useOrchidManagementMap(
   house: House,
@@ -37,6 +38,7 @@ export function useOrchidManagementMap(
   initialSelectedBedZoneId: number | null,
   initialSearchFilters?: OrchidManagementSearchState,
 ) {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { businessDate } = useRuntimeContext();
   const [selection, setSelection] = useState<OrchidSelection | null>(
@@ -277,9 +279,11 @@ export function useOrchidManagementMap(
     if (!orchidGroup) {
       return;
     }
-    const confirmed = window.confirm(
-      `${orchidGroup.varietyName} 난 묶음을 삭제할까요?`,
-    );
+    const confirmed = await confirm({
+      title: `${orchidGroup.varietyName} 난 묶음을 삭제할까요?`,
+      confirmLabel: "삭제",
+      tone: "destructive",
+    });
     if (!confirmed) {
       return;
     }

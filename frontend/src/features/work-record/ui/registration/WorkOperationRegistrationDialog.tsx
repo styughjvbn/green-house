@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
 import { Button } from "@/shared/ui/primitives/button";
+import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function WorkOperationRegistrationDialog({
   presetOrchidGroupIds = [],
@@ -102,6 +103,7 @@ function WorkOperationRegistrationContent({
   onClose: () => void;
   onSaved?: () => void;
 }) {
+  const confirm = useConfirm();
   const registration = useWorkOperationRegistration({
     houses,
     onClose,
@@ -111,11 +113,8 @@ function WorkOperationRegistrationContent({
     presetWorkTypeCode,
     workTypes,
   });
-  const requestClose = () => {
-    if (
-      !registration.isDirty ||
-      window.confirm("작성 중인 내용이 초기화됩니다. 닫을까요?")
-    ) {
+  const requestClose = async () => {
+    if (!registration.isDirty || (await confirm(DISCARD_DRAFT_CONFIRM))) {
       onClose();
     }
   };

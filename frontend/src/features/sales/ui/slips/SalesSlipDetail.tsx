@@ -19,6 +19,7 @@ import {
   DetailHeader,
   DetailSummary,
 } from "@/shared/ui/DetailCard";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
   {
     id: "itemName",
@@ -278,6 +279,7 @@ function SalesSlipLoadedDetail({
   onEditSalesSlip,
   onCompleteSalesSlip,
 }: Omit<SalesSlipDetailProps, "salesSlip"> & { salesSlip: SalesSlip }) {
+  const confirm = useConfirm();
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
   const changes = useDirectSaleChangeActions(
     salesSlip.salesType === "DIRECT" ? salesSlip.id : null,
@@ -366,11 +368,15 @@ function SalesSlipLoadedDetail({
                   disabled={updatingSalesStatus}
                   icon={Ban}
                   tone="danger"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
-                        "이 전표를 취소하시겠습니까? 취소 후 되돌릴 수 없습니다.",
-                      )
+                      await confirm({
+                        title: "이 전표를 취소할까요?",
+                        description: "취소 후에는 되돌릴 수 없습니다.",
+                        confirmLabel: "전표 취소",
+                        cancelLabel: "닫기",
+                        tone: "destructive",
+                      })
                     ) {
                       void onCancelSalesSlip(salesSlip.id);
                     }

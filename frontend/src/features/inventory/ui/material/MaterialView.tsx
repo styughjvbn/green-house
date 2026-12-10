@@ -21,6 +21,7 @@ import { NativeSelect } from "@/shared/ui/primitives/native-select";
 import { Textarea } from "@/shared/ui/primitives/textarea";
 import { FormField } from "@/shared/ui/FormField";
 import { Button } from "@/shared/ui/primitives/button";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function MaterialView({
   toolbar,
@@ -51,6 +52,7 @@ export function MaterialView({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  const confirm = useConfirm();
   const selected =
     pageData.content.find((item) => item.id === selectedId) ??
     pageData.content[0];
@@ -147,8 +149,15 @@ export function MaterialView({
                   <DetailActionButton
                     icon={Trash2}
                     tone="danger"
-                    onClick={() => {
-                      if (!window.confirm("이 자재를 삭제할까요?")) return;
+                    onClick={async () => {
+                      if (
+                        !(await confirm({
+                          title: "이 자재를 삭제할까요?",
+                          confirmLabel: "삭제",
+                          tone: "destructive",
+                        }))
+                      )
+                        return;
                       void onDelete(selected.id).catch((error: Error) => {
                         window.alert(error.message);
                       });
