@@ -46,6 +46,11 @@ export function useRuntimeContext() {
   return value.businessContext;
 }
 
+/** For chrome such as the header that must still render without a business context. */
+export function useOptionalRuntimeContext() {
+  return useContext(RuntimeContextValue)?.businessContext ?? null;
+}
+
 export function useAppEnvironment() {
   const value = useContext(RuntimeContextValue);
   if (!value) {

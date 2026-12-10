@@ -6,12 +6,14 @@ import { CalendarDays, List } from "lucide-react";
 import { useUrlSearchParamsWriter } from "@/shared/lib/useUrlSearchParamsWriter";
 import { DataTableCreateButton } from "@/shared/ui/DataTableCreateButton";
 import {
+  businessMonth,
   readWorkRecordUrlState,
   setWorkWorkspaceView,
   type WorkWorkspaceView,
 } from "../lib/workRecordUrlState";
 import { useWorkRecordInvalidation } from "../model/useWorkRecordInvalidation";
 import { WorkOperationCalendarView } from "./calendar/WorkOperationCalendarView";
+import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import { WorkOperationListView } from "./list/WorkOperationListView";
 import { WorkOperationRegistrationDialog } from "./registration/WorkOperationRegistrationDialog";
 
@@ -20,7 +22,11 @@ export function WorkRecordPage() {
   const [showOperationForm, setShowOperationForm] = useState(false);
   const searchParams = useSearchParams();
   const writeUrlParams = useUrlSearchParamsWriter();
-  const urlState = readWorkRecordUrlState(searchParams);
+  const { businessDate } = useRuntimeContext();
+  const urlState = readWorkRecordUrlState(
+    searchParams,
+    businessMonth(businessDate),
+  );
 
   function changeView(view: WorkWorkspaceView) {
     writeUrlParams((params) => {

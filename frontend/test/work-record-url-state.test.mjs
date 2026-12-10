@@ -4,6 +4,7 @@ import {
   createNormalizedWorkRecordSearchParams,
   createServerSearchParamReader,
   needsWorkRecordUrlNormalization,
+  businessMonth,
   readWorkRecordUrlState,
   writeWorkListFilterParams,
   writeWorkWorkspaceFilterParams,
@@ -224,4 +225,13 @@ test("filter updates remove stale correction conditions without changing other f
   writeWorkListFilterParams(params, state.filters);
   assert.equal(params.has("hasCorrections"), false);
   assert.equal(params.get("status"), "COMPLETED");
+});
+
+test("work record default month follows the farm business date", () => {
+  assert.equal(businessMonth("2026-12-31"), "2026-12");
+  const state = readWorkRecordUrlState(
+    new URLSearchParams({ view: "CALENDAR" }),
+    businessMonth("2027-01-01"),
+  );
+  assert.equal(state.month, "2027-01");
 });

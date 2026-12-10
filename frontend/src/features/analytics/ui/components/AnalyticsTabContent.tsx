@@ -15,6 +15,8 @@ import {
   SalesTrendChart,
 } from "./AnalyticsCharts";
 import { InsightsPanel, SlipTable } from "./AnalyticsTables";
+import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
+import { isWorkReviewDue } from "../../lib/analyticsDateRange";
 import { formatWon } from "./AnalyticsSummary";
 
 export function AnalyticsTabContent({
@@ -313,6 +315,7 @@ function SpaceTab({ props }: { props: AnalyticsPageProps }) {
 }
 
 function WorkTab({ props }: { props: AnalyticsPageProps }) {
+  const { businessDate } = useRuntimeContext();
   const workAnalytics = props.workAnalytics;
   const values = workAnalytics?.workTypeCounts ?? [];
   const sortedRecords = workAnalytics?.recentRecords ?? [];
@@ -320,7 +323,7 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
   const statusCount = workAnalytics?.statusCount ?? 0;
   const latestWorkDate = workAnalytics?.latestWorkDate ?? null;
   const reviewHouses = props.mapData.houses
-    .filter((house) => requiresReview(house.latestWorkDate))
+    .filter((house) => isWorkReviewDue(house.latestWorkDate, businessDate))
     .sort((left, right) => {
       const leftDate = left.latestWorkDate ?? "";
       const rightDate = right.latestWorkDate ?? "";
@@ -476,14 +479,6 @@ function partnerTypeLabel(type: PartnerAnalyticsStat["partnerType"]) {
       AUCTION_HOUSE: "경매장",
     }[type] ?? type
   );
-}
-
-function requiresReview(latestWorkDate: string | null) {
-  if (!latestWorkDate) return true;
-  const latest = new Date(`${latestWorkDate}T00:00:00`);
-  const threshold = new Date();
-  threshold.setDate(threshold.getDate() - 30);
-  return latest < threshold;
 }
 
 function formatTargetType(
