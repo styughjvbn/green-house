@@ -437,8 +437,8 @@ function MatchingWorkspace({
       setPicked(new Map());
       setNotice(
         confirmation.allocations.length === 1
-          ? `출하 품목 #${confirmation.allocations[0].lotId}에 1건을 연결했습니다.`
-          : `${confirmation.allocations.length}개 출하 품목에 ${formatAmount(confirmed.values?.quantity)}분을 배분했습니다.`,
+          ? `#${confirmation.allocations[0].lotId} · 1건 연결 완료`
+          : `${confirmation.allocations.length}개 품목 · ${formatAmount(confirmed.values?.quantity)}분 배분 완료`,
       );
       await refreshMatching();
     },
@@ -464,9 +464,7 @@ function MatchingWorkspace({
     },
     onSuccess: async (receipt) => {
       setPicked(new Map());
-      setNotice(
-        `출하 품목 #${lotId}에 ${receipt.confirmedCount ?? 0}건을 연결했습니다.`,
-      );
+      setNotice(`#${lotId} · ${receipt.confirmedCount ?? 0}건 연결 완료`);
       await refreshMatching();
     },
     onError: () => {
@@ -491,8 +489,7 @@ function MatchingWorkspace({
   const pending = mutation.isPending || resultConfirmation.isPending;
   const directBusy = directId !== null && !lotDetail.isError;
   const selectionError = (() => {
-    if (reviewStale)
-      return "결과가 변경되었습니다. 선택을 해제한 뒤 다시 선택해 주세요.";
+    if (reviewStale) return "결과 변경됨 · 다시 선택하세요";
     if (
       valid ||
       !currentLot ||
@@ -503,9 +500,9 @@ function MatchingWorkspace({
 
     const available = candidate?.availableQuantity ?? currentLot.waiting ?? 0;
     if (quantity > available)
-      return `선택 수량이 출하 품목의 연결 가능 수량보다 ${formatAmount(quantity - available)}분 많습니다.`;
+      return `연결 가능 수량 ${formatAmount(quantity - available)}분 초과`;
 
-    return "선택한 결과의 판독값과 출하 품목의 출하일을 확인해 주세요.";
+    return "결과 판독값과 출하일을 확인하세요";
   })();
 
   function confirmSelection() {
@@ -618,7 +615,7 @@ function MatchingWorkspace({
         notice={
           notice ||
           (picked.size === maxSelections
-            ? `한 번에 ${picked.size}건까지 선택할 수 있습니다.`
+            ? `최대 ${picked.size}건 선택 가능`
             : undefined)
         }
         manualAction={
@@ -670,9 +667,7 @@ function MatchingWorkspace({
           onSubmit={async (payload) => {
             await onManualResult(directId, payload);
             setPicked(new Map());
-            setNotice(
-              `출하 품목 #${directId}에 직접 입력한 결과를 저장했습니다.`,
-            );
+            setNotice(`#${directId} · 직접 입력 완료`);
           }}
         />
       )}
