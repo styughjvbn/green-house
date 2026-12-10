@@ -5,6 +5,37 @@ resources:
   - ../../base
   - network-policy.yaml
 patches:
+  # Only production reads the fax-backup originals.
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolume
+      metadata:
+        name: green-house-fax-originals
+      $patch: delete
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: green-house-fax-originals
+        namespace: green-house
+      $patch: delete
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: green-house-backend
+        namespace: green-house
+      spec:
+        template:
+          spec:
+            volumes:
+              - name: fax-originals
+                $patch: delete
+            containers:
+              - name: backend
+                volumeMounts:
+                  - mountPath: /mnt/fax-originals
+                    $patch: delete
   # Use the existing demo claim with the cluster's default StorageClass.
   - target:
       kind: PersistentVolumeClaim

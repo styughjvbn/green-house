@@ -81,11 +81,11 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 
 fax-backup의 OCR 워커 배포와 `fax_ingest` 스키마 설치를 먼저 완료한다. Green House 백엔드에 `SALES_AUCTION_FAX_JDBC_URL`(PostgreSQL JDBC URL), `SALES_AUCTION_FAX_USERNAME`, `SALES_AUCTION_FAX_PASSWORD`를 설정한다. 전용 로그인에는 fax-backup의 `fax_ingest_reader` 역할을 부여하고 자격 증명은 백엔드 Secret에 보관한다. 연결 설정은 선택 사항이며, 데모 모드에서는 팩스 조회 연결을 열지 않는다. 백엔드는 `fax_ingest.fax_ocr_latest`에서 새 결과를 주기적으로 가져온다. 수집 기본 간격은 30초이며, 가져온 행은 Green House DB의 V46 원장에 보존한다.
 
-경매 결과 화면에서 팩스 원본 사진을 열려면 fax-backup과 동일한 원본을 Green House 백엔드에 읽기 전용으로 마운트하고 `SALES_AUCTION_FAX_ORIGINALS_ROOT`에 마운트 경로를 설정한다. 로컬 개발에서 `/mnt/fax-originals`를 사용하면 먼저 `findmnt -M /mnt/fax-originals`로 실제 마운트를 확인한다. 디렉터리 구조는 `<문서 ID>/fax.tif` 또는 `<문서 ID>/fax.tiff`다. 결과 수집은 원본 마운트와 독립적이며 마운트가 없으면 원본 결과지 창에서 조회 안내를 표시한다.
+경매 결과 화면에서 팩스 원본 사진을 열려면 fax-backup과 동일한 원본을 Green House 백엔드에 읽기 전용으로 마운트하고 `SALES_AUCTION_FAX_ORIGINALS_ROOT`에 마운트 경로를 설정한다. 로컬 개발에서 `/mnt/fax-originals`를 사용하면 먼저 `findmnt -M /mnt/fax-originals`로 실제 마운트를 확인한다. 디렉터리 구조는 `<문서 ID>/fax.tif` 또는 `<문서 ID>/fax.tiff`다. 결과 수집은 원본 마운트와 독립적이며 마운트가 없으면 원본 결과지 창에서 조회 안내를 표시한다. 운영 k3s는 `k8s/base/fax-originals-volume.yaml`의 정적 PV로 `green-house-ingestion`의 `enfax-backups-nfs` 경로를 `/mnt/fax-originals`에 읽기 전용으로 마운트한다. 원본 파일은 gid 1000 그룹 읽기 권한이므로 backend Pod에 `supplementalGroups: [1000]`을 둔다. 원본 PVC를 다시 만들면 PV의 `subDir`과 `volumeHandle`을 새 경로로 갱신한다.
 
 ### aT 난 경매 실적 수집
 
-운영 DB의 활성 경매장 거래처 ID를 확인해 `SALES_AUCTION_AT_GOYANG_PARTNER_ID`, `SALES_AUCTION_AT_BUSAN_PARTNER_ID`, `SALES_AUCTION_AT_YANGJAE_PARTNER_ID`, `SALES_AUCTION_AT_EUMSEONG_PARTNER_ID`에 매핑한 뒤 `SALES_AUCTION_AT_ENABLED=true`를 설정한다. ID가 0인 경매장은 수집 대상에서 제외한다. 기본값은 비활성이며 데모에서는 설정값과 관계없이 수집하지 않는다.
+운영 DB의 활성 경매장 거래처 ID를 확인해 `SALES_AUCTION_AT_GOYANG_PARTNER_ID`, `SALES_AUCTION_AT_BUSAN_PARTNER_ID`, `SALES_AUCTION_AT_YANGJAE_PARTNER_ID`, `SALES_AUCTION_AT_EUMSEONG_PARTNER_ID`에 매핑한 뒤 `SALES_AUCTION_AT_ENABLED=true`를 설정한다. ID가 0인 경매장은 수집 대상에서 제외한다. 운영 매핑은 `k8s/base/configmap.yaml`에 둔다. 기본값은 비활성이며 데모에서는 설정값과 관계없이 수집하지 않는다.
 
 기본 일정은 한국시간 매일 06:30·14:30이다. `SALES_AUCTION_AT_CRON`으로 변경할 수 있다. 백엔드에서 `flower.at.or.kr`로 HTTPS 연결이 필요하다. 각 실행은 경매장별 최근 7일 통계를 조회하며, 당일 실적이 없거나 통계 조회가 실패한 양재·부산(엄궁)·음성은 당일 실시간 실적도 조회한다. 고양은 aT가 실시간 경매 정보를 제공하지 않아 통계만 조회한다. 작업 로그에서 조회 실패의 경매장과 날짜를 확인한다. Python 스크립트 `scripts/check_orchid_auction.py`는 수동 확인용이다.
 
