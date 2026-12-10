@@ -247,7 +247,8 @@ class RepotWorkOperationIntegrationTests extends AbstractBackendIntegrationTest 
         .perform(get("/api/orchid-groups/{id}/work-history", resultId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data", hasSize(1)))
-        .andExpect(jsonPath("$.data[0].workOperationId").value(operationId));
+        .andExpect(jsonPath("$.data[0].workOperationId").value(operationId))
+        .andExpect(jsonPath("$.data[0].workTypeCode").value("REPOT"));
   }
 
   @Test

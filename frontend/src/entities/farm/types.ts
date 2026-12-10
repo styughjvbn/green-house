@@ -412,6 +412,7 @@ export type OrchidGroupWorkHistory = {
   sourceKind: "WORK_OPERATION" | "WORK_OPERATION_EFFECT";
   workOperationId: number;
   workTypeId: number | null;
+  workTypeCode: string | null;
   workType: string;
   title: string;
   workDate: string;

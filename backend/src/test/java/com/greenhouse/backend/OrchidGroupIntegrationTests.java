@@ -535,6 +535,7 @@ class OrchidGroupIntegrationTests extends FarmFixtureIntegrationTest {
         .perform(get("/api/orchid-groups/{id}/work-history", createdId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data[0].workType").value("자리 이동"))
+        .andExpect(jsonPath("$.data[0].workTypeCode").value("MOVEMENT"))
         .andExpect(jsonPath("$.data[0].sourceKind").value("WORK_OPERATION"));
 
     mockMvc

@@ -5183,6 +5183,7 @@ export interface components {
             /** Format: int64 */
             workOperationId?: number;
             workType?: string;
+            workTypeCode?: string;
             /** Format: int64 */
             workTypeId?: number;
             worker?: string;

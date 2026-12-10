@@ -1409,6 +1409,8 @@ components:
           format: int64
         workType:
           type: string
+        workTypeCode:
+          type: string
         workTypeId:
           type: integer
           format: int64

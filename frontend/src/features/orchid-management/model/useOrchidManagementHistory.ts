@@ -322,11 +322,13 @@ function createWorkRecordSummary(
     latestRecords: sortedRecords.slice(0, 5),
     latestByType: {
       pesticide:
-        sortedRecords.find((record) => record.workType === "농약") ?? null,
+        sortedRecords.find((record) => record.workTypeCode === "PESTICIDE") ??
+        null,
       fertilizer:
-        sortedRecords.find((record) => record.workType === "비료") ?? null,
+        sortedRecords.find((record) => record.workTypeCode === "FERTILIZER") ??
+        null,
       repot:
-        sortedRecords.find((record) => record.workType === "분갈이") ?? null,
+        sortedRecords.find((record) => record.workTypeCode === "REPOT") ?? null,
     },
   };
 }
