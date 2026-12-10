@@ -7,10 +7,17 @@ import {
   PottingExecutionForm,
   type PottingExecutionValues,
 } from "@/entities/farm/ui/PottingExecutionForm";
-import { WorkRecordVarietyNavigation } from "@/shared/ui/WorkRecordVarietyNavigation";
+import { WorkRecordVarietyNavigation } from "../../common/WorkRecordVarietyNavigation";
 import { createUuid } from "@/shared/lib/id";
 import type { InboundPottingExecutionPayload } from "../../../api/workRecordApi";
 import type { InboundPottingCandidate } from "../../../model/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
+import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function PottingWorkRecordDialog({
   candidates,
@@ -27,6 +34,7 @@ export function PottingWorkRecordDialog({
   onClose: () => void;
   onSubmit: (executions: InboundPottingExecutionPayload[]) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const groups = useMemo(
     () => groupCandidatesByVariety(candidates),
     [candidates],
@@ -39,11 +47,8 @@ export function PottingWorkRecordDialog({
   const [error, setError] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
 
-  function requestClose() {
-    if (
-      !isDirty ||
-      window.confirm("작성 중인 내용이 초기화됩니다. 닫을까요?")
-    ) {
+  async function requestClose() {
+    if (!isDirty || (await confirm(DISCARD_DRAFT_CONFIRM))) {
       onClose();
     }
   }
@@ -82,24 +87,26 @@ export function PottingWorkRecordDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={() => {
-        if (!isDirty) onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="포트 작업 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault();
+        }}
       >
+        <DialogTitle className="sr-only">포트 작업 결과 입력</DialogTitle>
         <header className="flex items-end justify-between border-b p-2">
           <div className="flex gap-2">
-            <h3 className="font-bold text-[#17251b]">포트 작업 결과 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <h3 className="font-bold text-foreground">포트 작업 결과 입력</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
               모든 결과 입력을 완료한 뒤 작업 기록을 저장합니다.
             </p>
           </div>
@@ -117,7 +124,7 @@ export function PottingWorkRecordDialog({
                 <section
                   className={
                     group.candidates.length > 1
-                      ? "rounded-lg border border-[#dfe5df] p-4"
+                      ? "rounded-lg border border-border p-4"
                       : undefined
                   }
                   key={candidate.id}
@@ -174,7 +181,7 @@ export function PottingWorkRecordDialog({
         </div>
         <footer className="border-t bg-white p-2">
           {error ? (
-            <p className="mb-3 rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="mb-3 rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}
@@ -185,8 +192,7 @@ export function PottingWorkRecordDialog({
               onSelect={setActiveKey}
             />
             {activeGroup?.candidates.map((candidate, index) => (
-              <button
-                className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              <Button
                 disabled={saving}
                 form={`potting-record-${candidate.id}`}
                 key={candidate.id}
@@ -195,16 +201,17 @@ export function PottingWorkRecordDialog({
                 {activeGroup.candidates.length > 1
                   ? `입고 결과 ${index + 1} 입력 완료`
                   : "현재 품종 입력 완료"}
-              </button>
+              </Button>
             ))}
-            <button
-              className="ml-2 rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
+            <Button
+              variant="outline"
+              className="ml-2"
               disabled={saving}
               type="button"
               onClick={requestClose}
             >
               취소
-            </button>
+            </Button>
             <button
               className="rounded-md bg-[#0f6f35] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
               disabled={saving || executions.size !== candidates.length}
@@ -215,8 +222,8 @@ export function PottingWorkRecordDialog({
             </button>
           </div>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

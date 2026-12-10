@@ -95,13 +95,13 @@ function SummaryCard({
   const color = toneText(accent);
 
   return (
-    <div className="min-h-20 rounded-lg border border-[#dfe5dc] bg-white p-3 shadow-sm">
+    <div className="min-h-20 rounded-lg border border-border bg-white p-3 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-[#435047]">{label}</p>
-          <p className="mt-1 text-3xl font-bold text-[#17251b]">
+          <p className="mt-1 text-3xl font-bold text-foreground">
             <span className={color}>{value}</span>
-            <span className="ml-1 text-sm font-medium text-[#344138]">
+            <span className="ml-1 text-sm font-medium text-foreground-subtle">
               {unit}
             </span>
           </p>
@@ -123,7 +123,7 @@ function SummaryCard({
       ) : (
         <div className="mt-2 flex items-center justify-between text-xs font-semibold">
           <span className="text-[#5c6a60]">지난주 대비</span>
-          <span className="text-[#159447]">▲ {change}</span>
+          <span className="text-primary">▲ {change}</span>
         </div>
       )}
     </div>

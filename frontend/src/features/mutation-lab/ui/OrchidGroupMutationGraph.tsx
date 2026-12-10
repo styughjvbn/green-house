@@ -57,7 +57,7 @@ export function OrchidGroupMutationGraph({
 
   return (
     <section className="overflow-hidden rounded-md border border-[#cadaca] bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e1e8df] bg-[#f4f8f3] px-4 py-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-muted px-4 py-3">
         <div>
           <div className="flex items-center gap-2 text-[#1d6f3a]">
             <GitFork className="h-5 w-5" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function OrchidGroupMutationGraph({
               난 묶음 #{orchidGroupId} Mutation·계보 그래프
             </h2>
           </div>
-          <p className="mt-1 text-xs text-[#637067]">
+          <p className="mt-1 text-xs text-neutral">
             상태 revision 사이에 Mutation을 배치하고, 구조 변경의 분기·합류와
             보정 관계를 함께 표시합니다.
           </p>
@@ -94,7 +94,7 @@ export function OrchidGroupMutationGraph({
           ) : null}
           <GraphLegend />
           <div
-            className="h-[38rem] min-w-0 bg-[#f8faf7]"
+            className="h-[38rem] min-w-0 bg-muted"
             aria-label="난 묶음 Mutation과 계보 node-edge 그래프"
           >
             <ReactFlow
@@ -137,13 +137,13 @@ function StateNode({ data }: NodeProps<MutationFlowNode>) {
     >
       <Handle type="target" position={Position.Left} />
       <Handle type="source" position={Position.Right} />
-      <div className={`h-1.5 ${root ? "bg-[#159447]" : "bg-[#4b83b6]"}`} />
+      <div className={`h-1.5 ${root ? "bg-primary" : "bg-[#4b83b6]"}`} />
       <div className="p-3">
         <div className="flex items-start justify-between gap-2">
           <strong className="text-sm text-[#213429]">
             난 묶음 #{data.orchidGroupId}
           </strong>
-          <span className="shrink-0 rounded bg-[#eef4ed] px-1.5 py-0.5 text-[10px] font-bold text-[#526558]">
+          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-[#526558]">
             r{data.stateRevision}
           </span>
         </div>
@@ -152,7 +152,7 @@ function StateNode({ data }: NodeProps<MutationFlowNode>) {
             <p className="mt-1 truncate font-semibold text-[#405247]">
               품종 {state.varietyName ?? state.genus ?? "정보 없음"}
             </p>
-            <p className="mt-1 truncate text-[#657269]">
+            <p className="mt-1 truncate text-neutral">
               상태 {state.status ?? "정보 없음"}
             </p>
             <div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -166,13 +166,13 @@ function StateNode({ data }: NodeProps<MutationFlowNode>) {
                 )}
               />
             </div>
-            <p className="mt-3 flex items-center gap-1 border-t border-[#e6ebe4] pt-2 text-[#607067]">
+            <p className="mt-3 flex items-center gap-1 border-t border-[#e6ebe4] pt-2 text-neutral">
               <MapPin className="h-3 w-3" aria-hidden="true" />
               {formatMutationGraphLocation(data.location)}
             </p>
           </>
         ) : (
-          <p className="mt-3 rounded bg-[#fff0ee] px-2 py-3 text-center font-bold text-[#a44b42]">
+          <p className="mt-3 rounded bg-destructive-soft px-2 py-3 text-center font-bold text-[#a44b42]">
             삭제된 terminal 상태
           </p>
         )}
@@ -212,7 +212,7 @@ function MutationNode({ data }: NodeProps<MutationFlowNode>) {
           {DOMAIN_LABELS[data.sourceDomain ?? ""] ?? data.sourceDomain}
         </p>
         {data.workOperation ? (
-          <div className="mt-3 rounded-md border border-[#d9e5d8] bg-[#f3f8f2] px-2 py-2 text-[#31533a]">
+          <div className="mt-3 rounded-md border border-[#d9e5d8] bg-secondary px-2 py-2 text-[#31533a]">
             <p className="font-bold">{data.workOperation.workType}</p>
             <p className="mt-0.5 line-clamp-2 leading-4">
               {data.workOperation.title}
@@ -244,7 +244,7 @@ function ResultJunctionNode() {
 
 function GraphLegend() {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[#e7ece5] px-4 py-2 text-[11px] font-semibold text-[#647168]">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[#e7ece5] px-4 py-2 text-[11px] font-semibold text-neutral">
       <LegendMark color="#159447" label="선택 난 묶음 상태" />
       <LegendMark color="#4b83b6" label="연결 난 묶음 상태" />
       <LegendMark color="#d18412" label="Mutation" />
@@ -276,7 +276,7 @@ function LegendMark({
 
 function Metric({ label, value }: { label: string; value?: number | null }) {
   return (
-    <div className="rounded bg-[#f4f7f3] px-2 py-1.5 text-center">
+    <div className="rounded bg-muted px-2 py-1.5 text-center">
       <span className="block text-[10px] text-[#77837a]">{label}</span>
       <strong className="text-[#304437]">
         {value == null ? "-" : `${value}분`}
@@ -393,7 +393,7 @@ function GraphMessage({
   return (
     <div
       className={`px-4 py-14 text-center text-sm font-semibold ${
-        tone === "error" ? "text-[#a33b32]" : "text-[#69756c]"
+        tone === "error" ? "text-[#a33b32]" : "text-muted-foreground"
       }`}
     >
       {children}

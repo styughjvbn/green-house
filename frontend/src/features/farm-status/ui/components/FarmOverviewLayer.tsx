@@ -45,10 +45,10 @@ function HouseSummaryBlock({
 
   return (
     <button
-      className={`group relative flex h-40 min-w-0 flex-col items-center rounded-t-md rounded-b-lg border bg-[#f7f8f5] px-1 pt-6 pb-2 text-left shadow-[0_7px_10px_rgba(37,72,39,0.26)] transition hover:translate-y-[-2px] lg:h-56 ${
+      className={`group relative flex h-40 min-w-0 flex-col items-center rounded-t-md rounded-b-lg border bg-muted px-1 pt-6 pb-2 text-left shadow-[0_7px_10px_rgba(37,72,39,0.26)] transition hover:translate-y-[-2px] lg:h-56 ${
         selected
           ? "border-[#1d6ff2] bg-[#dcecff] ring-3 ring-[#2f80ff]"
-          : "border-[#cfd8cc]"
+          : "border-input"
       }`}
       onClick={onSelect}
       type="button"
@@ -67,7 +67,7 @@ function HouseSummaryBlock({
       <span
         className={`absolute bottom-3 h-3.5 w-3.5 rounded-full ${hasWarning ? "bg-[#f59e0b]" : "bg-[#20a64d]"}`}
       />
-      <span className="mt-1 text-[11px] font-semibold text-[#314037]">
+      <span className="mt-1 text-[11px] font-semibold text-foreground-subtle">
         {house.orchidGroupCount}묶음
       </span>
     </button>

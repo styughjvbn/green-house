@@ -2,6 +2,12 @@
 import { X } from "lucide-react";
 import type { BusinessPartnerForm } from "../../model/types";
 import { TextField } from "../common/FormFields";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function BusinessPartnerCreateForm({
   form,
@@ -20,25 +26,26 @@ export function BusinessPartnerCreateForm({
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col rounded-md bg-white shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="거래처 등록"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1001] flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col rounded-md bg-white shadow-xl"
+        overlayClassName="z-[1000] bg-black/35"
+        showCloseButton={false}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
+        <DialogTitle className="sr-only">거래처 등록</DialogTitle>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">거래처</p>
             <h2 className="mt-1 text-xl font-semibold">거래처 등록</h2>
           </div>
           <button
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-muted"
             type="button"
             onClick={onClose}
             aria-label="닫기"
@@ -54,7 +61,7 @@ export function BusinessPartnerCreateForm({
           <label className="block text-sm font-semibold text-[#415047]">
             거래처 유형
             <select
-              className="mt-1 h-10 w-full rounded-md border border-[#cfd7cd] bg-white px-3 text-sm"
+              className="mt-1 h-10 w-full rounded-md border border-input bg-white px-3 text-sm"
               value={form.partnerType}
               onChange={(event) =>
                 onChange(
@@ -96,15 +103,11 @@ export function BusinessPartnerCreateForm({
             value={form.memo}
             onChange={(value) => onChange("memo", value)}
           />
-          <button
-            className="w-full rounded-md bg-[#159447] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            disabled={saving}
-            type="submit"
-          >
+          <Button className="h-10 w-full" disabled={saving} type="submit">
             {saving ? "저장 중" : "거래처 저장"}
-          </button>
+          </Button>
         </form>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

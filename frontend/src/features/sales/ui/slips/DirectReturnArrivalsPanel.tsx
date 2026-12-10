@@ -8,7 +8,7 @@ import type {
   DirectArrivalCancellationPayload,
 } from "../../api/directChangeTypes";
 const buttonClass =
-  "rounded-md border border-[#d9e0d8] bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
+  "rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
 export function DirectReturnArrivalsPanel({
   query,
   page,
@@ -81,7 +81,7 @@ export function DirectReturnArrivalsPanel({
                     도착 취소 정정
                   </button>
                 </div>
-                <p className="text-xs text-[#68756c]">
+                <p className="text-xs text-muted-foreground">
                   {arrival.recordOnly
                     ? "재고 반영 없이 기록만 등록"
                     : `생성 난 묶음 #${arrival.orchidGroupId}`}

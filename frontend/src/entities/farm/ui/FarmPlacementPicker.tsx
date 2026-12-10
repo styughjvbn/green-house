@@ -14,6 +14,14 @@ import { useFarmBedViewportCache } from "@/entities/farm/model/useFarmBedViewpor
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 type ResolvedZone = {
   house: House;
@@ -55,14 +63,14 @@ export function FarmPlacementField({
       <label className="space-y-1 text-xs font-semibold text-[#425047]">
         <span>{fieldLabel}</span>
         <button
-          className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[#d7ddd8] bg-white px-3 text-left text-sm font-semibold text-[#17251b] transition outline-none hover:border-[#159447] focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+          className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[#d7ddd8] bg-white px-3 text-left text-sm font-semibold text-foreground transition outline-none hover:border-primary focus:border-primary focus:ring-1 focus:ring-primary"
           type="button"
           onClick={() => setOpen(true)}
         >
           <span className={value ? "" : "text-[#7d887f]"}>
             {value?.label ?? buttonPlaceholder}
           </span>
-          <MapPin className="h-4 w-4 shrink-0 text-[#159447]" />
+          <MapPin className="h-4 w-4 shrink-0 text-primary" />
         </button>
       </label>
 
@@ -186,37 +194,39 @@ export function FarmPlacementPickerDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-md bg-white shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label={dialogTitle}
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[90vh] max-w-7xl flex-col overflow-hidden rounded-md bg-white shadow-xl"
+        overlayClassName="z-[1300] bg-black/35"
+        showCloseButton={false}
       >
-        <header className="flex items-center justify-between border-b border-[#e1e7df] px-4 py-2">
+        <DialogTitle className="sr-only">{dialogTitle}</DialogTitle>
+        <header className="flex items-center justify-between border-b border-border px-4 py-2">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-[#17251b]">
+            <h2 className="text-base font-bold text-foreground">
               {dialogTitle}
             </h2>
-            <p className="text-xs text-[#66736a]">{dialogDescription}</p>
+            <p className="text-xs text-muted-foreground">{dialogDescription}</p>
           </div>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ddd4]"
+          <Button
+            variant="outline"
+            size="icon-sm"
             type="button"
             onClick={onClose}
             aria-label="닫기"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </header>
 
         <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="space-y-4 border-b border-[#e1e7df] bg-[#f8faf7] p-4 lg:border-r lg:border-b-0">
+          <aside className="space-y-4 border-b border-border bg-muted p-4 lg:border-r lg:border-b-0">
             <div className="grid grid-cols-3 gap-2">
               <NumberField
                 label="시작 칸"
@@ -241,11 +251,11 @@ export function FarmPlacementPickerDialog({
               />
             </div>
 
-            <div className="rounded-md border border-[#dde5db] bg-white p-3 text-xs text-[#425047]">
+            <div className="rounded-md border border-border bg-white p-3 text-xs text-[#425047]">
               <p className="font-bold">
                 {selectedLabel || "선택 가능한 구역 없음"}
               </p>
-              <p className="mt-1 text-[#66736a]">
+              <p className="mt-1 text-muted-foreground">
                 초록색은 선택 범위, 노란색은 원본 난 묶음 위치, 흰색은 빈 칸,
                 회색은 이미 사용 중인 칸입니다.
               </p>
@@ -272,23 +282,18 @@ export function FarmPlacementPickerDialog({
                 onSelectCell={selectCell}
               />
             ) : (
-              <div className="rounded-md border border-dashed border-[#d7ddd4] p-8 text-center text-sm text-[#66736a]">
+              <div className="rounded-md border border-dashed border-[#d7ddd4] p-8 text-center text-sm text-muted-foreground">
                 선택 가능한 배치 구역이 없습니다.
               </div>
             )}
           </div>
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-[#e1e7df] px-4 py-3">
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+        <footer className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          </Button>
+          <Button
             disabled={!selected || hasOverlap || submitDisabled}
             type="button"
             onClick={() => {
@@ -304,10 +309,10 @@ export function FarmPlacementPickerDialog({
             }}
           >
             {submitLabel}
-          </button>
+          </Button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -392,8 +397,8 @@ function FarmPlacementBedCarousel({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#66736a]">
-          <Legend color="bg-[#159447]" label="선택" />
+        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted-foreground">
+          <Legend color="bg-primary" label="선택" />
           {excludeOrchidGroupId != null ||
           excludeOrchidGroupIds.length > 0 ||
           referencePlacements.some((item) => item.kind === "SOURCE") ? (
@@ -415,13 +420,13 @@ function FarmPlacementBedCarousel({
           {referencePlacements.some((item) => item.kind === "SAVED_RESULT") ? (
             <Legend color="bg-[#e8f3df]" label="다른 회차 결과" />
           ) : null}
-          <Legend color="bg-[#eef1ed]" label="사용 중" />
+          <Legend color="bg-border-subtle" label="사용 중" />
           <Legend color="bg-white" label="빈 칸" />
         </div>
         <div className="flex items-center gap-2">
           <select
             aria-label="동 이동"
-            className="h-8 rounded-md border border-[#d7ddd4] bg-white px-2 text-xs font-semibold text-[#344138]"
+            className="h-8 rounded-md border border-[#d7ddd4] bg-white px-2 text-xs font-semibold text-foreground-subtle"
             value={bedOrder[activeBedIndex]?.houseId ?? ""}
             onChange={(event) => {
               const nextHouseId = Number(event.target.value);
@@ -436,18 +441,20 @@ function FarmPlacementBedCarousel({
               </option>
             ))}
           </select>
-          <button
+          <Button
             aria-label="이전 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ddd4] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={activeHouseIndex <= 0}
             type="button"
             onClick={() => scrollToHouse(activeHouseIndex - 1)}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
             aria-label="다음 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ddd4] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={
               activeHouseIndex < 0 || activeHouseIndex >= houses.length - 1
             }
@@ -455,13 +462,13 @@ function FarmPlacementBedCarousel({
             onClick={() => scrollToHouse(activeHouseIndex + 1)}
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
       <div ref={emblaRef} className="overflow-hidden">
         <div className="-ml-3 flex touch-pan-y">
-          {bedOrder.map((bedOrderItem, index) => {
+          {bedOrder.map((bedOrderItem) => {
             const bed = bedsById.get(bedOrderItem.id);
             const house = {
               id: bedOrderItem.houseId,
@@ -472,7 +479,7 @@ function FarmPlacementBedCarousel({
                 key={bedOrderItem.id}
                 className="min-w-0 shrink-0 basis-full pl-3 md:basis-1/2 xl:basis-1/3"
               >
-                <section className="min-w-0 rounded-md border border-[#dce5da] bg-[#fbfcfb] p-3">
+                <section className="min-w-0 rounded-md border border-border bg-white p-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h4 className="text-xs font-bold text-[#2d4a35]">
                       {house.number}동 {bedOrderItem.number}다이
@@ -500,7 +507,9 @@ function FarmPlacementBedCarousel({
                         zone={zone}
                         onSelectCell={(cell) => onSelectCell(zone.id, cell)}
                       />
-                    )) ?? <div className="min-h-40 rounded-md bg-[#f1f4f0]" />}
+                    )) ?? (
+                      <div className="min-h-40 rounded-md bg-neutral-soft" />
+                    )}
                   </div>
                 </section>
               </div>
@@ -565,13 +574,13 @@ function ZonePreview({
   return (
     <div
       className={`overflow-hidden rounded-md border bg-white ${
-        selected
-          ? "border-[#159447] ring-2 ring-[#159447]/20"
-          : "border-[#dbe3d9]"
+        selected ? "border-primary ring-2 ring-primary/20" : "border-border"
       }`}
     >
       <div className="flex items-center justify-between border-b border-[#e7ece5] px-2 py-1.5">
-        <p className="truncate text-xs font-bold text-[#17251b]">{zone.name}</p>
+        <p className="truncate text-xs font-bold text-foreground">
+          {zone.name}
+        </p>
         <span className="text-[10px] font-semibold text-[#7b867f]">
           {zone.orchidGroups.length}묶음
         </span>
@@ -602,7 +611,7 @@ function ZonePreview({
                   cellSelected ? "border-[#0c7b38]" : "border-[#b8c6bb]"
                 }`
               : hasBottomBorder
-                ? "border-b border-[#edf1ec]"
+                ? "border-b border-border-subtle"
                 : "";
           const referenceBorderClass = reference
             ? `${startsReference ? "border-t" : ""} ${!continuesReference ? "border-b" : ""} border-x ${
@@ -646,7 +655,7 @@ function ZonePreview({
           return (
             <div className="contents" key={cell}>
               <div
-                className={`relative flex items-center justify-end border-r border-[#edf1ec] pr-1 text-[9px] font-bold text-[#2d5a3b] ${
+                className={`relative flex items-center justify-end border-r border-border-subtle pr-1 text-[9px] font-bold text-[#2d5a3b] ${
                   lastCell ? "" : "border-b"
                 }`}
               >
@@ -657,7 +666,7 @@ function ZonePreview({
                   referenceBorderClass || orchidGroupBorderClass
                 } ${
                   cellSelected
-                    ? "bg-[#159447] text-white"
+                    ? "bg-primary text-white"
                     : reference
                       ? reference.kind === "RESULT"
                         ? "bg-[#dcecff] text-[#20518f] hover:bg-[#c7e0ff]"
@@ -669,8 +678,8 @@ function ZonePreview({
                               ? "bg-[#e8f3df] text-[#2f6334] hover:bg-[#d9ebca]"
                               : "bg-[#fff1b8] text-[#6f5700] hover:bg-[#ffe99a]"
                       : occupied
-                        ? "bg-[#eef1ed] text-[#77817a]"
-                        : "bg-white text-[#425047] hover:bg-[#eef8ef]"
+                        ? "bg-border-subtle text-[#77817a]"
+                        : "bg-white text-[#425047] hover:bg-secondary"
                 }`}
                 type="button"
                 onClick={() => onSelectCell(cell)}
@@ -742,7 +751,7 @@ function Legend({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1">
       <span
-        className={`h-2.5 w-2.5 rounded-sm border border-[#d9e1d8] ${color}`}
+        className={`h-2.5 w-2.5 rounded-sm border border-border ${color}`}
       />
       {label}
     </span>
@@ -771,19 +780,15 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-semibold text-[#425047]">{label}</span>
-      <input
-        className={
-          "h-10 w-full rounded-md border border-[#d7ddd8] bg-white px-3 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
-        }
+    <FormField label={label}>
+      <Input
         max={max}
         min={min}
         type="number"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-    </label>
+    </FormField>
   );
 }
 

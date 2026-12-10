@@ -3,8 +3,6 @@
 import type { House } from "@/entities/farm/types";
 import { PottingExecutionForm } from "@/entities/farm/ui/PottingExecutionForm";
 import { createUuid } from "@/shared/lib/id";
-import { X } from "lucide-react";
-import type { ReactNode } from "react";
 import type { CSSObjectWithLabel, SingleValue } from "react-select";
 import Select from "react-select";
 import { useRef, useState } from "react";
@@ -17,7 +15,7 @@ import type {
   Variety,
 } from "../../model/types";
 import { INBOUND_TYPE_LABELS, toNumber } from "../../lib/inboundUi";
-import { Field, inputClass } from "../common/InventoryPrimitives";
+
 import { PotSizeInput } from "../common/PotSizeInput";
 import { VarietyCreatableFields } from "../common/VarietyCreatableFields";
 import {
@@ -25,6 +23,12 @@ import {
   type InboundPlacementSelection,
 } from "./InboundPlacementPicker";
 import { InboundPlacementTypeField } from "./InboundPlacementTypeField";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { InventoryDialogShell } from "../common/InventoryDialogShell";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function InboundCreateDialog({
   open,
@@ -71,7 +75,11 @@ export function InboundCreateDialog({
     null;
 
   return (
-    <DialogShell title="새 입고 등록" onClose={onClose}>
+    <InventoryDialogShell
+      className="max-w-3xl"
+      title="새 입고 등록"
+      onClose={onClose}
+    >
       <form
         className="mt-4 grid gap-3 md:grid-cols-2"
         onSubmit={(event) => {
@@ -125,18 +133,18 @@ export function InboundCreateDialog({
           });
         }}
       >
-        <Field label="입고일">
-          <input
-            className={inputClass}
+        <FormField label="입고일">
+          <Input
+            className="h-9"
             required
             type="date"
             value={inboundDate}
             onChange={(event) => setInboundDate(event.target.value)}
           />
-        </Field>
-        <Field label="입고 유형">
-          <select
-            className={inputClass}
+        </FormField>
+        <FormField label="입고 유형">
+          <NativeSelect
+            className="h-9"
             value={inboundType}
             onChange={(event) =>
               setInboundType(event.target.value as InboundType)
@@ -147,11 +155,11 @@ export function InboundCreateDialog({
                 {label}
               </option>
             ))}
-          </select>
-        </Field>
-        <Field label="품종 선택 방식">
-          <select
-            className={inputClass}
+          </NativeSelect>
+        </FormField>
+        <FormField label="품종 선택 방식">
+          <NativeSelect
+            className="h-9"
             value={varietyMode}
             onChange={(event) =>
               setVarietyMode(event.target.value as "existing" | "new")
@@ -159,8 +167,8 @@ export function InboundCreateDialog({
           >
             <option value="existing">기존 품종</option>
             <option value="new">새 품종</option>
-          </select>
-        </Field>
+          </NativeSelect>
+        </FormField>
         {varietyMode === "existing" ? (
           <VarietySearchField
             selectedVariety={selectedVariety}
@@ -187,55 +195,55 @@ export function InboundCreateDialog({
         )}
         {flaskType ? (
           <>
-            <Field label="예상 수량">
-              <input
-                className={inputClass}
+            <FormField label="예상 수량">
+              <Input
+                className="h-9"
                 required
                 type="number"
                 value={estimatedQuantity}
                 onChange={(event) => setEstimatedQuantity(event.target.value)}
               />
-            </Field>
-            <Field label="임시 위치">
-              <input
-                className={inputClass}
+            </FormField>
+            <FormField label="임시 위치">
+              <Input
+                className="h-9"
                 value={tempLocation}
                 onChange={(event) => setTempLocation(event.target.value)}
               />
-            </Field>
-            <Field label="포트 작업 예정일">
-              <input
-                className={inputClass}
+            </FormField>
+            <FormField label="포트 작업 예정일">
+              <Input
+                className="h-9"
                 type="date"
                 value={pottingDueDate}
                 onChange={(event) => setPottingDueDate(event.target.value)}
               />
-            </Field>
+            </FormField>
           </>
         ) : (
           <>
-            <Field label="실제 수량">
-              <input
-                className={inputClass}
+            <FormField label="실제 수량">
+              <Input
+                className="h-9"
                 required
                 type="number"
                 value={actualQuantity}
                 onChange={(event) => setActualQuantity(event.target.value)}
               />
-            </Field>
+            </FormField>
             <PotSizeInput
               label="화분 크기"
               value={potSize}
               onChange={setPotSize}
             />
-            <Field label="초기 년생">
-              <input
-                className={inputClass}
+            <FormField label="초기 년생">
+              <Input
+                className="h-9"
                 type="number"
                 value={ageYear}
                 onChange={(event) => setAgeYear(event.target.value)}
               />
-            </Field>
+            </FormField>
             <InboundPlacementField
               houses={houses}
               value={placement}
@@ -250,38 +258,29 @@ export function InboundCreateDialog({
             />
           </>
         )}
-        <Field label="작업자">
-          <input
-            className={inputClass}
+        <FormField label="작업자">
+          <Input
+            className="h-9"
             value={worker}
             onChange={(event) => setWorker(event.target.value)}
           />
-        </Field>
+        </FormField>
         <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
           <span>메모</span>
-          <textarea
-            className="min-h-24 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+          <Textarea
+            className="min-h-24"
             value={memo}
             onChange={(event) => setMemo(event.target.value)}
           />
         </label>
         <div className="flex justify-end gap-2 md:col-span-2">
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
-            type="submit"
-          >
-            저장
-          </button>
+          </Button>
+          <Button type="submit">저장</Button>
         </div>
       </form>
-    </DialogShell>
+    </InventoryDialogShell>
   );
 }
 
@@ -404,8 +403,12 @@ export function InboundPottingDialog({
   if (!open || !record) return null;
 
   return (
-    <DialogShell title="포트 작업 즉시 실행" onClose={onClose}>
-      <p className="rounded-md border border-[#cfe0d2] bg-[#f4f8f3] px-3 py-2 text-sm text-[#526057]">
+    <InventoryDialogShell
+      className="max-w-3xl"
+      title="포트 작업 즉시 실행"
+      onClose={onClose}
+    >
+      <p className="rounded-md border border-[#cfe0d2] bg-muted px-3 py-2 text-sm text-[#526057]">
         완료하면 작업 관리에 포트 작업이 자동으로 기록되고 결과 난 묶음이
         생성됩니다.
       </p>
@@ -425,7 +428,7 @@ export function InboundPottingDialog({
           })
         }
       />
-    </DialogShell>
+    </InventoryDialogShell>
   );
 }
 
@@ -447,9 +450,9 @@ export function CancelDialog({
   if (!open) return null;
 
   return (
-    <DialogShell title={title} onClose={onClose}>
+    <InventoryDialogShell className="max-w-3xl" title={title} onClose={onClose}>
       {description ? (
-        <p className="mt-3 text-sm text-[#657168]">{description}</p>
+        <p className="mt-3 text-sm text-neutral">{description}</p>
       ) : null}
       <form
         className="mt-4 space-y-3"
@@ -460,21 +463,17 @@ export function CancelDialog({
       >
         <label className="space-y-1 text-xs font-semibold text-[#425047]">
           <span>사유</span>
-          <textarea
+          <Textarea
             required
-            className="min-h-24 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+            className="min-h-24"
             value={memo}
             onChange={(event) => setMemo(event.target.value)}
           />
         </label>
         <div className="flex justify-end gap-2">
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             닫기
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#a14545] px-4 py-2 text-sm font-semibold text-white"
             type="submit"
@@ -483,45 +482,6 @@ export function CancelDialog({
           </button>
         </div>
       </form>
-    </DialogShell>
-  );
-}
-
-function DialogShell({
-  title,
-  children,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
-    >
-      <section
-        className="w-full max-w-3xl rounded-md bg-white p-5 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">{title}</h2>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded border border-[#d9dfda]"
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        {children}
-      </section>
-    </div>
+    </InventoryDialogShell>
   );
 }

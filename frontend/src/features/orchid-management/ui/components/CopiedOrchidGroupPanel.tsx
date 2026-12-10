@@ -1,4 +1,5 @@
 import type { BedZone, OrchidGroup } from "@/entities/farm/types";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function CopiedOrchidGroupPanel({
   copiedOrchidGroup,
@@ -17,21 +18,24 @@ export default function CopiedOrchidGroupPanel({
         복사됨: {copiedOrchidGroup.varietyName} / {copiedOrchidGroup.quantity}분
       </span>
       <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          className="rounded-md bg-[#159447] px-2.5 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        <Button
+          size="sm"
+          className="px-2.5"
           disabled={!resolvedZone}
           onClick={onPaste}
           type="button"
         >
           붙여넣기
-        </button>
-        <button
-          className="rounded-md border border-[#cfd8cc] bg-white px-2.5 py-1.5 font-semibold text-[#435047]"
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="px-2.5"
           onClick={onClear}
           type="button"
         >
           Clear
-        </button>
+        </Button>
       </div>
     </div>
   );

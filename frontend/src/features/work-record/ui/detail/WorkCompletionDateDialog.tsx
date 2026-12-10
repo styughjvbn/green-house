@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkCompletionDateDialog({
   title,
@@ -33,10 +34,10 @@ export function WorkCompletionDateDialog({
       >
         <header className="flex items-start justify-between gap-3 border-b p-4">
           <div>
-            <DialogTitle className="font-bold text-[#17251b]">
+            <DialogTitle className="font-bold text-foreground">
               {title}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-[#6a766e]">
+            <DialogDescription className="mt-1 text-sm text-muted-foreground">
               {description}
             </DialogDescription>
           </div>
@@ -51,7 +52,7 @@ export function WorkCompletionDateDialog({
           <label className="block text-sm font-semibold text-[#435047]">
             완료일
             <input
-              className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 font-normal"
+              className="mt-1 w-full rounded-md border border-input bg-white px-3 py-2 font-normal"
               max={businessDate}
               required
               type="date"
@@ -61,15 +62,10 @@ export function WorkCompletionDateDialog({
           </label>
         </div>
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border px-4 py-2 text-sm"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          </Button>
+          <Button
             disabled={!completedDate}
             type="button"
             onClick={() => {
@@ -78,7 +74,7 @@ export function WorkCompletionDateDialog({
             }}
           >
             완료 처리
-          </button>
+          </Button>
         </footer>
       </DialogContent>
     </Dialog>

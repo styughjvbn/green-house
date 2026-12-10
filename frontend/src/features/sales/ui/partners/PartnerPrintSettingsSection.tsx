@@ -10,6 +10,8 @@ import {
   getPartnerSettlementSettings,
   updatePartnerSettlementSettings,
 } from "../../api/salesApi";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function PartnerPrintSettingsSection({
   partner,
@@ -105,7 +107,7 @@ export function PartnerPrintSettingsSection({
     if (embedded) return null;
 
     return (
-      <section className="rounded-md border border-[#d7ddd4] bg-white p-8 text-center text-sm text-[#68756c]">
+      <section className="rounded-md border border-[#d7ddd4] bg-white p-8 text-center text-sm text-muted-foreground">
         인쇄 설정을 확인할 거래처를 선택하세요.
       </section>
     );
@@ -136,7 +138,9 @@ export function PartnerPrintSettingsSection({
       </div>
 
       {loading || !settings ? (
-        <p className="py-8 text-center text-sm text-[#68756c]">불러오는 중</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          불러오는 중
+        </p>
       ) : mode === "edit" ? (
         <form
           className={`${embedded ? "mt-4" : "px-4 pb-4"} space-y-4`}
@@ -145,12 +149,12 @@ export function PartnerPrintSettingsSection({
           {/* TODO: 수납 비활성화 — 전표 등록 마무리 후 연결 예정. 정산 값은 기존 값 그대로 저장한다. */}
           {partner.partnerType === "AUCTION_HOUSE" ? (
             <>
-              <section className="rounded-md border border-[#d9e2d7] bg-[#f7faf6] p-3">
+              <section className="rounded-md border border-[#d9e2d7] bg-muted p-3">
                 <h4 className="text-sm font-bold text-[#26342b]">
                   출하 전표 인쇄
                 </h4>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  <Field label="기본 양식">
+                  <FormField label="기본 양식">
                     <select
                       className={controlClass}
                       value={settings.printTemplate}
@@ -167,8 +171,8 @@ export function PartnerPrintSettingsSection({
                         양재 경매장 출하 양식
                       </option>
                     </select>
-                  </Field>
-                  <Field label="출하자 코드">
+                  </FormField>
+                  <FormField label="출하자 코드">
                     <input
                       className={controlClass}
                       maxLength={50}
@@ -177,8 +181,8 @@ export function PartnerPrintSettingsSection({
                         update("shipperCode", event.target.value || null)
                       }
                     />
-                  </Field>
-                  <Field label="출하자 성명">
+                  </FormField>
+                  <FormField label="출하자 성명">
                     <input
                       className={controlClass}
                       maxLength={100}
@@ -187,7 +191,7 @@ export function PartnerPrintSettingsSection({
                         update("shipperName", event.target.value || null)
                       }
                     />
-                  </Field>
+                  </FormField>
                 </div>
                 <FieldHint tone="muted" className="mt-2">
                   저장한 출하자 정보는 인쇄 시 기본값이며 인쇄 창에서 수정할 수
@@ -196,20 +200,20 @@ export function PartnerPrintSettingsSection({
               </section>
             </>
           ) : (
-            <p className="text-sm text-[#68756c]">
+            <p className="text-sm text-muted-foreground">
               일반 판매 전표는 기본 A5 양식을 사용합니다.
             </p>
           )}
 
           <div className="flex justify-end">
-            <button
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#159447] px-3 text-xs font-semibold text-white disabled:opacity-50"
+            <Button
+              className="gap-1.5 px-3 text-xs"
               type="submit"
               disabled={saving}
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "저장 중" : "설정 저장"}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -231,16 +235,7 @@ export function PartnerPrintSettingsSection({
 }
 
 const controlClass =
-  "mt-1 h-9 w-full rounded-md border border-[#ccd5ca] bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-[#f5f7f4] disabled:text-[#748178]";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-xs font-semibold text-[#526057]">
-      {label}
-      {children}
-    </label>
-  );
-}
+  "mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-[#748178]";
 
 function FieldHint({
   children,
@@ -311,8 +306,8 @@ function ReadField({
 }) {
   return (
     <div className={className}>
-      <p className="text-[11px] font-semibold text-[#68756c]">{label}</p>
-      <p className="mt-1 min-h-[20px] text-sm font-semibold text-[#17251b]">
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 min-h-[20px] text-sm font-semibold text-foreground">
         {displayValue(value)}
       </p>
       {hint ? <p className="mt-1 text-[11px] text-[#7a867d]">{hint}</p> : null}

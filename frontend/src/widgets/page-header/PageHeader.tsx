@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { Bell, CalendarDays, ChevronRight, CloudSun } from "lucide-react";
-import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { CalendarDays, ChevronRight } from "lucide-react";
+import { useOptionalRuntimeContext } from "@/shared/runtime/RuntimeContext";
 
 type PageHeaderProps = {
   title: string;
@@ -19,7 +18,6 @@ type PageHeaderProps = {
   }[];
   notificationCount?: number;
   temperatureLabel?: string;
-  children?: ReactNode;
 };
 
 export function PageHeader({
@@ -29,19 +27,18 @@ export function PageHeader({
   className = "",
   collapsed: _collapsed = false,
   compactSubNavigation,
-  notificationCount = 0,
-  temperatureLabel = "24째C",
-  children,
+  // Kept for the disabled notification/temperature widgets (see TODOs below).
+  notificationCount: _notificationCount = 0,
+  temperatureLabel: _temperatureLabel = "24째C",
 }: PageHeaderProps) {
-  const todayLabel = useSyncExternalStore(
-    subscribeDateLabel,
-    getTodayLabel,
-    getServerDateLabel,
-  );
+  const businessContext = useOptionalRuntimeContext();
+  const todayLabel = businessContext
+    ? formatBusinessDateLabel(businessContext.businessDate)
+    : "";
 
   return (
     <header
-      className={`border-b border-[#edf0ec] bg-white shadow-[0_1px_8px_rgba(31,42,36,0.04)] transition-[margin-left,border-color,box-shadow] duration-200 ease-out ${className}`}
+      className={`border-b border-border-subtle bg-white shadow-[0_1px_8px_rgba(31,42,36,0.04)] transition-[margin-left,border-color,box-shadow] duration-200 ease-out ${className}`}
     >
       <div className="flex min-h-6 items-center justify-between gap-4 px-4 transition-[min-height,padding] duration-200 ease-out md:px-5">
         <div className="flex min-w-0 items-end gap-2">
@@ -53,11 +50,11 @@ export function PageHeader({
                     .join(" · ")}`
                 : breadcrumbs.join(" > ")
             }
-            className="flex min-w-0 items-center gap-1 text-xs text-[#17251b]"
+            className="flex min-w-0 items-center gap-1 text-xs text-foreground"
           >
             {compactSubNavigation ? (
               <>
-                <span className="shrink-0 font-bold text-[#68756d]">
+                <span className="shrink-0 font-bold text-muted-foreground">
                   {title}
                 </span>
                 <ChevronRight
@@ -76,10 +73,10 @@ export function PageHeader({
                       ) : null}
                       <Link
                         href={item.href as Route}
-                        className={`inline-flex !h-[15px] !min-h-0 items-center truncate leading-[15px] hover:text-[#214f31] ${
+                        className={`inline-flex !h-[15px] !min-h-0 items-center truncate leading-[15px] hover:text-accent-foreground ${
                           item.active
-                            ? "font-bold text-[#17251b]"
-                            : "font-medium text-[#68756d]"
+                            ? "font-bold text-foreground"
+                            : "font-medium text-muted-foreground"
                         }`}
                       >
                         {item.label}
@@ -101,8 +98,8 @@ export function PageHeader({
                   <span
                     className={`truncate ${
                       index === breadcrumbs.length - 1
-                        ? "font-bold text-[#17251b]"
-                        : "font-medium text-[#68756d]"
+                        ? "font-bold text-foreground"
+                        : "font-medium text-muted-foreground"
                     }`}
                   >
                     {item}
@@ -114,7 +111,7 @@ export function PageHeader({
 
           {/*
             Deprecated: 넓은 페이지 헤더는 더 이상 사용하지 않는다.
-            <h1 className="truncate text-xl font-bold text-[#17251b] transition-[font-size,line-height] duration-200 ease-out">
+            <h1 className="truncate text-xl font-bold text-foreground transition-[font-size,line-height] duration-200 ease-out">
               {title}
             </h1>
             <p className="max-h-5 max-w-[40rem] translate-y-0 truncate text-sm text-[#7a8680] opacity-100 transition-[max-width,max-height,opacity,transform] duration-200 ease-out">
@@ -162,7 +159,7 @@ export function PageHeader({
       {/*
         Deprecated: 넓은 헤더 하단 영역은 더 이상 사용하지 않는다.
         {children ? (
-          <div className="border-t border-[#edf0ec] px-4 md:px-5">
+          <div className="border-t border-border-subtle px-4 md:px-5">
             {children}
           </div>
         ) : null}
@@ -171,20 +168,14 @@ export function PageHeader({
   );
 }
 
-function subscribeDateLabel() {
-  return () => {};
-}
-
-function getServerDateLabel() {
-  return "";
-}
-
-function getTodayLabel() {
+function formatBusinessDateLabel(businessDate: string) {
+  // businessDate is already the farm-local calendar day; format it as UTC so
+  // the device time zone cannot shift it.
   return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
+    timeZone: "UTC",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     weekday: "short",
-  }).format(new Date());
+  }).format(new Date(`${businessDate}T00:00:00Z`));
 }

@@ -91,7 +91,7 @@ export function BusinessPartnerSelect({
     <div
       className={
         layout === "row"
-          ? "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 border-b border-[#edf0ec] py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
+          ? "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 border-b border-border-subtle py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
           : "min-w-0 space-y-1"
       }
     >

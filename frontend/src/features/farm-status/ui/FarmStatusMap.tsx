@@ -22,7 +22,7 @@ export function FarmStatusMap(props: FarmStatusMapProps) {
   return (
     <div className="relative h-full min-h-0 overflow-hidden">
       {map.errorMessage ? (
-        <div className="absolute top-3 left-1/2 z-[1200] -translate-x-1/2 rounded-md border border-[#c25a3c] bg-[#fff1ec] p-3 text-sm text-[#8f2f19] shadow">
+        <div className="absolute top-3 left-1/2 z-[1200] -translate-x-1/2 rounded-md border border-[#c25a3c] bg-destructive-soft p-3 text-sm text-[#8f2f19] shadow">
           {map.errorMessage}
         </div>
       ) : null}

@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 import type {
   BedZone,
   House,
@@ -177,7 +181,7 @@ export default function SelectedZoneInfo({
             />
           </div>
 
-          <div className="min-w-0 flex-1 border-t border-[#e1e6df] pt-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3">
+          <div className="min-w-0 flex-1 border-t border-border pt-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3">
             {selectedOrchidGroup ? (
               <OrchidGroupActivityView
                 key={selectedOrchidGroup.id}
@@ -219,9 +223,11 @@ function OrchidGroupLineageDetail({
   const transformations = lineage?.transformations ?? [];
 
   return (
-    <div className="mt-3 border-t border-[#e1e6df] pt-3">
+    <div className="mt-3 border-t border-border pt-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-[#344138]">난 묶음 계보</h3>
+        <h3 className="text-sm font-bold text-foreground-subtle">
+          난 묶음 계보
+        </h3>
         {!loading ? (
           <span className="text-xs text-[#6f7b72]">
             실행 {transformations.length} · 직접 연결{" "}
@@ -265,9 +271,9 @@ function LineageTransformation({
   transformation: OrchidGroupLineageTransformation;
 }) {
   return (
-    <section className="rounded-md border border-[#cfe0d0] bg-[#f7fbf6] p-2.5 text-xs">
+    <section className="rounded-md border border-[#cfe0d0] bg-muted p-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-bold text-[#16713a]">
+        <p className="font-bold text-primary-strong">
           {lineageLabel(transformation.relationType)} 실행 · 작업 #
           {transformation.workOperationId}
         </p>
@@ -284,7 +290,7 @@ function LineageTransformation({
       </div>
       <div className="mt-2 grid gap-2 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
         <LineageNodes label="원본" nodes={transformation.sources} />
-        <div className="hidden items-center font-bold text-[#16713a] lg:flex">
+        <div className="hidden items-center font-bold text-primary-strong lg:flex">
           →
         </div>
         <LineageNodes label="결과" nodes={transformation.results} />
@@ -325,8 +331,8 @@ function LineageGroup({
   items: OrchidGroupLineageItem[];
 }) {
   return (
-    <div className="rounded-md border border-[#dce7dc] bg-[#f9fcf8] p-2.5">
-      <p className="text-xs font-bold text-[#16713a]">
+    <div className="rounded-md border border-[#dce7dc] bg-muted p-2.5">
+      <p className="text-xs font-bold text-primary-strong">
         {direction === "SOURCE"
           ? "이 난 묶음의 원본"
           : "이 난 묶음에서 나온 결과"}
@@ -344,15 +350,15 @@ function LineageGroup({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-[#17251b]">
+                  <p className="truncate font-bold text-foreground">
                     {connected.varietyName}
                   </p>
-                  <p className="mt-0.5 text-[#6a766e]">
+                  <p className="mt-0.5 text-muted-foreground">
                     {connected.houseNumber}동 {connected.physicalBedNumber}다이{" "}
                     {connected.bedZoneName} · 현재 {connected.quantity}분
                   </p>
                 </div>
-                <span className="shrink-0 rounded bg-[#edf8ef] px-1.5 py-0.5 font-semibold text-[#16713a]">
+                <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-semibold text-primary-strong">
                   {lineageLabel(item.relationType)}
                 </span>
               </div>
@@ -408,26 +414,13 @@ function OrchidGroupActivityView({
     (lineage?.transformations.length ?? 0);
   const hasDetails = history.length > 0 || lineageLoading || lineageCount > 0;
 
-  useEffect(() => {
-    if (!detailOpen) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDetailOpen(false);
-    };
-
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [detailOpen]);
-
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-xs font-bold text-[#344138]">최근 작업</h3>
+        <h3 className="text-xs font-bold text-foreground-subtle">최근 작업</h3>
         {hasDetails ? (
           <button
-            className="!min-h-0 text-[11px] font-semibold text-[#16713a]"
+            className="!min-h-0 text-[11px] font-semibold text-primary-strong"
             type="button"
             aria-expanded={detailOpen}
             onClick={() => {
@@ -442,11 +435,11 @@ function OrchidGroupActivityView({
         )}
       </div>
       {loading ? (
-        <p className="mt-1 rounded-md bg-[#f5f7f3] px-2 py-0.5 text-xs text-[#5c6a60]">
+        <p className="mt-1 rounded-md bg-muted px-2 py-0.5 text-xs text-[#5c6a60]">
           최근 작업 확인 중
         </p>
       ) : history.length === 0 ? (
-        <p className="mt-1 rounded-md bg-[#f5f7f3] px-2 py-0.5 text-xs text-[#5c6a60]">
+        <p className="mt-1 rounded-md bg-muted px-2 py-0.5 text-xs text-[#5c6a60]">
           등록된 작업 없음
         </p>
       ) : (
@@ -457,102 +450,86 @@ function OrchidGroupActivityView({
         </ul>
       )}
 
-      {detailOpen
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/20 p-4"
-              role="presentation"
-              onMouseDown={() => setDetailOpen(false)}
+      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <DialogContent
+          aria-busy={historyPageLoading}
+          aria-describedby={undefined}
+          className="flex max-h-[min(32rem,calc(100dvh-2rem))] max-w-md flex-col rounded-md border border-input p-3"
+          data-history-page={historyPage?.page ?? ""}
+          data-history-total-pages={historyPage?.totalPages ?? ""}
+          data-testid="history-detail"
+          overlayClassName="bg-black/20"
+          showCloseButton={false}
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3">
+            <DialogTitle className="text-sm font-bold text-foreground">
+              난 묶음 상세
+            </DialogTitle>
+            <button
+              className="text-xs font-semibold text-[#5c6a60]"
+              type="button"
+              onClick={() => setDetailOpen(false)}
             >
-              <section
-                aria-busy={historyPageLoading}
-                className="flex max-h-[min(32rem,calc(100dvh-2rem))] w-full max-w-md flex-col rounded-md border border-[#cfd8cc] bg-white p-3 shadow-xl"
-                data-history-page={historyPage?.page ?? ""}
-                data-history-total-pages={historyPage?.totalPages ?? ""}
-                data-testid="history-detail"
-                role="dialog"
-                aria-modal="true"
-                aria-label="난 묶음 상세"
-                onMouseDown={(event) => event.stopPropagation()}
-              >
-                <div className="flex shrink-0 items-center justify-between gap-3">
-                  <p className="text-sm font-bold text-[#17251b]">
-                    난 묶음 상세
-                  </p>
-                  <button
-                    className="text-xs font-semibold text-[#5c6a60]"
-                    type="button"
-                    onClick={() => setDetailOpen(false)}
-                  >
-                    닫기
-                  </button>
-                </div>
-                <div className="mt-2 min-h-0 overflow-y-auto">
-                  <p className="text-xs font-bold text-[#344138]">최근 작업</p>
-                  {historyPageLoading ? (
-                    <p className="mt-2 text-xs text-[#5c6a60]">
-                      작업 이력 확인 중
-                    </p>
-                  ) : historyPage && historyPage.content.length > 0 ? (
-                    <ul className="mt-2 space-y-2">
-                      {historyPage.content.map((item) => (
-                        <ActivityItem
-                          detailed
-                          item={item}
-                          key={historyItemKey(item)}
-                          onOpenCorrection={(workOperationId) => {
-                            setDetailOpen(false);
-                            onOpenCorrection(workOperationId);
-                          }}
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-xs text-[#5c6a60]">
-                      등록된 작업 없음
-                    </p>
-                  )}
-                  {historyPage && historyPage.totalPages > 1 ? (
-                    <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                      <button
-                        type="button"
-                        data-testid="history-page-previous"
-                        disabled={historyPage.page === 0 || historyPageLoading}
-                        onClick={() =>
-                          onHistoryPageChange(historyPage.page - 1)
-                        }
-                      >
-                        이전
-                      </button>
-                      <span>
-                        {historyPage.page + 1}/{historyPage.totalPages} · 총{" "}
-                        {historyPage.totalElements}건
-                      </span>
-                      <button
-                        type="button"
-                        data-testid="history-page-next"
-                        disabled={
-                          historyPage.page + 1 >= historyPage.totalPages ||
-                          historyPageLoading
-                        }
-                        onClick={() =>
-                          onHistoryPageChange(historyPage.page + 1)
-                        }
-                      >
-                        다음
-                      </button>
-                    </div>
-                  ) : null}
-                  {/* <OrchidGroupLineageDetail
+              닫기
+            </button>
+          </div>
+          <div className="mt-2 min-h-0 overflow-y-auto">
+            <p className="text-xs font-bold text-foreground-subtle">
+              최근 작업
+            </p>
+            {historyPageLoading ? (
+              <p className="mt-2 text-xs text-[#5c6a60]">작업 이력 확인 중</p>
+            ) : historyPage && historyPage.content.length > 0 ? (
+              <ul className="mt-2 space-y-2">
+                {historyPage.content.map((item) => (
+                  <ActivityItem
+                    detailed
+                    item={item}
+                    key={historyItemKey(item)}
+                    onOpenCorrection={(workOperationId) => {
+                      setDetailOpen(false);
+                      onOpenCorrection(workOperationId);
+                    }}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-xs text-[#5c6a60]">등록된 작업 없음</p>
+            )}
+            {historyPage && historyPage.totalPages > 1 ? (
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  data-testid="history-page-previous"
+                  disabled={historyPage.page === 0 || historyPageLoading}
+                  onClick={() => onHistoryPageChange(historyPage.page - 1)}
+                >
+                  이전
+                </button>
+                <span>
+                  {historyPage.page + 1}/{historyPage.totalPages} · 총{" "}
+                  {historyPage.totalElements}건
+                </span>
+                <button
+                  type="button"
+                  data-testid="history-page-next"
+                  disabled={
+                    historyPage.page + 1 >= historyPage.totalPages ||
+                    historyPageLoading
+                  }
+                  onClick={() => onHistoryPageChange(historyPage.page + 1)}
+                >
+                  다음
+                </button>
+              </div>
+            ) : null}
+            {/* <OrchidGroupLineageDetail
                     lineage={lineage}
                     loading={lineageLoading}
                   />  TODO: 난 묶음 관리 페이지 맵 정리 후 활성화 */}
-                </div>
-              </section>
-            </div>,
-            document.body,
-          )
-        : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -568,18 +545,18 @@ function ActivityItem({
 }) {
   return (
     <li
-      className="rounded-md border border-[#dfe5dc] bg-[#fbfcfa] px-2 py-0.5 text-[11px]"
+      className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px]"
       data-testid="history-item"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-bold text-[#17251b]">{item.title}</span>
+        <span className="truncate font-bold text-foreground">{item.title}</span>
         <span className="shrink-0 text-[#5c6a60]">{item.workDate}</span>
       </div>
       {detailed ? (
         <p className="mt-1 text-[#435047]">{historySourceLabel(item)}</p>
       ) : null}
       {detailed && item.locationSnapshot ? (
-        <p className="mt-1 text-[#6a766e]">
+        <p className="mt-1 text-muted-foreground">
           당시 {formatLocation(item.locationSnapshot)}
           {item.locationSnapshot.houseId !== item.currentLocation.houseId ||
           item.locationSnapshot.bedZoneId !== item.currentLocation.bedZoneId
@@ -592,7 +569,7 @@ function ActivityItem({
       item.workOperationId != null &&
       onOpenCorrection ? (
         <button
-          className="mt-1 rounded-md border border-[#9dcaaa] bg-white px-2 py-0.5 font-semibold text-[#16713a]"
+          className="mt-1 rounded-md border border-[#9dcaaa] bg-white px-2 py-0.5 font-semibold text-primary-strong"
           type="button"
           onClick={() => onOpenCorrection(item.workOperationId!)}
         >
@@ -634,7 +611,7 @@ function WorkRecordSummaryView({
 }) {
   if (loading) {
     return (
-      <p className="mt-1 rounded-md bg-[#f5f7f3] p-2 text-xs text-[#5c6a60]">
+      <p className="mt-1 rounded-md bg-muted p-2 text-xs text-[#5c6a60]">
         최근 작업 확인 중
       </p>
     );
@@ -661,7 +638,7 @@ function WorkRecordSummaryView({
 function RecentWorkList({ records }: { records: OrchidGroupWorkHistory[] }) {
   if (records.length === 0) {
     return (
-      <p className="rounded-md bg-[#f5f7f3] p-2 text-xs text-[#5c6a60]">
+      <p className="rounded-md bg-muted p-2 text-xs text-[#5c6a60]">
         등록된 작업 기록 없음
       </p>
     );
@@ -672,11 +649,11 @@ function RecentWorkList({ records }: { records: OrchidGroupWorkHistory[] }) {
       {records.map((record) => (
         <li
           key={historyItemKey(record)}
-          className="rounded-md border border-[#e1e6df] bg-[#fbfcfa] px-2 text-xs"
+          className="rounded-md border border-border bg-background px-2 text-xs"
           data-testid="history-item"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-semibold text-[#17251b]">
+            <span className="truncate font-semibold text-foreground">
               {record.workType}
             </span>
             <span className="shrink-0 text-[#5c6a60]">
@@ -697,9 +674,9 @@ function SummaryRow({
   record: OrchidGroupWorkHistory | null;
 }) {
   return (
-    <div className="rounded-md bg-[#f5f7f3] px-2 py-1">
+    <div className="rounded-md bg-muted px-2 py-1">
       <dt>{label}</dt>
-      <dd className="mt-0.5 truncate font-semibold text-[#17251b]">
+      <dd className="mt-0.5 truncate font-semibold text-foreground">
         {record ? formatShortDate(record.workDate) : "없음"}
       </dd>
     </div>

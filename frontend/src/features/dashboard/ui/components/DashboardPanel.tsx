@@ -12,9 +12,9 @@ export function DashboardPanel({
   title: string;
 }) {
   return (
-    <section className="rounded-lg border border-[#dfe5dc] bg-white p-4 shadow-sm">
+    <section className="rounded-lg border border-border bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-[#17251b]">{title}</h2>
+        <h2 className="text-lg font-bold text-foreground">{title}</h2>
         {action}
       </div>
       {children}
@@ -32,10 +32,10 @@ export function DashboardMetric({
   warning?: boolean;
 }) {
   return (
-    <div className="border-r border-[#edf0ec] p-3 last:border-r-0">
-      <p className="text-xs text-[#6a766e]">{label}</p>
+    <div className="border-r border-border-subtle p-3 last:border-r-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p
-        className={`mt-1 font-bold ${warning ? "text-[#e52d2d]" : "text-[#17251b]"}`}
+        className={`mt-1 font-bold ${warning ? "text-[#e52d2d]" : "text-foreground"}`}
       >
         {value}
       </p>

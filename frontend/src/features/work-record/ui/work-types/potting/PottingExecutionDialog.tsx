@@ -7,6 +7,11 @@ import {
 } from "@/entities/farm/ui/PottingExecutionForm";
 import { transitionWorkOperationTarget } from "../../../api/workRecordApi";
 import type { WorkExecutionDialogProps } from "../../../model/operation/workExecution";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function PottingExecutionDialog({
   houses,
@@ -32,22 +37,23 @@ export function PottingExecutionDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-5 shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="포트 작업 실행 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto rounded-lg bg-white p-5 shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">포트 작업 실행 입력</DialogTitle>
         <header className="flex items-start justify-between gap-3 border-b pb-4">
           <div>
-            <h3 className="font-bold text-[#17251b]">포트 작업 실행 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <h3 className="font-bold text-foreground">포트 작업 실행 입력</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
               {target.varietyName} · 계획 #{operation.id}
             </p>
           </div>
@@ -65,7 +71,7 @@ export function PottingExecutionDialog({
           onCancel={onClose}
           onSubmit={complete}
         />
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

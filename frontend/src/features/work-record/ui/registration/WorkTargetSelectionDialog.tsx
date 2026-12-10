@@ -182,7 +182,7 @@ function WorkGroupSuggestions({
             ) : (
               <div
                 aria-expanded={quickSelectionOpen}
-                className="inline-flex items-center gap-1 hover:text-[#159447]"
+                className="inline-flex items-center gap-1 hover:text-primary"
                 role="button"
                 tabIndex={0}
                 onClick={() => setQuickSelectionOpen((current) => !current)}
@@ -197,7 +197,7 @@ function WorkGroupSuggestions({
               </div>
             )}
             {loadingGroups ? (
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[#159447]" />
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-primary" />
             ) : null}
           </div>
           {normalizedKeyword || quickSelectionOpen ? (
@@ -208,7 +208,7 @@ function WorkGroupSuggestions({
                   .filter((id) => selectableIds.has(id));
                 return (
                   <label
-                    className="flex min-w-52 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-[#f8faf7] px-3 py-2 hover:border-[#159447]"
+                    className="flex min-w-52 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-muted px-3 py-2 hover:border-primary"
                     key={`collection-${collection.id}`}
                   >
                     <SelectionCheckbox
@@ -258,11 +258,11 @@ function WorkGroupSuggestions({
                   : { checked: false, indeterminate: false };
                 return (
                   <label
-                    className="flex min-w-56 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-[#f8faf7] px-3 py-2 hover:border-[#159447]"
+                    className="flex min-w-56 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-muted px-3 py-2 hover:border-primary"
                     key={`derived-${group.groupKey}`}
                   >
                     {loadingGroupKey === group.groupKey ? (
-                      <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-[#159447]" />
+                      <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-primary" />
                     ) : (
                       <SelectionCheckbox
                         label={`${group.varietyName} 자동 그룹`}
@@ -272,7 +272,7 @@ function WorkGroupSuggestions({
                       />
                     )}
                     <Layers3
-                      className="h-4 w-4 shrink-0 text-[#159447]"
+                      className="h-4 w-4 shrink-0 text-primary"
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1">
@@ -294,7 +294,7 @@ function WorkGroupSuggestions({
       ) : null}
 
       {groupError || options.isError ? (
-        <p className="rounded-md bg-[#fff1ec] px-3 py-2 text-xs text-[#8f2f19]">
+        <p className="rounded-md bg-destructive-soft px-3 py-2 text-xs text-[#8f2f19]">
           {groupError ?? "그룹 목록을 불러오지 못했습니다."}
         </p>
       ) : null}

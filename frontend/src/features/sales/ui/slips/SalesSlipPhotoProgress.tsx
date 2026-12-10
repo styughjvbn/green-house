@@ -80,7 +80,7 @@ export function SalesSlipPhotoProgress({
             ? "선택한 사진을 불러오고 있습니다."
             : "저장 결과를 확인하고 있습니다. 잠시 기다려주세요.";
   return (
-    <div className="flex shrink-0 items-start gap-3 border-b border-[#cfe0d2] bg-[#eaf6ed] px-4 py-3 text-[#234b31]">
+    <div className="flex shrink-0 items-start gap-3 border-b border-[#cfe0d2] bg-secondary px-4 py-3 text-[#234b31]">
       <LoaderCircle
         className="mt-0.5 h-5 w-5 shrink-0 animate-spin motion-reduce:animate-none"
         aria-hidden="true"
@@ -123,7 +123,7 @@ export function SalesSlipPhotoProgress({
                     type="button"
                     onClick={() => onSelectPhoto(photo.id)}
                     title={photo.fileName}
-                    className="block max-w-full truncate rounded border border-[#bedfc7] bg-white px-2 py-1 text-xs hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447]"
+                    className="block max-w-full truncate rounded border border-[#bedfc7] bg-white px-2 py-1 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     {photo.fileName}
                   </button>

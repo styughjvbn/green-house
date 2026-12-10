@@ -49,3 +49,14 @@ function exceedsTwoYears(from: string, to: string) {
   }
   return new Date(`${from}T00:00:00Z`) < minimum;
 }
+
+/** A house needs review when its latest work is 30+ days before the business date. */
+export function isWorkReviewDue(
+  latestWorkDate: string | null,
+  businessDate: string,
+) {
+  if (!latestWorkDate) return true;
+  const threshold = new Date(`${businessDate}T00:00:00Z`);
+  threshold.setUTCDate(threshold.getUTCDate() - 30);
+  return latestWorkDate <= threshold.toISOString().slice(0, 10);
+}

@@ -2,12 +2,12 @@ import { SalesSlipPhotoPreview } from "./SalesSlipPhotoPreview";
 import type { DirectPricePortion } from "../../api/directChangeTypes";
 import { useDirectSaleChangeActions } from "./DirectSaleChangeActions";
 import { salesDispatchLabel } from "../../lib/salesDisplay";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { AuctionLotStatusBadge } from "../common/SalesStatusBadge";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Ban, ChevronDown, Copy, Pencil, Printer, Truck } from "lucide-react";
+import { Ban, Pencil, Printer, Truck } from "lucide-react";
 import type { SalesSlip, SalesSlipItem } from "@/entities/farm/types";
 import { formatShortDate } from "@/shared/lib/dateFormat";
 import { DataTable } from "@/shared/ui/DataTable";
@@ -19,6 +19,7 @@ import {
   DetailHeader,
   DetailSummary,
 } from "@/shared/ui/DetailCard";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
   {
     id: "itemName",
@@ -26,7 +27,9 @@ const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
     cell: ({ row }) => (
       <>
         <strong className="block">{row.original.itemName}</strong>
-        <span className="text-[#6a766e]">{row.original.genus ?? "-"}</span>
+        <span className="text-muted-foreground">
+          {row.original.genus ?? "-"}
+        </span>
       </>
     ),
     size: 180,
@@ -77,21 +80,20 @@ const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
     cell: ({ row }) => (
       <div className="space-y-2">
         {row.original.allocations.map((allocation) => (
-          <div
-            key={allocation.id}
-            className="rounded-md bg-[#f6f8f5] px-2 py-2"
-          >
-            <p className="font-semibold text-[#17251b]">
+          <div key={allocation.id} className="rounded-md bg-muted px-2 py-2">
+            <p className="font-semibold text-foreground">
               {allocation.varietyName} {allocation.allocatedQuantity}분
             </p>
-            <p className="text-xs text-[#6a766e]">
+            <p className="text-xs text-muted-foreground">
               {allocation.houseNumber}동 {allocation.physicalBedNumber}
               배드 {allocation.bedZoneName}
             </p>
           </div>
         ))}
         {row.original.allocations.length === 0 ? (
-          <span className="text-xs text-[#6a766e]">난 묶음 연결 없음</span>
+          <span className="text-xs text-muted-foreground">
+            난 묶음 연결 없음
+          </span>
         ) : null}
       </div>
     ),
@@ -150,7 +152,7 @@ function directItemColumns(
                   className="flex h-7 items-center justify-end gap-1 whitespace-nowrap"
                 >
                   {key === "unitPrice" ? (
-                    <span className="text-[10px] font-normal text-[#68756c]">
+                    <span className="text-[10px] font-normal text-muted-foreground">
                       {portion.sourceChangeId == null ? "원가격" : "조정"}
                     </span>
                   ) : null}
@@ -169,13 +171,13 @@ function directItemColumns(
                 </div>
               ))}
               {current.length === 0 && returned.length === 0 ? (
-                <div className="flex h-7 items-center justify-end text-[#68756c]">
+                <div className="flex h-7 items-center justify-end text-muted-foreground">
                   —
                 </div>
               ) : null}
             </div>
             {key !== "quantity" ? (
-              <p className="mt-2 text-[10px] font-normal whitespace-nowrap text-[#68756c]">
+              <p className="mt-2 text-[10px] font-normal whitespace-nowrap text-muted-foreground">
                 {originalLabel} {item[key].toLocaleString()}
               </p>
             ) : null}
@@ -277,9 +279,8 @@ function SalesSlipLoadedDetail({
   onEditSalesSlip,
   onCompleteSalesSlip,
 }: Omit<SalesSlipDetailProps, "salesSlip"> & { salesSlip: SalesSlip }) {
-  const [partnerInfoOpen, setPartnerInfoOpen] = useState(false);
+  const confirm = useConfirm();
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
-  const [slipInfoOpen, setSlipInfoOpen] = useState(false);
   const changes = useDirectSaleChangeActions(
     salesSlip.salesType === "DIRECT" ? salesSlip.id : null,
   );
@@ -367,11 +368,15 @@ function SalesSlipLoadedDetail({
                   disabled={updatingSalesStatus}
                   icon={Ban}
                   tone="danger"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
-                        "이 전표를 취소하시겠습니까? 취소 후 되돌릴 수 없습니다.",
-                      )
+                      await confirm({
+                        title: "이 전표를 취소할까요?",
+                        description: "취소 후에는 되돌릴 수 없습니다.",
+                        confirmLabel: "전표 취소",
+                        cancelLabel: "닫기",
+                        tone: "destructive",
+                      })
                     ) {
                       void onCancelSalesSlip(salesSlip.id);
                     }
@@ -391,9 +396,11 @@ function SalesSlipLoadedDetail({
           }
         />
 
-        <dl className="border-b border-[#e7ebe5] bg-[#fbfcfa] px-4 py-3">
-          <dt className="text-xs font-semibold text-[#68756c]">전표 메모</dt>
-          <dd className="mt-1 text-sm break-words whitespace-pre-wrap text-[#344138]">
+        <dl className="border-b border-[#e7ebe5] bg-background px-4 py-3">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            전표 메모
+          </dt>
+          <dd className="mt-1 text-sm break-words whitespace-pre-wrap text-foreground-subtle">
             {salesSlip.memo?.trim() ? salesSlip.memo : "-"}
           </dd>
         </dl>
@@ -403,7 +410,7 @@ function SalesSlipLoadedDetail({
           <div className="mt-4">
             {salesSlip.salesType === "DIRECT" &&
             changes.priceQuery.isPending ? (
-              <p className="mb-2 text-xs text-[#68756c]">
+              <p className="mb-2 text-xs text-muted-foreground">
                 현재 가격 구성을 불러오는 중입니다. 원판매 내용을 표시합니다.
               </p>
             ) : null}
@@ -444,14 +451,16 @@ function SalesSlipLoadedDetail({
             />
           </div>
 
-          <div className="mt-3 flex justify-end rounded-md border border-[#dfe5dc] bg-white p-4 text-sm">
+          <div className="mt-3 flex justify-end rounded-md border border-border bg-white p-4 text-sm">
             <div className="text-right">
-              <p className="font-semibold text-[#344138]">{"총 금액"}</p>
-              <p className="mt-1 text-3xl font-bold text-[#159447]">
+              <p className="font-semibold text-foreground-subtle">
+                {"총 금액"}
+              </p>
+              <p className="mt-1 text-3xl font-bold text-primary">
                 {
                   <>
                     {salesSlip.totalAmount.toLocaleString()}
-                    <span className="ml-1 text-sm text-[#17251b]">원</span>
+                    <span className="ml-1 text-sm text-foreground">원</span>
                   </>
                 }
               </p>
@@ -471,62 +480,5 @@ function SalesSlipLoadedDetail({
         />
       ) : null}
     </>
-  );
-}
-function InfoBox({
-  children,
-  open,
-  preview,
-  title,
-  onToggle,
-}: {
-  children: ReactNode;
-  open: boolean;
-  preview?: string | null;
-  title: string;
-  onToggle: () => void;
-}) {
-  return (
-    <div className="rounded-md border border-[#dfe5dc]">
-      <button
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0 font-bold text-[#17251b]">{title}</span>
-          {preview ? (
-            <span className="truncate text-sm font-semibold text-[#344138]">
-              {preview}
-            </span>
-          ) : null}
-        </div>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#68756c] transition-transform ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
-      </button>
-      {open ? (
-        <dl className="space-y-2 border-t border-[#edf0ec] px-4 py-3 text-sm">
-          {children}
-        </dl>
-      ) : null}
-    </div>
-  );
-}
-function Description({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null;
-}) {
-  return (
-    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
-      <dt className="text-[#6a766e]">{label}</dt>
-      <dd className="truncate font-medium text-[#344138]">{value ?? "-"}</dd>
-    </div>
   );
 }

@@ -36,8 +36,8 @@ import { salesQueryKeys } from "../../model/salesQueryKeys";
 import { type ReceiptRequest } from "../../lib/receiptRequest";
 
 import { paymentRequests as requests } from "../../model/paymentRequests";
-const inputClass =
-  "mt-1 h-10 w-full rounded border border-[#cfd8cc] bg-white px-3";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
 
 export function UnassignedReceiptView({
   dedicated = false,
@@ -212,19 +212,19 @@ function ReceiptPanel({
       >
         <label>
           수납 방법
-          <select
-            className={inputClass}
+          <NativeSelect
+            className="mt-1"
             value={method}
             onChange={(event) => setMethod(event.target.value)}
           >
             <option value="계좌이체">계좌이체</option>
             <option value="현금">현금</option>
-          </select>
+          </NativeSelect>
         </label>
         <label>
           수납액
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             type="number"
             min="1"
             max={Number.MAX_SAFE_INTEGER}
@@ -236,8 +236,8 @@ function ReceiptPanel({
         </label>
         <label>
           수납일
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             type="date"
             required
             value={date}
@@ -246,8 +246,8 @@ function ReceiptPanel({
         </label>
         <label>
           납부자
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             maxLength={100}
             value={depositor}
             onChange={(e) => setDepositor(e.target.value)}
@@ -255,8 +255,8 @@ function ReceiptPanel({
         </label>
         <label>
           메모
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             maxLength={1000}
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
@@ -466,14 +466,15 @@ function ReceiptPanel({
                         {item.parentEventId ? (
                           <span>원본 #{item.parentEventId}</span>
                         ) : null}
-                        <button
+                        <Button
                           disabled={
                             saving ||
                             !!pending ||
                             !item.unassignedCancellationAllowed
                           }
                           type="button"
-                          className="ml-auto rounded border px-3 py-2 disabled:opacity-40"
+                          variant="outline"
+                          className="ml-auto px-3"
                           onClick={(event) => {
                             returnFocus.current = event.currentTarget;
                             setReason("");
@@ -482,7 +483,7 @@ function ReceiptPanel({
                           }}
                         >
                           오입력 취소
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -507,7 +508,7 @@ function ReceiptPanel({
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[90vh] overflow-auto rounded-md border border-[#dfe5dc] p-5"
+          className="max-h-[90vh] overflow-auto rounded-md border border-border p-5"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const target = returnFocus.current;
@@ -524,7 +525,7 @@ function ReceiptPanel({
           <DialogTitle className="text-base font-bold">
             수납 오입력 취소
           </DialogTitle>
-          <DialogDescription className="text-sm text-[#647268]">
+          <DialogDescription className="text-sm text-neutral">
             입력 실수를 정정합니다. 실제 돈을 돌려준 기록은 별도입니다.
           </DialogDescription>
           <form
@@ -543,8 +544,8 @@ function ReceiptPanel({
             <fieldset disabled={saving || !!pending} className="space-y-3">
               <label className="block">
                 정정일
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1"
                   type="date"
                   required
                   value={correctionDate}
@@ -553,31 +554,32 @@ function ReceiptPanel({
               </label>
               <label className="block">
                 정정 사유
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1"
                   required
                   maxLength={1000}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
               </label>
-              <button className="rounded border px-4 py-2" type="submit">
+              <Button variant="outline" type="submit">
                 오입력 취소 확정
-              </button>
+              </Button>
             </fieldset>
             {error ? (
               <p role="alert" className="text-red-700">
                 {error}
               </p>
             ) : null}
-            <button
-              className="mt-3 rounded border px-4 py-2"
+            <Button
+              variant="outline"
+              className="mt-3"
               disabled={saving}
               type="button"
               onClick={() => setCancelId(null)}
             >
               닫기
-            </button>
+            </Button>
           </form>
         </DialogContent>
       </Dialog>

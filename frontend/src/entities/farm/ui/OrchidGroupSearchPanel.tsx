@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { type FocusEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
 import type { OrchidGroup } from "@/entities/farm/types";
 
 export type OrchidGroupSearchFilters = {
@@ -34,7 +34,6 @@ export function OrchidGroupSearchPanel<
   resultDescription,
   showResultIndex = false,
   selectedGroupKey = null,
-  statuses: initialStatuses = [],
   variant = "default",
   onClear,
   onSelectGroup,
@@ -68,17 +67,6 @@ export function OrchidGroupSearchPanel<
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const resultListRef = useRef<HTMLDivElement>(null);
-  const statuses = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...initialStatuses,
-          ...(filters.status ? [filters.status] : []),
-          ...results.map((orchidGroup) => orchidGroup.status),
-        ]),
-      ).sort(),
-    [filters.status, initialStatuses, results],
-  );
   const resultCount = hasActiveSearch ? (filteredCount ?? results.length) : 0;
   const open = hasActiveSearch && !collapsed;
   const resultIds = results.map((orchidGroup) => orchidGroup.id).join(",");
@@ -123,7 +111,7 @@ export function OrchidGroupSearchPanel<
             strokeWidth={1.8}
           />
           <input
-            className="h-7 w-full rounded-md border border-[#dfe5dc] bg-white pr-3 pl-9 text-sm text-[#17251b] outline-none placeholder:text-[#98a29a]"
+            className="h-7 w-full rounded-md border border-border bg-white pr-3 pl-9 text-sm text-foreground outline-none placeholder:text-[#98a29a]"
             placeholder={placeholder}
             type="text"
             value={filters.keyword}
@@ -138,8 +126,8 @@ export function OrchidGroupSearchPanel<
         <button
           className={`h-7 rounded-md border px-3 text-sm font-semibold ${
             hasActiveSearch
-              ? "border-[#dfe5dc] bg-white text-[#344138]"
-              : "cursor-default border-[#edf0ec] bg-[#f7f8f6] text-[#a0a8a0]"
+              ? "border-border bg-white text-foreground-subtle"
+              : "cursor-default border-border-subtle bg-background text-[#a0a8a0]"
           }`}
           disabled={!hasActiveSearch}
           onClick={onClear}
@@ -150,10 +138,10 @@ export function OrchidGroupSearchPanel<
       </div>
 
       {hasActiveSearch ? (
-        <div className="mt-2 rounded-md border border-[#e3e8e1] bg-[#fafcf9]">
+        <div className="mt-2 rounded-md border border-border bg-muted">
           {groupLoading || groups.length > 0 || groupError ? (
-            <div className="border-b border-[#e3e8e1] p-2">
-              <p className="mb-1.5 text-[11px] font-semibold text-[#6d786f]">
+            <div className="border-b border-border p-2">
+              <p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
                 관련 그룹
               </p>
               {groupLoading ? (
@@ -165,7 +153,7 @@ export function OrchidGroupSearchPanel<
                       className={`block w-full rounded border px-2 py-1.5 text-left ${
                         selectedGroupKey === group.key
                           ? "border-[#246df2] bg-[#f4f8ff]"
-                          : "border-[#e1e6df] bg-white hover:border-[#159447]"
+                          : "border-border bg-white hover:border-primary"
                       }`}
                       disabled={groupSelectionPending}
                       key={group.key}
@@ -175,7 +163,7 @@ export function OrchidGroupSearchPanel<
                       <span
                         className={`block text-[10px] font-bold ${
                           group.type === "DERIVED"
-                            ? "text-[#159447]"
+                            ? "text-primary"
                             : "text-[#6b72c8]"
                         }`}
                       >
@@ -184,7 +172,7 @@ export function OrchidGroupSearchPanel<
                       <span className="block truncate text-xs font-semibold text-[#26352b]">
                         {group.label}
                       </span>
-                      <span className="block text-[11px] text-[#6a766e]">
+                      <span className="block text-[11px] text-muted-foreground">
                         {group.description}
                       </span>
                     </button>
@@ -202,10 +190,10 @@ export function OrchidGroupSearchPanel<
             type="button"
           >
             <div>
-              <p className="text-sm font-semibold text-[#17251b]">
+              <p className="text-sm font-semibold text-foreground">
                 검색 결과 {resultCount}개
               </p>
-              <p className="mt-0.5 text-xs text-[#6d786f]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {resultDescription}
               </p>
             </div>
@@ -217,7 +205,7 @@ export function OrchidGroupSearchPanel<
           </button>
 
           {open ? (
-            <div className="border-t border-[#e3e8e1] bg-white">
+            <div className="border-t border-border bg-white">
               {loading ? (
                 <p className="px-3 py-3 text-sm text-[#5d6860]">검색 중</p>
               ) : (
@@ -268,12 +256,12 @@ function SearchResultButton({
 
   return (
     <button
-      className={`block w-full border-b border-[#eef1ec] px-3 py-2 text-left last:border-b-0 ${
+      className={`block w-full border-b border-border-subtle px-3 py-2 text-left last:border-b-0 ${
         selected
-          ? "bg-[#eef5ff]"
+          ? "bg-info-soft"
           : sameHouse
-            ? "bg-[#f8fcf7] hover:bg-[#f2f8f0]"
-            : "bg-white hover:bg-[#f7faf6]"
+            ? "bg-muted hover:bg-secondary"
+            : "bg-white hover:bg-muted"
       }`}
       data-orchid-group-id={orchidGroup.id}
       onClick={() => onSelectResult(orchidGroup)}
@@ -287,7 +275,7 @@ function SearchResultButton({
             </span>
           ) : null}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#17251b]">
+            <p className="truncate text-sm font-semibold text-foreground">
               {orchidGroup.varietyName}
             </p>
             <p className="mt-1 text-xs text-[#5e6a61]">

@@ -24,6 +24,9 @@ import {
   DirectReturnArrivalsPanel,
   DirectArrivalCancelForm,
 } from "./DirectReturnArrivalsPanel";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 const labels: Record<DirectChangeInput["operation"], string> = {
   PRICE_ADJUSTMENT: "가격 조정",
@@ -32,10 +35,8 @@ const labels: Record<DirectChangeInput["operation"], string> = {
   ARRIVAL: "농장 도착",
   ARRIVAL_CANCEL: "도착 취소 정정",
 };
-const inputClass =
-  "mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-2 text-sm";
 const buttonClass =
-  "rounded-md border border-[#d9e0d8] bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
+  "rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
 type Action =
   | { type: "PRICE_ADJUSTMENT" | "RETURN" }
   | { type: "CANCEL"; change: DirectChangeHistory };
@@ -139,11 +140,11 @@ export function useDirectSaleChangeActions(documentId: number | null) {
             showCloseButton={false}
             onCloseAutoFocus={restoreFocus}
           >
-            <div className="shrink-0 border-b border-[#edf0ec] p-5">
+            <div className="shrink-0 border-b border-border-subtle p-5">
               <DialogTitle className="text-xl font-semibold">
                 가격 조정 및 반품
               </DialogTitle>
-              <DialogDescription className="mt-2 text-sm text-[#68756c]">
+              <DialogDescription className="mt-2 text-sm text-muted-foreground">
                 {action.type === "ARRIVALS" ||
                 action.type === "ARRIVAL" ||
                 action.type === "ARRIVAL_CANCEL"
@@ -158,7 +159,7 @@ export function useDirectSaleChangeActions(documentId: number | null) {
               </DialogDescription>
             </div>
             <div
-              className="flex shrink-0 flex-wrap gap-2 border-b border-[#edf0ec] px-5 py-3"
+              className="flex shrink-0 flex-wrap gap-2 border-b border-border-subtle px-5 py-3"
               role="group"
               aria-label="가격 조정 및 반품 메뉴"
             >
@@ -326,18 +327,18 @@ export function useDirectSaleChangeActions(documentId: number | null) {
                   ) : null}
                   {data ? (
                     <>
-                      <p className="text-[#68756c]">
+                      <p className="text-muted-foreground">
                         원판매 금액 {data.originalAmount.toLocaleString()}원 ·
                         현재 거래금액 {data.currentAmount.toLocaleString()}원
                       </p>
-                      <p className="text-xs text-[#68756c]">
+                      <p className="text-xs text-muted-foreground">
                         전표 품목에서도 현재 가격 구성을 확인할 수 있습니다.
                         원판매 기록은 보존됩니다.
                       </p>
                       <div className="overflow-auto">
                         <table className="w-full text-left">
                           <thead>
-                            <tr className="border-b border-[#edf0ec]">
+                            <tr className="border-b border-border-subtle">
                               <th className="py-2">품목</th>
                               <th>가격 구간</th>
                               <th className="text-right">수량</th>
@@ -348,7 +349,7 @@ export function useDirectSaleChangeActions(documentId: number | null) {
                           <tbody>
                             {data.portions.map((portion) => (
                               <tr
-                                className="border-b border-[#edf0ec]"
+                                className="border-b border-border-subtle"
                                 key={portionKey(portion)}
                               >
                                 <td className="py-2">
@@ -379,14 +380,14 @@ export function useDirectSaleChangeActions(documentId: number | null) {
                       </div>
                       <div className="space-y-2">
                         {data.history.content.length === 0 ? (
-                          <p className="text-[#68756c]">
+                          <p className="text-muted-foreground">
                             가격 조정·반품 이력이 없습니다.
                           </p>
                         ) : null}
                         {data.history.content.map((change) => (
                           <div
                             key={change.id}
-                            className="rounded-md border border-[#edf0ec] p-3"
+                            className="rounded-md border border-border-subtle p-3"
                           >
                             <div className="flex flex-wrap justify-between gap-2">
                               <strong>
@@ -403,7 +404,7 @@ export function useDirectSaleChangeActions(documentId: number | null) {
                               · {change.amountDelta > 0 ? "+" : ""}
                               {change.amountDelta.toLocaleString()}원
                             </p>
-                            <p className="mt-1 text-[#68756c]">
+                            <p className="mt-1 text-muted-foreground">
                               {change.reason}
                               {change.canceledChangeId == null
                                 ? ""
@@ -448,7 +449,7 @@ export function useDirectSaleChangeActions(documentId: number | null) {
                     </>
                   ) : null}
                 </div>
-                <div className="flex shrink-0 justify-end border-t border-[#edf0ec] p-4">
+                <div className="flex shrink-0 justify-end border-t border-border-subtle p-4">
                   <button
                     className={buttonClass}
                     disabled={changes.saving}
@@ -557,8 +558,8 @@ function DirectSaleChangeForm({
           <>
             <label className="block text-sm font-semibold">
               품목 · 가격 구간
-              <select
-                className={inputClass}
+              <NativeSelect
+                className="mt-1 h-9 px-2"
                 value={selected}
                 onChange={(event) => {
                   setSelected(event.target.value);
@@ -576,12 +577,12 @@ function DirectSaleChangeForm({
                     · {value.unitPrice.toLocaleString()}원 · {value.quantity}개
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block text-sm font-semibold">
               {action.type === "RETURN" ? "반품 수량" : "조정 수량"}
-              <input
-                className={inputClass}
+              <Input
+                className="mt-1 h-9 px-2"
                 type="number"
                 min="1"
                 max={portion?.quantity}
@@ -594,8 +595,8 @@ function DirectSaleChangeForm({
             {action.type === "PRICE_ADJUSTMENT" ? (
               <label className="block text-sm font-semibold">
                 변경 단가
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1 h-9 px-2"
                   type="number"
                   min="0"
                   max="2147483647"
@@ -615,8 +616,8 @@ function DirectSaleChangeForm({
         )}
         <label className="block text-sm font-semibold">
           처리일
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1 h-9 px-2"
             type="date"
             autoFocus={action.type === "CANCEL"}
             required
@@ -627,7 +628,7 @@ function DirectSaleChangeForm({
         <label className="block text-sm font-semibold">
           사유
           <textarea
-            className="mt-1 min-h-20 w-full rounded-md border border-[#d9e0d8] p-2 text-sm"
+            className="mt-1 min-h-20 w-full rounded-md border border-border p-2 text-sm"
             required
             maxLength={500}
             value={reason}
@@ -654,13 +655,9 @@ function DirectSaleChangeForm({
         >
           닫기
         </button>
-        <button
-          className="rounded-md bg-[#159447] px-4 py-2 font-semibold text-white disabled:opacity-50"
-          type="submit"
-          disabled={saving || blocked}
-        >
+        <Button type="submit" disabled={saving || blocked}>
           {saving ? "저장 중" : "기록"}
-        </button>
+        </Button>
       </div>
     </form>
   );

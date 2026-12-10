@@ -18,6 +18,7 @@ import {
   cancelWorkOperation,
   getWorkOperationCancellationEligibility,
 } from "../../api/workRecordApi";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkOperationVoidDialog({
   operation,
@@ -68,37 +69,37 @@ export function WorkOperationVoidDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col overflow-hidden rounded-lg">
         <header className="shrink-0 border-b border-[#e4e9e3] p-5 pr-14">
-          <DialogTitle className="text-lg font-bold text-[#17251b]">
+          <DialogTitle className="text-lg font-bold text-foreground">
             작업 취소
           </DialogTitle>
-          <DialogDescription className="mt-1 text-sm text-[#657168]">
+          <DialogDescription className="mt-1 text-sm text-neutral">
             아래 작업과 난 묶음에 적용된 내용을 되돌립니다.
           </DialogDescription>
         </header>
 
         <div className="min-h-0 space-y-4 overflow-y-auto p-5">
           {eligibility.isPending ? (
-            <p className="rounded-md bg-[#f4f7f3] p-4 text-sm text-[#657168]">
+            <p className="rounded-md bg-muted p-4 text-sm text-neutral">
               되돌릴 수 있는지 확인하는 중입니다.
             </p>
           ) : data ? (
             <>
-              <section className="rounded-md border border-[#dfe7df] bg-[#f8faf7] p-4">
+              <section className="rounded-md border border-border bg-muted p-4">
                 <h3 className="text-sm font-bold text-[#263d2c]">영향 범위</h3>
                 <ImpactList
                   title={`함께 취소되는 작업 ${data.affectedOperations.length}건`}
                 >
                   {visibleOperations.map((item) => (
                     <li
-                      className="rounded-md border border-[#e0e7df] bg-white p-3"
+                      className="rounded-md border border-border bg-white p-3"
                       key={item.workOperationId}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <strong className="text-sm text-[#17251b]">
+                        <strong className="text-sm text-foreground">
                           {item.title}
                         </strong>
                         {item.primary ? (
-                          <span className="shrink-0 rounded-full bg-[#e8f2e9] px-2 py-0.5 text-[11px] font-semibold text-[#34633e]">
+                          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-[#34633e]">
                             선택한 작업
                           </span>
                         ) : (
@@ -107,7 +108,7 @@ export function WorkOperationVoidDialog({
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-[#68756c]">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {item.workTypeName} · {item.workDate} · 작업 #
                         {item.workOperationId}
                       </p>
@@ -126,11 +127,11 @@ export function WorkOperationVoidDialog({
                   {data.affectedOrchidGroups.length > 0 ? (
                     visibleOrchidGroups.map((group) => (
                       <li
-                        className="rounded-md border border-[#e0e7df] bg-white p-3"
+                        className="rounded-md border border-border bg-white p-3"
                         key={`${group.orchidGroupId}-${group.impactType}`}
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <strong className="text-sm text-[#17251b]">
+                          <strong className="text-sm text-foreground">
                             {group.varietyName ?? "품종 정보 없음"} · 난 묶음 #
                             {group.orchidGroupId}
                           </strong>
@@ -139,14 +140,14 @@ export function WorkOperationVoidDialog({
                           </span>
                         </div>
                         {group.quantity !== null ? (
-                          <p className="mt-1 text-xs text-[#68756c]">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             현재 수량 {group.quantity}분
                           </p>
                         ) : null}
                       </li>
                     ))
                   ) : (
-                    <li className="rounded-md border border-dashed border-[#d7dfd5] bg-white p-3 text-xs text-[#68756c]">
+                    <li className="rounded-md border border-dashed border-[#d7dfd5] bg-white p-3 text-xs text-muted-foreground">
                       직접 변경되는 난 묶음은 없습니다.
                     </li>
                   )}
@@ -159,7 +160,7 @@ export function WorkOperationVoidDialog({
               </section>
 
               {data.cancellable ? (
-                <p className="rounded-md border border-[#b8ddc1] bg-[#eff9f1] p-3 text-sm text-[#176b35]">
+                <p className="rounded-md border border-[#b8ddc1] bg-secondary p-3 text-sm text-[#176b35]">
                   후속 변경이 없어 이 작업을 취소할 수 있습니다.
                 </p>
               ) : (
@@ -181,7 +182,7 @@ export function WorkOperationVoidDialog({
               <label className="block text-sm font-semibold text-[#435047]">
                 취소 사유
                 <textarea
-                  className="mt-1 min-h-24 w-full resize-y rounded-md border border-[#cfd8cc] p-3 font-normal"
+                  className="mt-1 min-h-24 w-full resize-y rounded-md border border-input p-3 font-normal"
                   maxLength={1000}
                   placeholder="잘못 입력한 작업 내용과 취소 이유를 남겨주세요."
                   required
@@ -189,7 +190,7 @@ export function WorkOperationVoidDialog({
                   onChange={(event) => setReason(event.target.value)}
                 />
               </label>
-              <p className="text-xs text-[#69756d]">
+              <p className="text-xs text-muted-foreground">
                 실제로 수행한 작업이 아니라 잘못 등록한 작업을 바로잡을 때만
                 사용하세요. 기존 기록과 보상 이력은 삭제되지 않습니다.
               </p>
@@ -204,13 +205,9 @@ export function WorkOperationVoidDialog({
         </div>
 
         <footer className="flex shrink-0 justify-end gap-2 border-t border-[#e4e9e3] p-4">
-          <button
-            className="rounded-md border border-[#d7ddd4] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             닫기
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#b43b24] px-4 py-2 text-sm font-bold text-white disabled:opacity-45"
             disabled={
@@ -270,7 +267,7 @@ function ImpactList({
 
 function ImpactRemainder({ children }: { children: ReactNode }) {
   return (
-    <li className="rounded-md border border-dashed border-[#cfd9cd] bg-[#f3f6f2] px-3 py-2 text-xs font-semibold text-[#526057]">
+    <li className="rounded-md border border-dashed border-input bg-muted px-3 py-2 text-xs font-semibold text-[#526057]">
       {children}
     </li>
   );

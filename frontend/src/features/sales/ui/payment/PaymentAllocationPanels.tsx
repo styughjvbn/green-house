@@ -116,7 +116,7 @@ export function PaymentAllocationPanels({
       cell: ({ row }) => (
         <input
           type="checkbox"
-          className="accent-[#159447]"
+          className="accent-primary"
           aria-label={`배분 #${row.original.id} 선택`}
           checked={checked.includes(row.original.id)}
           disabled={disabled || !row.original.cancellationAllowed}
@@ -130,7 +130,7 @@ export function PaymentAllocationPanels({
       size: 160,
       cell: ({ row }) => (
         <Link
-          className="font-semibold text-[#159447] underline underline-offset-2"
+          className="font-semibold text-primary underline underline-offset-2"
           aria-label="배분 대상 보기"
           href={
             salesHref(
@@ -251,7 +251,7 @@ export function PaymentAllocationPanels({
                   </Button>
                 </p>
               ) : receipt.data ? (
-                <p className="text-sm font-semibold text-[#344138]">
+                <p className="text-sm font-semibold text-foreground-subtle">
                   수납 {receipt.data.amount.toLocaleString()}원 / 미배분{" "}
                   {receipt.data.availableAmount.toLocaleString()}원
                   {receipt.data.reviewRequired
@@ -259,7 +259,7 @@ export function PaymentAllocationPanels({
                     : ""}
                 </p>
               ) : (
-                <p className="text-sm text-[#68756c]">수납 확인 중</p>
+                <p className="text-sm text-muted-foreground">수납 확인 중</p>
               )}
               <DataTable
                 columns={allocationColumns}

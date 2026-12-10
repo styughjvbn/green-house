@@ -30,6 +30,8 @@ import {
 } from "../../lib/salesForm";
 import { SalesSlipCreateForm } from "./SalesSlipCreateForm";
 import { SalesSlipPhotoProgress } from "./SalesSlipPhotoProgress";
+import { Button } from "@/shared/ui/primitives/button";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 const photoStatuses = {
   regionsNeeded: { label: "영역 선택 필요", tone: "waiting", icon: ScanLine },
@@ -55,11 +57,11 @@ const photoStatuses = {
 } as const;
 
 const photoStatusTones = {
-  waiting: "border-[#dce3df] bg-[#f3f6f4] text-[#526158]",
-  processing: "border-[#c9dcf4] bg-[#edf4ff] text-[#245b94]",
+  waiting: "border-[#dce3df] bg-muted text-[#526158]",
+  processing: "border-[#c9dcf4] bg-info-soft text-[#245b94]",
   review: "border-[#efd7a8] bg-[#fff7e7] text-[#835719]",
-  complete: "border-[#bedfc7] bg-[#eaf6ed] text-[#176638]",
-  error: "border-[#efc8bf] bg-[#fff0eb] text-[#9b341e]",
+  complete: "border-[#bedfc7] bg-secondary text-[#176638]",
+  error: "border-[#efc8bf] bg-destructive-soft text-[#9b341e]",
 };
 
 const SalesSlipRegionEditor = dynamic(
@@ -87,6 +89,7 @@ export function SalesSlipPhotoRegistrationDialog({
   onClose: () => void;
   onSaved: (slip: SalesSlip) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const photos = useSalesSlipPhotoRegistration(onSaved);
   const [regionEditor, setRegionEditor] = useState<{
     ownerId: string;
@@ -156,9 +159,12 @@ export function SalesSlipPhotoRegistrationDialog({
     );
     if (
       changes.length &&
-      !window.confirm(
-        "영역을 변경하거나 제거한 전표의 입력 내용이 초기화됩니다. 적용할까요?",
-      )
+      !(await confirm({
+        title: "전표 영역을 적용할까요?",
+        description:
+          "영역을 변경하거나 제거한 전표의 입력 내용이 초기화됩니다.",
+        confirmLabel: "적용",
+      }))
     )
       return;
     if (
@@ -179,11 +185,11 @@ export function SalesSlipPhotoRegistrationDialog({
         (regionEditor ? [regionEditor.ownerId] : []))
       : [];
   const buttonBaseClass =
-    "inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-60";
-  const buttonClass = `${buttonBaseClass} border-[#cfd8cc] bg-white text-[#29422e] hover:bg-[#f7faf6]`;
-  const primaryButtonClass = `${buttonBaseClass} border-[#159447] bg-[#159447] text-white hover:bg-[#10783a]`;
+    "inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+  const buttonClass = `${buttonBaseClass} border-input bg-white text-[#29422e] hover:bg-muted`;
+  const primaryButtonClass = `${buttonBaseClass} border-primary bg-primary text-white hover:bg-[#10783a]`;
 
-  function requestClose() {
+  async function requestClose() {
     if (blocking) return;
     if (
       (remaining ||
@@ -191,18 +197,25 @@ export function SalesSlipPhotoRegistrationDialog({
           (entry) =>
             !photos.entries.some((child) => child.parentId === entry.id),
         )) &&
-      !window.confirm("저장하지 않은 사진과 입력 내용이 사라집니다. 닫을까요?")
+      !(await confirm({
+        title: "저장하지 않은 내용을 버리고 닫을까요?",
+        description: "저장하지 않은 사진과 입력 내용이 사라집니다.",
+        confirmLabel: "닫기",
+        tone: "destructive",
+      }))
     )
       return;
     photos.cancelReading();
     onClose();
   }
-  function confirmAndExtractSelectedDocument() {
+  async function confirmAndExtractSelectedDocument() {
     if (
       selected?.recognized &&
-      !window.confirm(
-        "사진을 다시 읽으면 입력한 거래처와 품목이 바뀝니다. 다시 읽을까요?",
-      )
+      !(await confirm({
+        title: "사진을 다시 읽을까요?",
+        description: "입력한 거래처와 품목이 바뀝니다.",
+        confirmLabel: "다시 읽기",
+      }))
     )
       return;
     void photos.extractSelectedDocument();
@@ -236,7 +249,7 @@ export function SalesSlipPhotoRegistrationDialog({
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#dbe8dc] bg-white px-5 py-3">
           <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-            <DialogTitle className="text-xl font-semibold text-[#17251b]">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               사진으로 등록
             </DialogTitle>
             <p className="text-sm text-[#5c6a60]">
@@ -244,15 +257,17 @@ export function SalesSlipPhotoRegistrationDialog({
               내용을 확인하고 저장해주세요.
             </p>
           </div>
-          <button
+          <Button
             type="button"
             aria-label="닫기"
             disabled={blocking}
             onClick={requestClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] disabled:opacity-60"
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </header>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#dbe8dc] px-4 py-3">
           <div className="flex flex-wrap gap-2">
@@ -282,14 +297,16 @@ export function SalesSlipPhotoRegistrationDialog({
                 (!photos.photosWithoutDocumentRegionsCount &&
                   !documentsPendingExtraction.length)
               }
-              onClick={() => {
+              onClick={async () => {
                 if (
                   documentsPendingExtraction.some(
                     (entry) => entry.recognized,
                   ) &&
-                  !window.confirm(
-                    "다시 읽으면 이전에 확인한 입력 내용이 바뀝니다. 계속할까요?",
-                  )
+                  !(await confirm({
+                    title: "다시 읽을까요?",
+                    description: "이전에 확인한 입력 내용이 바뀝니다.",
+                    confirmLabel: "계속",
+                  }))
                 )
                   return;
                 void photos.automaticInput(rotations);
@@ -441,12 +458,12 @@ export function SalesSlipPhotoRegistrationDialog({
                     type="button"
                     aria-current={entry.id === selected.id ? "true" : undefined}
                     disabled={blocking}
-                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-[#159447] bg-[#e8f6eb]" : "border-[#d9e3db] bg-white"} disabled:opacity-60`}
+                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-primary bg-[#e8f6eb]" : "border-border bg-white"} disabled:opacity-60`}
                     onClick={() => photos.setSelectedId(entry.id)}
                   >
                     <span
                       title={entry.photo.fileName}
-                      className="block truncate text-sm font-semibold text-[#17251b]"
+                      className="block truncate text-sm font-semibold text-foreground"
                     >
                       {entry.parentId
                         ? "└ "
@@ -501,7 +518,7 @@ export function SalesSlipPhotoRegistrationDialog({
                                 [selected.id]: Number(event.target.value),
                               }))
                             }
-                            className="h-8 rounded-md border border-[#cfd8cc] bg-white px-2"
+                            className="h-8 rounded-md border border-input bg-white px-2"
                           >
                             <option value={-1}>자동</option>
                             {[0, 90, 180, 270].map((degrees) => (
@@ -520,12 +537,15 @@ export function SalesSlipPhotoRegistrationDialog({
                               children.length ? buttonClass : primaryButtonClass
                             }
                             disabled={photos.busy !== null || cannotRemove}
-                            onClick={() => {
+                            onClick={async () => {
                               if (
                                 children.length &&
-                                !window.confirm(
-                                  "전표를 다시 찾으면 기존 전표 사진과 입력 내용이 바뀝니다. 계속할까요?",
-                                )
+                                !(await confirm({
+                                  title: "전표를 다시 찾을까요?",
+                                  description:
+                                    "기존 전표 사진과 입력 내용이 바뀝니다.",
+                                  confirmLabel: "계속",
+                                }))
                               )
                                 return;
                               void photos.detectSelectedPhotoRegions(
@@ -643,7 +663,7 @@ export function SalesSlipPhotoRegistrationDialog({
                               }
                               width={900}
                               height={600}
-                              className="max-h-80 w-full rounded-md bg-[#f7faf6] object-contain"
+                              className="max-h-80 w-full rounded-md bg-muted object-contain"
                             />
                           )}
                         </figure>
@@ -761,7 +781,7 @@ export function SalesSlipPhotoRegistrationDialog({
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-5 text-center text-[#5c6a60]">
-            <Camera className="h-10 w-10 text-[#159447]" aria-hidden="true" />
+            <Camera className="h-10 w-10 text-primary" aria-hidden="true" />
             <p className="text-base font-semibold">전표 사진을 추가하세요.</p>
             <p className="text-sm">
               촬영하거나 여러 사진을 선택할 수 있습니다. JPEG·PNG, 사진당 최대

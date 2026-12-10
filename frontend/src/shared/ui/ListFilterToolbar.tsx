@@ -108,7 +108,7 @@ export function ListFilterToolbar({
               (keyword.length > 0 || appliedKeyword.length > 0) ? (
                 <button
                   aria-label="검색어 조건 해제"
-                  className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#657168] hover:bg-[#eef5ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a]"
+                  className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-neutral hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
                   type="button"
                   onClick={() => {
                     onClearKeyword();
@@ -121,10 +121,10 @@ export function ListFilterToolbar({
             </div>
             <FilterSearchButton
               className={cn(
-                "shrink-0 border border-[#dfe5dc] px-0 text-[#435047] group-has-[input:focus]/search:border-[#cfd8cc] group-has-[input:focus]/search:bg-[#eef5ed] group-has-[input:focus]/search:text-[#16713a] group-has-[input:focus]/search:hover:bg-[#e7f0e6] lg:mt-0",
+                "shrink-0 border border-border px-0 text-foreground-subtle group-has-[input:focus]/search:border-input group-has-[input:focus]/search:bg-secondary group-has-[input:focus]/search:text-primary-strong group-has-[input:focus]/search:hover:bg-accent lg:mt-0",
                 hasAppliedSearch
-                  ? "border-[#cfd8cc] bg-[#eef5ed] text-[#16713a] hover:bg-[#e7f0e6]"
-                  : "bg-white hover:bg-[#f6f8f5]",
+                  ? "border-input bg-secondary text-primary-strong hover:bg-accent"
+                  : "bg-white hover:bg-muted",
               )}
               disabled={loading}
               iconOnly
@@ -158,13 +158,13 @@ export function ListFilterToolbar({
             aria-expanded={open}
             aria-haspopup="dialog"
             aria-label={`필터 선택${activeCount > 0 ? `, ${activeCount}개 적용` : ""}`}
-            className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#dfe5dc] bg-white text-[#344138] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a]"
+            className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-white text-foreground-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
             type="button"
             onClick={() => setOpen((value) => !value)}
           >
             <Funnel aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
             {activeCount > 0 ? (
-              <span className="text-xxs absolute -top-1 -right-1 rounded bg-[#e7f0e6] px-1 leading-3 text-[#214f31]">
+              <span className="absolute -top-1 -right-1 rounded bg-accent px-1 text-xxs leading-3 text-accent-foreground">
                 {activeCount}
               </span>
             ) : null}
@@ -177,15 +177,15 @@ export function ListFilterToolbar({
               role="dialog"
               tabIndex={-1}
               className={cn(
-                "absolute top-10 right-0 z-30 flex max-h-[calc(100dvh-16rem)] w-[32rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-md border border-[#dfe5dc] bg-white shadow-xl sm:max-h-[calc(100dvh-8rem)]",
+                "absolute top-10 right-0 z-30 flex max-h-[calc(100dvh-16rem)] w-[32rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-md border border-border bg-white shadow-xl sm:max-h-[calc(100dvh-8rem)]",
                 settingsControl
                   ? "sm:right-10 sm:max-w-[min(calc(100%-2.5rem),calc(100vw-2rem))]"
                   : "sm:max-w-[min(100%,calc(100vw-2rem))]",
               )}
             >
-              <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#e7ebe5] px-4 py-3">
+              <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
                 <h3
-                  className="text-sm font-bold text-[#17251b]"
+                  className="text-sm font-bold text-foreground"
                   id={`${filterId}-title`}
                 >
                   필터
@@ -207,13 +207,13 @@ export function ListFilterToolbar({
                     </div>
                   ) : null}
                 </div>
-                <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[#e7ebe5] p-4">
+                <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle p-4">
                   <FilterResetButton
                     className="lg:mt-0"
                     onClick={onResetFilters}
                   />
                   <button
-                    className="h-8 rounded-md bg-[#159447] px-3 text-xs font-semibold text-white disabled:opacity-60"
+                    className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white disabled:opacity-60"
                     disabled={loading}
                     type="submit"
                   >
@@ -238,14 +238,14 @@ export function ListFilterToolbar({
           >
             {appliedBadges.map((badge) => (
               <li
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#cfd8cc] bg-[#eef5ed] px-2 py-1 text-xs font-medium whitespace-nowrap text-[#16713a]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-input bg-secondary px-2 py-1 text-xs font-medium whitespace-nowrap text-primary-strong"
                 key={badge.key}
               >
                 {badge.label}
                 {badge.onRemove ? (
                   <button
                     aria-label={`${badge.label} 조건 해제`}
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-[#dcebd9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a]"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-[#dcebd9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
                     type="button"
                     onClick={badge.onRemove}
                   >

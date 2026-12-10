@@ -38,12 +38,13 @@ import {
 import { paymentRequests as requests } from "../../model/paymentRequests";
 import type { ReceiptRequest } from "../../lib/receiptRequest";
 import { salesQueryKeys } from "../../model/salesQueryKeys";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 const base = ["sales", "allocationWorkspace"] as const;
-const inputClass =
-  "mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 text-sm";
 const buttonClass =
-  "inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d7ded5] bg-white px-3 text-xs font-semibold text-[#344138] disabled:opacity-40";
+  "inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d7ded5] bg-white px-3 text-xs font-semibold text-foreground-subtle disabled:opacity-40";
 const typeLabel = (type: AllocationTargetType) =>
   type === "SALES_SLIP"
     ? "일반 판매 전표"
@@ -490,7 +491,7 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[90vh] overflow-auto rounded-md border border-[#dfe5dc] p-5 sm:max-w-3xl"
+          className="max-h-[90vh] overflow-auto rounded-md border border-border p-5 sm:max-w-3xl"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             if (opener.current?.isConnected && !opener.current.disabled)
@@ -544,8 +545,8 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
             <fieldset disabled={saving || !!pending} className="space-y-3">
               <label className="block">
                 {mode === "CORRECT" ? "정정일" : "배분일"}
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1"
                   type="date"
                   required
                   value={date}
@@ -555,8 +556,8 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
               {mode === "CORRECT" && (
                 <label className="block">
                   정정 사유
-                  <input
-                    className={inputClass}
+                  <Input
+                    className="mt-1"
                     required
                     maxLength={1000}
                     value={reason}
@@ -601,12 +602,9 @@ function AllocationPanel({ partnerId }: { partnerId: number }) {
               >
                 배분 항목 추가
               </button>
-              <button
-                type="submit"
-                className="ml-2 rounded bg-[#159447] px-4 py-2 text-white"
-              >
+              <Button type="submit" className="ml-2">
                 {mode === "CORRECT" ? "정정 확정" : "배분 확정"}
-              </button>
+              </Button>
             </fieldset>
             {error && (
               <p role="alert" className="text-red-700">
@@ -685,8 +683,8 @@ function AllocationRow({
       <div>
         <label className="block">
           배분할 수납
-          <select
-            className={inputClass}
+          <NativeSelect
+            className="mt-1"
             required
             aria-label="배분할 수납"
             value={row.receiptId}
@@ -707,7 +705,7 @@ function AllocationRow({
                 #{item.id} · 미배분 {item.availableAmount.toLocaleString()}원
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {sources.isError && (
           <p role="alert">
@@ -726,8 +724,8 @@ function AllocationRow({
       </div>
       <label>
         대상 종류
-        <select
-          className={inputClass}
+        <NativeSelect
+          className="mt-1"
           required
           aria-label="대상 종류"
           value={row.targetType}
@@ -746,13 +744,13 @@ function AllocationRow({
               {typeLabel(type)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <div>
         <label className="block">
           대상 번호 검색
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             value={keyword}
             onChange={(e) => {
               setKeyword(e.target.value);
@@ -763,8 +761,8 @@ function AllocationRow({
         </label>
         <label className="block">
           배분 대상
-          <select
-            className={inputClass}
+          <NativeSelect
+            className="mt-1"
             required
             aria-label="배분 대상"
             value={row.targetId}
@@ -788,7 +786,7 @@ function AllocationRow({
                 {item.reviewRequired ? " · 검토 필요" : ""}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {targets.isError && (
           <p role="alert">
@@ -809,8 +807,8 @@ function AllocationRow({
       </div>
       <label>
         배분액
-        <input
-          className={inputClass}
+        <Input
+          className="mt-1"
           required
           type="number"
           min="1"

@@ -261,7 +261,7 @@ export function AppShell({
 
   return (
     <div
-      className="app-shell-root relative flex bg-[#f7f8f5]"
+      className="app-shell-root relative flex bg-muted"
       style={demoMode ? { height: "100%" } : undefined}
     >
       <aside
@@ -442,8 +442,8 @@ export function AppShell({
                   href={item.href as Route}
                   className={`flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-base font-medium ${
                     active
-                      ? "bg-[#e7f0e6] text-[#214f31]"
-                      : "bg-[#f0f3ef] text-[#435047]"
+                      ? "bg-accent text-accent-foreground"
+                      : "bg-neutral-soft text-[#435047]"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -462,7 +462,7 @@ export function AppShell({
                   className={`shrink-0 rounded-md px-3 py-2 text-sm font-medium ${
                     activeTabPath === item.tab
                       ? "bg-[#dcefe1] text-[#1c5f33]"
-                      : "bg-[#f0f3ef] text-[#435047]"
+                      : "bg-neutral-soft text-[#435047]"
                   }`}
                 >
                   {item.label}

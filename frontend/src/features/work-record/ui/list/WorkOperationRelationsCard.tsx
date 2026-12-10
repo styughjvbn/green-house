@@ -27,10 +27,10 @@ export function WorkOperationRelationsCard({
 
   return (
     <section
-      className="max-h-64 shrink-0 overflow-hidden rounded-md border border-[#dfe5dc] bg-white shadow-sm"
+      className="max-h-64 shrink-0 overflow-hidden rounded-md border border-border bg-white shadow-sm"
       id="work-operation-relations"
     >
-      <header className="flex items-center justify-between border-b border-[#e7ebe5] bg-[#f7f9f6] px-3 py-0.5">
+      <header className="flex items-center justify-between border-b border-[#e7ebe5] bg-muted px-3 py-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="shrink-0 text-sm font-bold text-[#285b37]">{title}</h3>
           <span className="min-w-0 truncate text-xs text-[#738077]">
@@ -39,7 +39,7 @@ export function WorkOperationRelationsCard({
         </div>
         <button
           aria-label={`${title} 닫기`}
-          className="rounded p-1 text-[#5f6c63] hover:bg-[#e8eee6]"
+          className="rounded p-1 text-[#5f6c63] hover:bg-accent"
           type="button"
           onClick={onClose}
         >
@@ -56,7 +56,7 @@ export function WorkOperationRelationsCard({
           <Message>표시할 관련 작업이 없습니다.</Message>
         ) : (
           <table className="w-full min-w-[44rem] table-fixed text-left text-xs">
-            <thead className="sticky top-0 bg-[#f7f9f6] text-[#4b584f]">
+            <thead className="sticky top-0 bg-muted text-[#4b584f]">
               <tr>
                 <HeaderCell className="w-20">계획일</HeaderCell>
                 <HeaderCell>작업명</HeaderCell>
@@ -75,7 +75,7 @@ export function WorkOperationRelationsCard({
                   <tr
                     aria-selected={isSelected}
                     className={
-                      isSelected ? "bg-[#eaf7eb]" : "hover:bg-[#f5f9f4]"
+                      isSelected ? "bg-success-soft" : "hover:bg-muted"
                     }
                     key={operation.id}
                   >
@@ -140,7 +140,7 @@ function Cell({
 }) {
   return (
     <td
-      className={`truncate border-r border-b border-[#eef2ec] px-2.5 py-2 last:border-r-0 ${className}`}
+      className={`truncate border-r border-b border-border-subtle px-2.5 py-2 last:border-r-0 ${className}`}
     >
       {children}
     </td>
@@ -149,6 +149,8 @@ function Cell({
 
 function Message({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-4 py-8 text-center text-xs text-[#6c786f]">{children}</p>
+    <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+      {children}
+    </p>
   );
 }

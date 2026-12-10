@@ -108,6 +108,20 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    name: "greenhouse/intentionally-unused",
+    rules: {
+      // A leading underscore marks a value kept on purpose (e.g. a deprecated prop).
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+        },
+      ],
+    },
+  },
   ...featureBoundaryConfigs,
   // Override default ignores of eslint-config-next.
   globalIgnores([

@@ -1,17 +1,21 @@
 "use client";
 
-import { X } from "lucide-react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import type {
   MaterialPayload,
   Variety,
   VarietyPayload,
 } from "../../model/types";
-import { Field, inputClass } from "../common/InventoryPrimitives";
+
 import { ColorField } from "../common/ColorField";
 import { PotSizeInput } from "../common/PotSizeInput";
 import { VarietyCreatableFields } from "../common/VarietyCreatableFields";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { InventoryDialogShell } from "../common/InventoryDialogShell";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 type InventoryDialogProps =
   | {
@@ -33,20 +37,20 @@ export function InventoryDialog(props: InventoryDialogProps) {
 
   if (props.kind === "variety") {
     return (
-      <DialogShell title="새 품종 등록" onClose={props.onClose}>
+      <InventoryDialogShell title="새 품종 등록" onClose={props.onClose}>
         <VarietyDialogForm
           varieties={props.varieties}
           onClose={props.onClose}
           onSubmit={props.onSubmit}
         />
-      </DialogShell>
+      </InventoryDialogShell>
     );
   }
 
   return (
-    <DialogShell title="새 자재 등록" onClose={props.onClose}>
+    <InventoryDialogShell title="새 자재 등록" onClose={props.onClose}>
       <MaterialDialogForm onClose={props.onClose} onSubmit={props.onSubmit} />
-    </DialogShell>
+    </InventoryDialogShell>
   );
 }
 
@@ -97,9 +101,9 @@ function VarietyDialogForm({
           setForm((current) => ({ ...current, name: value }))
         }
       />
-      <Field label="별칭">
-        <input
-          className={inputClass}
+      <FormField label="별칭">
+        <Input
+          className="h-9"
           value={form.alias}
           onChange={(event) =>
             setForm((current) => ({
@@ -108,7 +112,7 @@ function VarietyDialogForm({
             }))
           }
         />
-      </Field>
+      </FormField>
       <PotSizeInput
         label="기본 화분"
         value={form.defaultPotSize}
@@ -122,8 +126,7 @@ function VarietyDialogForm({
       />
       <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
         <span>설명</span>
-        <textarea
-          className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+        <Textarea
           value={form.description}
           onChange={(event) =>
             setForm((current) => ({
@@ -135,8 +138,7 @@ function VarietyDialogForm({
       </label>
       <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
         <span>메모</span>
-        <textarea
-          className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+        <Textarea
           value={form.memo}
           onChange={(event) =>
             setForm((current) => ({
@@ -177,9 +179,9 @@ function MaterialDialogForm({
         onClose();
       }}
     >
-      <Field label="자재 종류">
-        <select
-          className={inputClass}
+      <FormField label="자재 종류">
+        <NativeSelect
+          className="h-9"
           value={form.category}
           onChange={(event) =>
             setForm((current) => ({
@@ -191,11 +193,11 @@ function MaterialDialogForm({
           <option value="자재">자재</option>
           <option value="농약">농약</option>
           <option value="비료">비료</option>
-        </select>
-      </Field>
-      <Field label="자재명">
-        <input
-          className={inputClass}
+        </NativeSelect>
+      </FormField>
+      <FormField label="자재명">
+        <Input
+          className="h-9"
           required
           value={form.name}
           onChange={(event) =>
@@ -205,10 +207,10 @@ function MaterialDialogForm({
             }))
           }
         />
-      </Field>
-      <Field label="제조사">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="제조사">
+        <Input
+          className="h-9"
           value={form.manufacturer}
           onChange={(event) =>
             setForm((current) => ({
@@ -217,10 +219,10 @@ function MaterialDialogForm({
             }))
           }
         />
-      </Field>
-      <Field label="규격/용량">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="규격/용량">
+        <Input
+          className="h-9"
           value={form.specification}
           onChange={(event) =>
             setForm((current) => ({
@@ -229,10 +231,10 @@ function MaterialDialogForm({
             }))
           }
         />
-      </Field>
-      <Field label="현재 수량">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="현재 수량">
+        <Input
+          className="h-9"
           value={form.stockQuantity}
           onChange={(event) =>
             setForm((current) => ({
@@ -241,10 +243,10 @@ function MaterialDialogForm({
             }))
           }
         />
-      </Field>
-      <Field label="보관 위치">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="보관 위치">
+        <Input
+          className="h-9"
           value={form.storageLocation}
           onChange={(event) =>
             setForm((current) => ({
@@ -253,11 +255,10 @@ function MaterialDialogForm({
             }))
           }
         />
-      </Field>
+      </FormField>
       <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
         <span>사용 방법</span>
-        <textarea
-          className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+        <Textarea
           value={form.usage}
           onChange={(event) =>
             setForm((current) => ({
@@ -272,45 +273,6 @@ function MaterialDialogForm({
   );
 }
 
-function DialogShell({
-  title,
-  children,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
-    >
-      <section
-        className="w-full max-w-xl rounded-md bg-white p-5 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">{title}</h2>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded border border-[#d9dfda]"
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        {children}
-      </section>
-    </div>
-  );
-}
-
 function DialogActions({
   onCancel,
   submitLabel,
@@ -320,19 +282,10 @@ function DialogActions({
 }) {
   return (
     <div className="flex justify-end gap-2 pt-2 md:col-span-2">
-      <button
-        className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
-        type="button"
-        onClick={onCancel}
-      >
+      <Button variant="outline" type="button" onClick={onCancel}>
         취소
-      </button>
-      <button
-        className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
-        type="submit"
-      >
-        {submitLabel}
-      </button>
+      </Button>
+      <Button type="submit">{submitLabel}</Button>
     </div>
   );
 }

@@ -51,10 +51,10 @@ export default function VarietySearchSelect({
         defaultOptions={selectedOption ? [selectedOption] : true}
         formatOptionLabel={(option) => (
           <div className="py-0.5">
-            <div className="text-sm font-semibold text-[#17251b]">
+            <div className="text-sm font-semibold text-foreground">
               {option.variety.name}
             </div>
-            <div className="text-xs text-[#6a766e]">
+            <div className="text-xs text-muted-foreground">
               {option.variety.genus}
               {option.variety.defaultPotSize
                 ? ` · 기본 ${option.variety.defaultPotSize}`

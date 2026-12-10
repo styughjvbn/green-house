@@ -35,7 +35,7 @@ function resultColumns(selectedRowId: string | undefined): ColumnDef<Result>[] {
           type="button"
           aria-label={`${label(row.auctionNumber)} · ${row.pageNumber}쪽 ${row.rowNumber}행 상세 보기`}
           aria-pressed={rowKey(row) === selectedRowId}
-          className="focus-visible:outline-ring rounded-sm text-left font-semibold underline-offset-4 hover:underline focus-visible:-outline-offset-2"
+          className="rounded-sm text-left font-semibold underline-offset-4 hover:underline focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           {label(row.auctionNumber)}
         </button>
@@ -164,7 +164,7 @@ export function CollectedAuctionDetailPanel({
 
   return (
     <section
-      className="border-border bg-card text-card-foreground flex min-h-0 min-w-0 flex-col rounded-md border lg:overflow-hidden"
+      className="flex min-h-0 min-w-0 flex-col rounded-md border border-border bg-card text-card-foreground lg:overflow-hidden"
       aria-label="경매 결과 상세"
     >
       {group ? (
@@ -177,7 +177,7 @@ export function CollectedAuctionDetailPanel({
           </div>
           <div
             ref={resultsViewport}
-            className="focus-visible:outline-ring flex max-h-[clamp(16rem,52vh,34rem)] flex-col focus-visible:outline-2"
+            className="flex max-h-[clamp(16rem,52vh,34rem)] flex-col focus-visible:outline-2 focus-visible:outline-ring"
             role="region"
             aria-label="수집된 결과 행"
             tabIndex={0}
@@ -283,7 +283,7 @@ export function CollectedAuctionDetailPanel({
           )}
         </div>
       ) : (
-        <p className="text-muted-foreground p-3 text-sm" role="status">
+        <p className="p-3 text-sm text-muted-foreground" role="status">
           경매일과 경매장을 선택하면 세부 결과를 볼 수 있습니다.
         </p>
       )}

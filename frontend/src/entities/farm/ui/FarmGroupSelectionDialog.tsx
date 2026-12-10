@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export type FarmSelectionContext = {
   keyword: string;
@@ -157,24 +158,24 @@ export function FarmGroupSelectionDialog({
           onEscapeKeyDown={(event) => event.stopPropagation()}
           showCloseButton={false}
           overlayClassName="z-[1200]"
-          className="z-[1201] flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-6xl flex-col overflow-hidden rounded-lg bg-[#f7faf6]"
+          className="z-[1201] flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-6xl flex-col overflow-hidden rounded-lg bg-muted"
           onMouseDown={(event) => event.stopPropagation()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (returnFocus?.isConnected) returnFocus.focus();
           }}
         >
-          <header className="flex shrink-0 items-end justify-between gap-3 border-b border-[#dbe5da] bg-white px-5 py-1.5">
+          <header className="flex shrink-0 items-end justify-between gap-3 border-b border-border bg-white px-5 py-1.5">
             <div className="flex min-w-0 flex-col gap-0 sm:flex-row sm:gap-2">
-              <DialogTitle className="text-lg font-bold text-[#17251b]">
+              <DialogTitle className="text-lg font-bold text-foreground">
                 {title}
               </DialogTitle>
-              <DialogDescription className="mt-1 text-sm text-[#617067]">
+              <DialogDescription className="mt-1 text-sm text-neutral">
                 {description}
               </DialogDescription>
             </div>
             <button
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-muted"
               type="button"
               aria-label="닫기"
               onClick={onClose}
@@ -183,7 +184,7 @@ export function FarmGroupSelectionDialog({
             </button>
           </header>
 
-          <div className="shrink-0 space-y-3 border-b border-[#dbe5da] bg-white px-3 py-2">
+          <div className="shrink-0 space-y-3 border-b border-border bg-white px-3 py-2">
             <label className="relative block">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#718077]"
@@ -191,7 +192,7 @@ export function FarmGroupSelectionDialog({
               />
               <input
                 autoFocus
-                className="w-full rounded-md border border-[#cfd8cc] bg-white py-1.5 pr-3 pl-9 text-sm outline-none focus:border-[#159447] focus:ring-2 focus:ring-[#159447]/15"
+                className="w-full rounded-md border border-input bg-white py-1.5 pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                 placeholder={searchPlaceholder}
                 aria-label="난 묶음 검색"
                 onKeyDown={(event) => {
@@ -227,7 +228,9 @@ export function FarmGroupSelectionDialog({
               <div className="space-y-4">
                 <section>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#344138]">동 선택</p>
+                    <p className="text-sm font-bold text-foreground-subtle">
+                      동 선택
+                    </p>
                     <p className="text-xs text-[#718077]">
                       {visibleTree[0].number}동 →{" "}
                       {visibleTree[visibleTree.length - 1].number}동
@@ -260,7 +263,7 @@ export function FarmGroupSelectionDialog({
                             <button
                               type="button"
                               aria-label={`${house.number}동 배치 보기`}
-                              className="flex flex-1 flex-col items-start rounded text-left focus-visible:outline-2 focus-visible:outline-[#159447]"
+                              className="flex flex-1 flex-col items-start rounded text-left focus-visible:outline-2 focus-visible:outline-primary"
                               onClick={() =>
                                 setHouseNavigation({ houseId: house.id })
                               }
@@ -303,24 +306,24 @@ export function FarmGroupSelectionDialog({
                 </section>
               </div>
             ) : (
-              <div className="rounded-md border border-[#d7dfd5] bg-white px-4 py-12 text-center text-sm text-[#6a766e]">
+              <div className="rounded-md border border-[#d7dfd5] bg-white px-4 py-12 text-center text-sm text-muted-foreground">
                 검색 결과가 없습니다.
               </div>
             )}
           </div>
 
-          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#dbe5da] bg-white px-5 py-1.5">
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-white px-5 py-1.5">
             <div>
               <p className="text-sm font-bold text-[#26352b]">
                 {selectedGroups.length}묶음 · {selectedQuantity}분
               </p>
-              <p className="mt-0.5 text-xs text-[#6a766e]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {selectedZoneCount}개 구역에서 선택
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                className="rounded-md border border-[#cfd8cc] bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-40"
+              <Button
+                variant="outline"
                 disabled={selectedIds.size === 0}
                 type="button"
                 onClick={() => {
@@ -329,9 +332,8 @@ export function FarmGroupSelectionDialog({
                 }}
               >
                 선택 초기화
-              </button>
-              <button
-                className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
+              </Button>
+              <Button
                 disabled={loading || !!error || selectedGroups.length === 0}
                 type="button"
                 onClick={() =>
@@ -339,7 +341,7 @@ export function FarmGroupSelectionDialog({
                 }
               >
                 대상 확정
-              </button>
+              </Button>
             </div>
           </footer>
         </DialogContent>
@@ -434,7 +436,7 @@ function FarmSelectionBedCarousel({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-[#344138]">전체 배치</p>
+          <p className="text-sm font-bold text-foreground-subtle">전체 배치</p>
           <p className="text-xs text-[#718077]">
             다이 전체 또는 구역별로 선택하세요.
           </p>
@@ -442,7 +444,7 @@ function FarmSelectionBedCarousel({
         <div className="flex items-center justify-end gap-2">
           <select
             aria-label="동 이동"
-            className="h-8 rounded-md border border-[#d7dfd5] bg-white px-2 text-xs font-semibold text-[#344138]"
+            className="h-8 rounded-md border border-[#d7dfd5] bg-white px-2 text-xs font-semibold text-foreground-subtle"
             value={bedOrder[activeBedIndex]?.houseId ?? ""}
             onChange={(event) => {
               const nextHouseId = Number(event.target.value);
@@ -457,18 +459,20 @@ function FarmSelectionBedCarousel({
               </option>
             ))}
           </select>
-          <button
+          <Button
             aria-label="이전 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7dfd5] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={activeHouseIndex <= 0}
             type="button"
             onClick={() => scrollToHouse(activeHouseIndex - 1)}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
             aria-label="다음 동"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#d7dfd5] bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            variant="outline"
+            size="icon-sm"
             disabled={
               activeHouseIndex < 0 || activeHouseIndex >= houses.length - 1
             }
@@ -476,7 +480,7 @@ function FarmSelectionBedCarousel({
             onClick={() => scrollToHouse(activeHouseIndex + 1)}
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -554,8 +558,8 @@ function FarmSelectionBedCard({
   onToggleGroups: (groups: OrchidGroup[]) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-md border border-[#cfd9cd] bg-white">
-      <div className="flex items-center gap-2 border-b border-[#dfe6dd] bg-[#f1f6f0] px-3 py-1.5">
+    <div className="overflow-hidden rounded-md border border-input bg-white">
+      <div className="flex items-center gap-2 border-b border-border bg-secondary px-3 py-1.5">
         <SelectionCheckbox
           label={`${houseNumber}동 ${bedNumber}다이 전체`}
           {...selectionState(bed?.groups ?? [], selectedIds)}
@@ -569,7 +573,7 @@ function FarmSelectionBedCard({
           {bed ? `${bed.groups.length}묶음` : "불러오는 중"}
         </span>
       </div>
-      <div className="grid min-h-44 grid-cols-2 gap-px bg-[#dce4da]">
+      <div className="grid min-h-44 grid-cols-2 gap-px bg-border">
         {bed ? (
           bedDisplayZones(bed).map(({ side, zone }, index) =>
             zone ? (
@@ -585,7 +589,7 @@ function FarmSelectionBedCard({
               />
             ) : (
               <div
-                className="flex min-h-44 flex-col items-center justify-center bg-[#edf0ed] px-2 text-center text-[#9aa39c]"
+                className="flex min-h-44 flex-col items-center justify-center bg-neutral-soft px-2 text-center text-[#9aa39c]"
                 key={`${side}-${index}`}
                 aria-disabled="true"
               >
@@ -595,7 +599,7 @@ function FarmSelectionBedCard({
             ),
           )
         ) : (
-          <div className="col-span-2 min-h-44 bg-[#edf0ed]" />
+          <div className="col-span-2 min-h-44 bg-neutral-soft" />
         )}
       </div>
     </div>
@@ -648,7 +652,7 @@ function BedSideZone({
               <div className="contents" key={cell}>
                 <div
                   className={`flex min-h-5 items-center justify-end border-r border-[#e4e8e4] pr-1 text-[9px] font-semibold text-[#829087] ${
-                    lastCell ? "" : "border-b border-[#edf1ec]"
+                    lastCell ? "" : "border-b border-border-subtle"
                   }`}
                 >
                   {cell % 5 === 0 || cell === maxCell ? cell : ""}
@@ -660,8 +664,8 @@ function BedSideZone({
                     aria-label={`${zone.name} ${cell}칸 ${group.varietyName} ${group.quantity}분`}
                     className={`flex min-h-5 min-w-0 cursor-pointer items-center px-1 text-left text-[10px] font-semibold transition ${startsGroup ? "border-t" : "border-t-0"} ${
                       selected
-                        ? "border-[#0c7b38] bg-[#159447] text-white"
-                        : "border-[#cfd8cc] bg-[#f7faf6] text-[#344138] hover:bg-[#eef4ed]"
+                        ? "border-[#0c7b38] bg-primary text-white"
+                        : "border-input bg-muted text-foreground-subtle hover:bg-secondary"
                     }`}
                     onClick={() => onToggle([group])}
                   >
@@ -675,7 +679,7 @@ function BedSideZone({
                   <div
                     aria-label={`${zone.name} ${cell}칸 빈 칸`}
                     className={`flex min-h-5 items-center bg-white px-1 ${
-                      lastCell ? "" : "border-b border-[#edf1ec]"
+                      lastCell ? "" : "border-b border-border-subtle"
                     }`}
                   />
                 )}
@@ -717,7 +721,7 @@ export function SelectionCheckbox({
       ref={ref}
       aria-label={label}
       checked={checked}
-      className="h-4 w-4 shrink-0 accent-[#159447] disabled:cursor-not-allowed disabled:opacity-35"
+      className="h-4 w-4 shrink-0 accent-primary disabled:cursor-not-allowed disabled:opacity-35"
       disabled={disabled}
       type="checkbox"
       onClick={(event) => event.stopPropagation()}

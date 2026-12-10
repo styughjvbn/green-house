@@ -6,8 +6,9 @@ import type {
   FarmStatusOrchidGroupList,
   HouseStatusSummary,
 } from "@/entities/farm/types";
-import { hasHouseWarning, selectionTitle } from "../../lib/farmStatusView";
+import { hasHouseWarning } from "../../lib/farmStatusView";
 import type { SelectedFarmStatusOrchidGroup } from "../../model/types";
+import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 export function SelectionSummaryPanel({
   selection,
@@ -29,44 +30,44 @@ export function SelectionSummaryPanel({
 
   return (
     <aside className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#d9e2d5] bg-white shadow-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-[#edf1ea] p-4">
+      <div className="flex items-start justify-between gap-3 border-b border-border-subtle p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-[#256ff0] px-3 py-1.5 text-sm font-semibold text-white">
               {selection?.targetName ?? selectedHouse?.houseName ?? "선택 없음"}
             </span>
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusLabel === "정상" ? "bg-[#e8f7e8] text-[#16853b]" : "bg-[#fff3da] text-[#b76600]"}`}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusLabel === "정상" ? "bg-success-soft text-success" : "bg-warning-soft text-[#b76600]"}`}
             >
               {statusLabel}
             </span>
           </div>
         </div>
         <a
-          className="rounded-md border border-[#d2dcd0] bg-[#f8faf7] px-3 py-2 text-xs font-semibold text-[#34503b]"
+          className="rounded-md border border-input bg-muted px-3 py-2 text-xs font-semibold text-[#34503b]"
           href={managementHref}
         >
           관리에서 수정
         </a>
       </div>
 
-      <div className="grid grid-cols-4 border-b border-[#edf1ea] text-center">
+      <div className="grid grid-cols-4 border-b border-border-subtle text-center">
         <PanelMetric label="난 묶음" value={`${items.length}개`} compact />
         <PanelMetric label="품종" value={`${varietyCount}개`} compact />
         <PanelMetric label="총 분" value={`${totalQuantity}분`} compact />
         <button
-          className="border-r border-[#edf1ea] px-2 py-2 text-center last:border-r-0 hover:bg-[#f7faf6]"
+          className="border-r border-border-subtle px-2 py-2 text-center last:border-r-0 hover:bg-muted"
           onClick={() => setShowRecentWork((current) => !current)}
           type="button"
         >
           <p className="text-[10px] font-semibold text-[#7a877e]">최근 작업</p>
-          <p className="mt-0.5 text-xs font-semibold text-[#17251b]">
+          <p className="mt-0.5 text-xs font-semibold text-foreground">
             {selectedHouse?.latestWorkDate ?? "없음"}
           </p>
         </button>
       </div>
       {showRecentWork ? (
-        <div className="border-b border-[#edf1ea] px-3 py-2">
+        <div className="border-b border-border-subtle px-3 py-2">
           <RecentWorkSummary compact />
         </div>
       ) : null}
@@ -88,20 +89,20 @@ function SelectedOrchidDetail({
   selectedOrchidGroup: SelectedFarmStatusOrchidGroup;
 }) {
   return (
-    <div className="h-full overflow-y-auto rounded-lg border border-[#cfd9cc] bg-[#f8faf7] p-4">
+    <div className="h-full overflow-y-auto rounded-lg border border-input bg-muted p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-[#718078]">선택한 난 묶음</p>
-          <h3 className="mt-1 text-lg font-bold text-[#17251b]">
+          <h3 className="mt-1 text-lg font-bold text-foreground">
             {selectedOrchidGroup.varietyName}
           </h3>
           {selectedOrchidGroup.genus ? (
-            <p className="mt-1 text-xs text-[#607067]">
+            <p className="mt-1 text-xs text-neutral">
               {selectedOrchidGroup.genus}
             </p>
           ) : null}
         </div>
-        <StatusBadge status={selectedOrchidGroup.status} />
+        <HouseStatusBadge status={selectedOrchidGroup.status} />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
@@ -151,7 +152,7 @@ function OrchidGroupList({
 }) {
   if (items.length === 0) {
     return (
-      <div className="h-full rounded-lg border border-dashed border-[#cfd9cc] bg-[#f8faf7] p-4 text-sm text-[#5f6d64]">
+      <div className="h-full rounded-lg border border-dashed border-input bg-muted p-4 text-sm text-[#5f6d64]">
         <p className="font-semibold text-[#26352c]">난 묶음 목록</p>
         <p className="mt-2 text-xs leading-5">
           현재 선택한 범위에 배치된 난 묶음이 없습니다.
@@ -161,8 +162,8 @@ function OrchidGroupList({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-lg border border-[#cfd9cc] bg-[#f8faf7]">
-      <div className="flex items-center justify-between border-b border-[#e4ebe1] px-3 py-2">
+    <div className="flex h-full min-h-0 flex-col rounded-lg border border-input bg-muted">
+      <div className="flex items-center justify-between border-b border-accent px-3 py-2">
         <p className="text-sm font-semibold text-[#26352c]">난 묶음 목록</p>
         <span className="text-xs font-semibold text-[#718078]">
           {items.length}개
@@ -172,7 +173,7 @@ function OrchidGroupList({
         {items.map((item, index) => (
           <button
             key={item.orchidGroupId}
-            className="block w-full border-b border-[#eef1ec] px-3 py-2 text-left last:border-b-0 hover:bg-[#f6faf5]"
+            className="block w-full border-b border-border-subtle px-3 py-2 text-left last:border-b-0 hover:bg-muted"
             onClick={() => onSelect(item)}
             type="button"
           >
@@ -182,7 +183,7 @@ function OrchidGroupList({
                   #{index + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#17251b]">
+                  <p className="truncate text-sm font-semibold text-foreground">
                     {item.varietyName}
                   </p>
                   <p className="mt-1 text-xs text-[#5e6a61]">
@@ -293,8 +294,8 @@ export function RecentWorkSummary({ compact = false }: { compact?: boolean }) {
       <h2
         className={
           compact
-            ? "text-sm font-semibold text-[#17251b]"
-            : "text-lg font-semibold text-[#17251b]"
+            ? "text-sm font-semibold text-foreground"
+            : "text-lg font-semibold text-foreground"
         }
       >
         최근 작업 요약
@@ -311,12 +312,12 @@ export function RecentWorkSummary({ compact = false }: { compact?: boolean }) {
             key={label}
             className={
               compact
-                ? "rounded-md bg-[#f7f9f5] px-2 py-1.5 text-xs"
-                : "rounded-md bg-[#f7f9f5] px-3 py-2 text-sm"
+                ? "rounded-md bg-muted px-2 py-1.5 text-xs"
+                : "rounded-md bg-muted px-3 py-2 text-sm"
             }
           >
             <p className="font-medium text-[#425348]">{label}</p>
-            <p className="mt-0.5 text-[11px] text-[#68766d]">{value}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{value}</p>
           </div>
         ))}
       </div>
@@ -334,10 +335,10 @@ function PanelMetric({
   compact?: boolean;
 }) {
   return (
-    <div className="border-r border-[#edf1ea] px-2 py-2 last:border-r-0">
+    <div className="border-r border-border-subtle px-2 py-2 last:border-r-0">
       <p className="text-[10px] font-semibold text-[#7a877e]">{label}</p>
       <p
-        className={`mt-0.5 font-semibold text-[#17251b] ${compact ? "text-xs" : "text-base"}`}
+        className={`mt-0.5 font-semibold text-foreground ${compact ? "text-xs" : "text-base"}`}
       >
         {value}
       </p>
@@ -345,13 +346,14 @@ function PanelMetric({
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const isNormal = status === "정상";
+function HouseStatusBadge({ status }: { status: string }) {
   return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isNormal ? "bg-[#e8f7e8] text-[#16853b]" : "bg-[#fff0df] text-[#c15b10]"}`}
+    <StatusBadge
+      shape="pill"
+      size="compact"
+      tone={status === "정상" ? "green" : "orange"}
     >
       {status}
-    </span>
+    </StatusBadge>
   );
 }

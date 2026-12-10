@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import type { InboundPottingCandidate } from "../../model/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function InboundPottingTargetDialog({
   candidates,
@@ -26,25 +32,23 @@ export function InboundPottingTargetDialog({
   );
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="포트 작업 대상 선택"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1201] flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1200] bg-black/45"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">포트 작업 대상 선택</DialogTitle>
         <header className="flex items-center justify-between border-b p-4">
           <div>
-            <h3 className="font-bold text-[#17251b]">포트 작업 대상 선택</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <h3 className="font-bold text-foreground">포트 작업 대상 선택</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
               포트 작업 대기 중인 유리병 모종입니다.
             </p>
           </div>
@@ -55,7 +59,7 @@ export function InboundPottingTargetDialog({
         <div className="border-b p-4">
           <input
             autoFocus
-            className="w-full rounded-md border border-[#cfd8cc] px-3 py-2 text-sm"
+            className="w-full rounded-md border border-input px-3 py-2 text-sm"
             placeholder="품종 또는 임시 위치 검색"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
@@ -65,12 +69,12 @@ export function InboundPottingTargetDialog({
           <div className="overflow-hidden rounded-md border">
             {visible.map((candidate) => (
               <label
-                className="flex cursor-pointer items-center gap-3 border-b px-3 py-3 text-sm last:border-b-0 hover:bg-[#f4f8f3]"
+                className="flex cursor-pointer items-center gap-3 border-b px-3 py-3 text-sm last:border-b-0 hover:bg-muted"
                 key={candidate.id}
               >
                 <input
                   checked={selectedIds.has(candidate.id)}
-                  className="h-4 w-4 accent-[#159447]"
+                  className="h-4 w-4 accent-primary"
                   type="checkbox"
                   onChange={() =>
                     setSelectedIds((current) => {
@@ -85,7 +89,7 @@ export function InboundPottingTargetDialog({
                   <span className="block font-semibold">
                     {candidate.varietyName}
                   </span>
-                  <span className="block text-xs text-[#6a766e]">
+                  <span className="block text-xs text-muted-foreground">
                     {candidate.tempLocation ?? "임시 위치 미지정"} · 예상{" "}
                     {candidate.estimatedQuantity ?? "-"}분
                   </span>
@@ -96,7 +100,7 @@ export function InboundPottingTargetDialog({
               </label>
             ))}
             {visible.length === 0 ? (
-              <p className="p-8 text-center text-sm text-[#6a766e]">
+              <p className="p-8 text-center text-sm text-muted-foreground">
                 선택할 수 있는 입고 기록이 없습니다.
               </p>
             ) : null}
@@ -106,16 +110,15 @@ export function InboundPottingTargetDialog({
           <span className="text-sm font-semibold">
             {selectedIds.size}건 선택
           </span>
-          <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          <Button
             disabled={selectedIds.size === 0}
             type="button"
             onClick={() => onConfirm(new Set(selectedIds))}
           >
             대상 확정
-          </button>
+          </Button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

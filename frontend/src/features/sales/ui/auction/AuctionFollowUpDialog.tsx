@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import type { AuctionLot } from "@/entities/farm/types";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import {
@@ -17,9 +17,11 @@ import type {
 import type { AuctionFollowUpInput } from "../../lib/auctionFollowUpRequest";
 import { SalesReturnArrivalForm } from "../SalesReturnArrivalForm";
 import { followUpLabels } from "../../lib/auctionDisplay";
+import { Input } from "@/shared/ui/primitives/input";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
-const inputClass =
-  "mt-1 h-10 w-full rounded-md border border-[#d7ddd8] bg-white px-3 text-sm";
 export function AuctionFollowUpDialog({
   mode,
   lot,
@@ -103,7 +105,7 @@ export function AuctionFollowUpDialog({
         }}
       >
         <DialogTitle className="pr-10 text-lg font-bold">{title}</DialogTitle>
-        <DialogDescription className="mt-2 text-sm text-[#68756c]">
+        <DialogDescription className="mt-2 text-sm text-muted-foreground">
           출하 품목 #{lot.id} · {lot.varietyName}
         </DialogDescription>
         {mode === "arrival" ? (
@@ -166,38 +168,36 @@ export function AuctionFollowUpDialog({
                       ? "도착 기록만 취소하며 농장 재고는 변경하지 않습니다."
                       : `생성 난 묶음 #${cancellation.orchidGroupId}의 재고 효과도 취소합니다. 후속 사용을 먼저 정정해야 합니다.`}
                   </p>
-                  <Field label="정정일">
-                    <input
-                      className={inputClass}
+                  <FormField label="정정일">
+                    <Input
                       type="date"
                       required
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                     />
-                  </Field>
+                  </FormField>
                 </>
               ) : null}
               {
-                <Field
+                <FormField
                   label={mode === "decision" ? "결정 사유" : "도착 취소 사유"}
                 >
-                  <textarea
-                    className={`${inputClass} h-20 py-2`}
+                  <Textarea
+                    className="h-20 py-2"
                     required
                     maxLength={1000}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   />
-                </Field>
+                </FormField>
               }
-              <Field label="담당자 (선택)">
-                <input
-                  className={inputClass}
+              <FormField label="담당자 (선택)">
+                <Input
                   maxLength={100}
                   value={worker}
                   onChange={(e) => setWorker(e.target.value)}
                 />
-              </Field>
+              </FormField>
             </fieldset>
             {error ? (
               <p
@@ -208,37 +208,25 @@ export function AuctionFollowUpDialog({
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={saving}
-                className="rounded border px-4 py-2 disabled:opacity-50"
+                variant="outline"
                 onClick={onClose}
               >
                 닫기
-              </button>
-              <button
-                type="submit"
-                disabled={disabled}
-                className="rounded bg-[#159447] px-4 py-2 font-bold text-white disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={disabled} className="font-bold">
                 {saving
                   ? "저장 중…"
                   : mode === "decision"
                     ? "처리 방법 저장"
                     : "도착 취소 저장"}
-              </button>
+              </Button>
             </div>
           </form>
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-xs font-semibold text-[#425047]">
-      {label}
-      {children}
-    </label>
   );
 }

@@ -59,13 +59,13 @@ export function WorkOperationFlowGraph({
 
   return (
     <section className="overflow-hidden rounded-md border border-[#d7e1d5] bg-white">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e3e9e1] bg-[#f5f8f4] px-4 py-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-muted px-4 py-3">
         <div>
           <div className="flex items-center gap-2 font-bold text-[#285b37]">
             <GitFork className="h-4 w-4" aria-hidden="true" />
             작업 흐름
           </div>
-          <p className="mt-1 text-xs text-[#657269]">
+          <p className="mt-1 text-xs text-neutral">
             투입된 난 묶음과 연결된 작업·결과 흐름입니다.
           </p>
         </div>
@@ -73,7 +73,7 @@ export function WorkOperationFlowGraph({
           연결 깊이
           <select
             aria-label="작업 흐름 연결 깊이"
-            className="rounded border border-[#ccd8ca] bg-white px-2 py-1"
+            className="rounded border border-input bg-white px-2 py-1"
             value={depth}
             onChange={(event) => setDepth(Number(event.target.value))}
           >
@@ -98,13 +98,13 @@ export function WorkOperationFlowGraph({
               가까운 흐름부터 {query.data.maxNodes}개 노드만 표시합니다.
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-4 border-b border-[#e7ece5] px-4 py-2 text-[11px] font-semibold text-[#647168]">
+          <div className="flex flex-wrap gap-4 border-b border-[#e7ece5] px-4 py-2 text-[11px] font-semibold text-neutral">
             <Legend color="#6d826f" label="투입·입고" />
             <Legend color="#187a3d" label="기준 작업" />
             <Legend color="#6b4aa1" label="잔류·결과" />
           </div>
           <div
-            className="h-[36rem] bg-[#f8faf7]"
+            className="h-[36rem] bg-muted"
             aria-label="난 묶음 투입과 작업 결과 흐름 그래프"
           >
             <ReactFlow
@@ -248,7 +248,7 @@ function WorkFlowEdge({
       {label ? (
         <EdgeLabelRenderer>
           <span
-            className="nodrag nopan absolute rounded-lg bg-[#f8faf7] px-1.5 py-0.5 text-xs font-extrabold whitespace-nowrap"
+            className="nodrag nopan absolute rounded-lg bg-muted px-1.5 py-0.5 text-xs font-extrabold whitespace-nowrap"
             style={{
               color: labelColor,
               opacity: labelOpacity,
@@ -268,7 +268,7 @@ function InboundNode({ data }: NodeProps<FlowNode>) {
   return (
     <article className="box-border w-full min-w-0 overflow-hidden rounded-lg border border-[#8fa190] bg-white p-3 text-left text-xs shadow-md">
       <Handle type="source" position={Position.Right} />
-      <span className="rounded bg-[#edf3ec] px-2 py-0.5 text-[10px] font-bold text-[#536759]">
+      <span className="rounded bg-secondary px-2 py-0.5 text-[10px] font-bold text-[#536759]">
         투입 출처
       </span>
       <strong className="mt-2 block text-sm text-[#2d4033]">
@@ -296,7 +296,7 @@ function WorkNode({ data }: NodeProps<FlowNode>) {
           {data.title}
         </strong>
         {data.selected ? (
-          <span className="shrink-0 rounded bg-[#e5f4e8] px-1.5 py-0.5 text-[10px] font-bold text-[#18713a]">
+          <span className="shrink-0 rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-bold text-primary-strong">
             기준
           </span>
         ) : null}
@@ -325,7 +325,7 @@ function GroupNode({ data }: NodeProps<FlowNode>) {
       <Handle type="source" position={Position.Right} />
       <div
         className={`flex items-center justify-between gap-2 px-3 py-2 ${
-          terminal ? "bg-[#fff0ee]" : "bg-[#f5effc]"
+          terminal ? "bg-destructive-soft" : "bg-[#f5effc]"
         }`}
       >
         <span className="min-w-0 truncate font-bold text-[#553b78]">
@@ -344,10 +344,12 @@ function GroupNode({ data }: NodeProps<FlowNode>) {
             ? "수량 정보 없음"
             : `${group.state.quantity}분`}
         </p>
-        <p className="mt-1 text-[#68756c]">
+        <p className="mt-1 text-muted-foreground">
           {group.state?.status ?? "종료된 상태"}
         </p>
-        <p className="mt-1 truncate text-[#68756c]">{locationLabel(group)}</p>
+        <p className="mt-1 truncate text-muted-foreground">
+          {locationLabel(group)}
+        </p>
         {group.changes.length ? (
           <div className="mt-3 space-y-1 border-t border-[#ebe5ef] pt-2">
             {group.changes.slice(0, 3).map((change) => (
@@ -401,7 +403,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function Message({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-4 py-10 text-center text-sm text-[#69756c]">
+    <div className="px-4 py-10 text-center text-sm text-muted-foreground">
       {children}
     </div>
   );

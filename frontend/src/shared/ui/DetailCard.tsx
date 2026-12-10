@@ -22,7 +22,7 @@ export function DetailCard({
 }) {
   return (
     <section
-      className={`h-full min-h-0 min-w-0 overflow-y-auto rounded-md border border-[#dfe5dc] bg-white shadow-sm ${className}`}
+      className={`h-full min-h-0 min-w-0 overflow-y-auto rounded-md border border-border bg-white shadow-sm ${className}`}
     >
       {children}
     </section>
@@ -45,20 +45,20 @@ export function DetailHeader({
   title: ReactNode;
 }) {
   return (
-    <header className="border-b border-[#e7ebe5]">
+    <header className="border-b border-border-subtle">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <div className="min-w-0">
           {eyebrow || eyebrowAside ? (
             <div className="flex flex-wrap items-center gap-2">
               {eyebrow ? (
-                <p className="text-xs font-semibold text-[#6b786f]">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {eyebrow}
                 </p>
               ) : null}
               {eyebrowAside}
             </div>
           ) : null}
-          <h2 className="truncate text-base font-bold text-[#17251b]">
+          <h2 className="truncate text-base font-bold text-foreground">
             {title}
           </h2>
         </div>
@@ -72,7 +72,7 @@ export function DetailHeader({
         ) : null}
       </div>
       {summary ? (
-        <div className="border-t border-[#edf0ec]">{summary}</div>
+        <div className="border-t border-border-subtle">{summary}</div>
       ) : null}
     </header>
   );
@@ -80,7 +80,7 @@ export function DetailHeader({
 
 export function DetailEmpty({ children }: { children: ReactNode }) {
   return (
-    <section className="flex h-full min-h-0 items-center justify-center rounded-md border border-[#dfe5dc] bg-white p-8 text-center text-sm text-[#6c786f]">
+    <section className="flex h-full min-h-0 items-center justify-center rounded-md border border-border bg-white p-8 text-center text-sm text-muted-foreground">
       {children}
     </section>
   );
@@ -105,12 +105,12 @@ export function DetailSummary({
       {items.map((item) => (
         <div
           key={item.label}
-          className={`bg-[#fbfcfa] px-3 py-3 ${summaryAlignClass(align)}`}
+          className={`bg-background px-3 py-3 ${summaryAlignClass(align)}`}
         >
-          <p className="text-[11px] font-semibold text-[#68756c]">
+          <p className="text-[11px] font-semibold text-muted-foreground">
             {item.label}
           </p>
-          <p className="mt-1 text-sm font-bold text-[#17251b]">{item.value}</p>
+          <p className="mt-1 text-sm font-bold text-foreground">{item.value}</p>
         </div>
       ))}
     </div>
@@ -171,12 +171,12 @@ export function DetailActionButton({
 
 function actionToneClass(tone: DetailActionTone) {
   if (tone === "primary") {
-    return "bg-[#159447] text-white";
+    return "bg-primary text-white";
   }
   if (tone === "danger") {
-    return "border border-[#f0cfc7] bg-white text-[#a64835]";
+    return "border border-destructive-border bg-white text-destructive";
   }
-  return "border border-[#d7ded5] bg-white text-[#344138]";
+  return "border border-input bg-white text-foreground-subtle";
 }
 
 function summaryAlignClass(align: "left" | "center" | "right") {
@@ -268,7 +268,7 @@ function DetailHeaderActions({ children }: { children: ReactNode }) {
           }}
         >
           <button
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#344138] hover:bg-[#f6f8f5]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input bg-white text-foreground-subtle hover:bg-muted"
             type="button"
             aria-label="상세 작업 더보기"
             title="상세 작업 더보기"
@@ -283,7 +283,7 @@ function DetailHeaderActions({ children }: { children: ReactNode }) {
           </button>
 
           {open ? (
-            <div className="absolute top-9 right-0 z-30 flex w-48 flex-col gap-1 rounded-md border border-[#dfe5dc] bg-white p-2 shadow-xl [&>*]:w-full [&>*]:justify-start">
+            <div className="absolute top-9 right-0 z-30 flex w-48 flex-col gap-1 rounded-md border border-border bg-white p-2 shadow-xl [&>*]:w-full [&>*]:justify-start">
               {children}
             </div>
           ) : null}

@@ -38,7 +38,7 @@ export function HouseStatusGrid({ houses }: { houses: HouseStatusSummary[] }) {
         })}
       </div>
       <Link
-        className="mt-4 flex h-10 items-center justify-center rounded-md border border-[#dfe5dc] text-sm font-semibold text-[#344138]"
+        className="mt-4 flex h-10 items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground-subtle"
         href="/farm-status"
       >
         농장 현황 전체 보기

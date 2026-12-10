@@ -17,6 +17,7 @@ import {
   getStockCounts,
   type StockCountContext,
 } from "../../api/orchidManagementApi";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function OrchidGroupStockCountDialog({
   orchidGroup,
@@ -235,12 +236,9 @@ function StockCountForm({
             onChange={(e) => setMemo(e.target.value)}
           />
         </label>
-        <button
-          className="rounded bg-[#159447] px-3 py-2 font-semibold text-white disabled:opacity-50"
-          type="submit"
-        >
+        <Button className="px-3" type="submit">
           {mutation.isPending ? "반영 중" : "실사 수량 반영"}
-        </button>
+        </Button>
       </fieldset>
       {validation || mutation.error ? (
         <p role="alert">{validation ?? mutation.error?.message}</p>

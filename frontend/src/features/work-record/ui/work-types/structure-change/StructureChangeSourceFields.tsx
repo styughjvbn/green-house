@@ -38,11 +38,11 @@ export function StructureChangeSourceFields({
   const sourceLocked = isStructureChangeSourceLocked(recordMode);
 
   return (
-    <section className="rounded-md border border-[#cfe0d2] bg-[#f7faf6] p-3">
+    <section className="rounded-md border border-[#cfe0d2] bg-muted p-3">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-[#26352b]">이번 실행 원본</p>
-          <p className="mt-0.5 text-xs text-[#6a766e]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             계획 잔여 수량을 기본 작업 수량으로 선택했습니다.
           </p>
         </div>
@@ -57,7 +57,7 @@ export function StructureChangeSourceFields({
             key={group.id}
           >
             <input
-              className="h-4 w-4 accent-[#159447]"
+              className="h-4 w-4 accent-primary"
               checked={selectedSourceIds.has(group.id)}
               disabled={sourceLocked}
               type="checkbox"
@@ -67,7 +67,7 @@ export function StructureChangeSourceFields({
               <span className="block truncate font-semibold text-[#26352b]">
                 {group.varietyName} · {sourceLocationLabel(group)}
               </span>
-              <span className="text-[#6a766e]">
+              <span className="text-muted-foreground">
                 현재 {group.quantity}분 ·{" "}
                 {recordMode ? "기록 수량" : "계획 잔여"}{" "}
                 {target.remainingQuantity}분{sourcePositionLabel(group)}
@@ -97,7 +97,7 @@ export function StructureChangeSourceFields({
                     onChangeReleasedPlacement(group.id, placement)
                   }
                 />
-                <p className="mt-1 text-[11px] text-[#6a766e]">
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   작업 수량 비율에 맞춰 뒤쪽 칸을 자동 선택했습니다. 실제로 비운
                   범위가 다르면 수정하세요.
                 </p>

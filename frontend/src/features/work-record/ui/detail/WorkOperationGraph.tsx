@@ -57,7 +57,7 @@ export function WorkOperationGraph({
 
   return (
     <section className="overflow-hidden rounded-md border border-[#d7e1d5] bg-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e9e1] bg-[#f5f8f4] px-3 py-2">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted px-3 py-2">
         <div className="flex items-center gap-2 font-bold text-[#285b37]">
           <GitFork className="h-4 w-4" aria-hidden="true" />
           작업 관계 그래프
@@ -84,7 +84,7 @@ export function WorkOperationGraph({
           {detail === "LINEAGE" ? (
             <select
               aria-label="계보 깊이"
-              className="ml-1 rounded border border-[#ccd8ca] bg-white px-2 py-1 text-xs"
+              className="ml-1 rounded border border-input bg-white px-2 py-1 text-xs"
               value={depth}
               onChange={(event) => setDepth(Number(event.target.value))}
             >
@@ -110,7 +110,7 @@ export function WorkOperationGraph({
               가까운 관계부터 {query.data.maxNodes}개 노드만 표시합니다.
             </p>
           ) : null}
-          <div className="h-[30rem] bg-[#f8faf7]">
+          <div className="h-[30rem] bg-muted">
             <ReactFlow
               nodes={flow.nodes}
               edges={flow.edges}
@@ -296,7 +296,7 @@ function Card({ children, tone }: { children: React.ReactNode; tone: string }) {
   const selected = tone === "selected";
   return (
     <article
-      className={`w-[240px] rounded-lg border bg-white p-3 text-xs shadow-md ${selected ? "border-[#159447] ring-2 ring-[#cde8d3]" : tone === "mutation" ? "border-[#d7c9a6]" : "border-[#cad8c9]"}`}
+      className={`w-[240px] rounded-lg border bg-white p-3 text-xs shadow-md ${selected ? "border-primary ring-2 ring-[#cde8d3]" : tone === "mutation" ? "border-[#d7c9a6]" : "border-[#cad8c9]"}`}
     >
       {children}
     </article>
@@ -305,7 +305,7 @@ function Card({ children, tone }: { children: React.ReactNode; tone: string }) {
 
 function Message({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-4 py-10 text-center text-sm text-[#69756c]">
+    <div className="px-4 py-10 text-center text-sm text-muted-foreground">
       {children}
     </div>
   );

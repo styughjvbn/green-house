@@ -92,7 +92,3 @@ export function varietyLookupQueryOptions() {
 function toActive(status: "ACTIVE" | "INACTIVE" | "") {
   return status ? status === "ACTIVE" : undefined;
 }
-
-function toBoolean(value: "true" | "false" | "") {
-  return value ? value === "true" : undefined;
-}

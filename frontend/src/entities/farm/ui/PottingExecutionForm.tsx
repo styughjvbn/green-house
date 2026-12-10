@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { House } from "@/entities/farm/types";
 import { isStandardPotSize, POT_SIZE_OPTIONS } from "@/entities/farm/potSizes";
@@ -12,6 +12,11 @@ import type {
 import { FarmPlacementField } from "@/entities/farm/ui/FarmPlacementPicker";
 import { createUuid } from "@/shared/lib/id";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 type PottingResultRow = {
   key: string;
@@ -156,29 +161,31 @@ export function PottingExecutionForm({
         void submit();
       }}
     >
-      <Field label="입고 품종">
-        <input className={inputClass} disabled value={subject} />
-      </Field>
-      <Field label="포트 작업 완료일">
-        <input
-          className={inputClass}
+      <FormField label="입고 품종">
+        <Input className="h-9" disabled value={subject} />
+      </FormField>
+      <FormField label="포트 작업 완료일">
+        <Input
+          className="h-9"
           disabled={fixedPottingDate != null}
           required
           type="date"
           value={pottingDate}
           onChange={(event) => setPottingDate(event.target.value)}
         />
-      </Field>
+      </FormField>
       <div className="space-y-3 md:col-span-2">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-bold text-[#27332b]">결과 난 묶음</p>
-            <p className="text-xs font-normal text-[#6a766e]">
+            <p className="text-xs font-normal text-muted-foreground">
               생성 수량 합계 {resultQuantityTotal(rows).toLocaleString()}개
             </p>
           </div>
-          <button
-            className="inline-flex items-center gap-1 rounded-md border border-[#d4dbd5] px-3 py-1.5 text-xs font-semibold"
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
             type="button"
             onClick={() =>
               setRows((current) => [
@@ -196,12 +203,12 @@ export function PottingExecutionForm({
             }
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 난 묶음 추가
-          </button>
+          </Button>
         </div>
-        <div className="grid gap-3 rounded-md border border-[#dfe7dd] bg-white p-3 sm:grid-cols-2">
-          <Field label="전체 결과 화분 크기">
-            <select
-              className={inputClass}
+        <div className="grid gap-3 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
+          <FormField label="전체 결과 화분 크기">
+            <NativeSelect
+              className="h-9"
               value={commonPotSizeSelectValue}
               onChange={(event) => {
                 const potSize = event.target.value;
@@ -221,11 +228,11 @@ export function PottingExecutionForm({
                   {option.label}
                 </option>
               ))}
-            </select>
-          </Field>
-          <Field label="전체 결과 시작 년생">
-            <input
-              className={inputClass}
+            </NativeSelect>
+          </FormField>
+          <FormField label="전체 결과 시작 년생">
+            <Input
+              className="h-9"
               min={0}
               type="number"
               value={commonAgeYear}
@@ -236,10 +243,10 @@ export function PottingExecutionForm({
                 );
               }}
             />
-          </Field>
+          </FormField>
         </div>
         {rows.map((row, index) => (
-          <section key={row.key} className="rounded-md border bg-[#f8faf7] p-3">
+          <section key={row.key} className="rounded-md border bg-muted p-3">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-xs font-bold">결과 {index + 1}</p>
               {rows.length > 1 ? (
@@ -270,9 +277,9 @@ export function PottingExecutionForm({
                   updateRow(setRows, row.key, { placement })
                 }
               />
-              <Field label="실제 생성 수량">
-                <input
-                  className={inputClass}
+              <FormField label="실제 생성 수량">
+                <Input
+                  className="h-9"
                   min={1}
                   required
                   type="number"
@@ -284,14 +291,14 @@ export function PottingExecutionForm({
                     })
                   }
                 />
-              </Field>
+              </FormField>
               <PotSizeField
                 value={row.potSize}
                 onChange={(potSize) => updateRow(setRows, row.key, { potSize })}
               />
-              <Field label="초기 년생">
-                <input
-                  className={inputClass}
+              <FormField label="초기 년생">
+                <Input
+                  className="h-9"
                   min={0}
                   type="number"
                   value={row.ageYear}
@@ -299,7 +306,7 @@ export function PottingExecutionForm({
                     updateRow(setRows, row.key, { ageYear: event.target.value })
                   }
                 />
-              </Field>
+              </FormField>
               <PlacementTypeField
                 value={row.placementType}
                 onChange={(placementType) =>
@@ -310,49 +317,45 @@ export function PottingExecutionForm({
           </section>
         ))}
       </div>
-      <Field label="작업자">
-        <input
-          className={inputClass}
+      <FormField label="작업자">
+        <Input
+          className="h-9"
           value={worker}
           onChange={(event) => setWorker(event.target.value)}
         />
-      </Field>
+      </FormField>
       <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
         <span>메모</span>
-        <textarea
-          className="min-h-24 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+        <Textarea
+          className="min-h-24"
           value={memo}
           onChange={(event) => setMemo(event.target.value)}
         />
       </label>
       {error ? (
-        <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e] md:col-span-2">
+        <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e] md:col-span-2">
           {error}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
         {!recordItemMode ? (
-          <button
-            className="rounded-md border border-[#d4dbd5] px-4 py-2 text-sm font-semibold"
+          <Button
+            variant="outline"
             disabled={saving}
             type="button"
             onClick={onCancel}
           >
             취소
-          </button>
+          </Button>
         ) : null}
         {!recordItemMode || showRecordSubmitButton ? (
-          <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            disabled={saving}
-            type="submit"
-          >
+          <Button disabled={saving} type="submit">
             {saving
               ? "처리 중"
               : recordItemMode
                 ? "현재 품종 입력 완료"
                 : submitLabel}
-          </button>
+          </Button>
         ) : null}
       </div>
     </form>
@@ -367,9 +370,9 @@ export function PotSizeField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field label="화분 크기">
-      <select
-        className={inputClass}
+    <FormField label="화분 크기">
+      <NativeSelect
+        className="h-9"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -383,8 +386,8 @@ export function PotSizeField({
             {option.label}
           </option>
         ))}
-      </select>
-    </Field>
+      </NativeSelect>
+    </FormField>
   );
 }
 
@@ -408,9 +411,9 @@ export function PlacementTypeField({
   const selectValue = value.startsWith("CUSTOM:") ? "CUSTOM" : value;
   return (
     <div className="space-y-2">
-      <Field label="배치 규격">
-        <select
-          className={inputClass}
+      <FormField label="배치 규격">
+        <NativeSelect
+          className="h-9"
           value={selectValue}
           onChange={(event) =>
             onChange(
@@ -424,17 +427,17 @@ export function PlacementTypeField({
               {option.label}
             </option>
           ))}
-        </select>
-      </Field>
+        </NativeSelect>
+      </FormField>
       {selectValue === "CUSTOM" ? (
-        <Field label="기타 배치 규격명">
-          <input
-            className={inputClass}
+        <FormField label="기타 배치 규격명">
+          <Input
+            className="h-9"
             required
             value={value.slice(7)}
             onChange={(event) => onChange(`CUSTOM:${event.target.value}`)}
           />
-        </Field>
+        </FormField>
       ) : null}
     </div>
   );
@@ -521,15 +524,3 @@ function hasOverlappingPlacements(rows: PottingResultRow[]) {
   }
   return false;
 }
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="min-w-0 space-y-1 text-xs font-semibold text-[#425047]">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
-}
-
-const inputClass =
-  "h-9 w-full rounded-md border border-[#d7ddd8] bg-white px-3 text-sm font-normal text-[#27332b] outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]";

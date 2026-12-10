@@ -108,7 +108,7 @@ export function SalesSlipFloatingPhoto({
       ref={element}
       data-floating-document
       aria-hidden={!floating}
-      className={`absolute top-0 left-0 z-20 w-44 max-w-[calc(100%-1rem)] touch-none rounded-md border bg-white p-1.5 shadow-xl select-none ${dragging ? "cursor-grabbing border-[#159447] ring-2 ring-[#159447]/30" : "border-[#cfe0d2]"}`}
+      className={`absolute top-0 left-0 z-20 w-44 max-w-[calc(100%-1rem)] touch-none rounded-md border bg-white p-1.5 shadow-xl select-none ${dragging ? "cursor-grabbing border-primary ring-2 ring-primary/30" : "border-[#cfe0d2]"}`}
       style={{
         visibility: floating && position ? "visible" : "hidden",
         transform: `translate3d(${position?.x ?? 0}px, ${position?.y ?? 0}px, 0)`,
@@ -204,7 +204,7 @@ export function SalesSlipFloatingPhoto({
         alt="잘라낸 전표 미리보기"
         width={600}
         height={800}
-        className="h-44 w-full rounded bg-[#f7faf6] object-contain"
+        className="h-44 w-full rounded bg-muted object-contain"
       />
       <p className="mt-1 text-center text-[11px] text-[#526158]">
         클릭하여 확대 · 드래그하여 이동

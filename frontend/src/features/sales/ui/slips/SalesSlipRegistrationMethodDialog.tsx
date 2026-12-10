@@ -24,7 +24,7 @@ export function SalesSlipRegistrationMethodDialog({
         className="max-w-xl rounded-md p-5"
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
-        <DialogTitle className="pr-10 text-xl font-semibold text-[#17251b]">
+        <DialogTitle className="pr-10 text-xl font-semibold text-foreground">
           전표 등록
         </DialogTitle>
         <DialogDescription className="mt-2 text-sm text-[#5c6a60]">
@@ -34,13 +34,13 @@ export function SalesSlipRegistrationMethodDialog({
           <button
             type="button"
             onClick={() => onSelect("manual")}
-            className="rounded-md border border-[#cfe0d2] p-4 text-left hover:bg-[#f5fbf5] focus-visible:outline-2 focus-visible:outline-[#159447]"
+            className="rounded-md border border-[#cfe0d2] p-4 text-left hover:bg-[#f5fbf5] focus-visible:outline-2 focus-visible:outline-primary"
           >
             <PenLine
               className="mb-3 h-6 w-6 text-[#10783a]"
               aria-hidden="true"
             />
-            <span className="block text-base font-bold text-[#17251b]">
+            <span className="block text-base font-bold text-foreground">
               직접 입력
             </span>
             <span className="mt-2 block text-sm text-[#5c6a60]">
@@ -50,13 +50,13 @@ export function SalesSlipRegistrationMethodDialog({
           <button
             type="button"
             onClick={() => onSelect("photo")}
-            className="rounded-md border border-[#cfe0d2] p-4 text-left hover:bg-[#f5fbf5] focus-visible:outline-2 focus-visible:outline-[#159447]"
+            className="rounded-md border border-[#cfe0d2] p-4 text-left hover:bg-[#f5fbf5] focus-visible:outline-2 focus-visible:outline-primary"
           >
             <Camera
               className="mb-3 h-6 w-6 text-[#10783a]"
               aria-hidden="true"
             />
-            <span className="block text-base font-bold text-[#17251b]">
+            <span className="block text-base font-bold text-foreground">
               사진으로 등록
             </span>
             <span className="mt-2 block text-sm text-[#5c6a60]">

@@ -10,7 +10,7 @@ export default function VisibleBedCountSelector({
   return (
     <div
       aria-label="화면에 표시할 다이 수"
-      className="flex h-8 overflow-hidden rounded-md border border-[#dfe5dc]"
+      className="flex h-8 overflow-hidden rounded-md border border-border"
       role="group"
     >
       {([2, 3, 4] as const).map((count) => (
@@ -20,7 +20,7 @@ export default function VisibleBedCountSelector({
           className={`border-r px-2.5 text-xs font-semibold last:border-r-0 ${
             value === count
               ? "bg-[#246df2] text-white"
-              : "bg-white text-[#435047] hover:bg-[#f0f5ee]"
+              : "bg-white text-[#435047] hover:bg-secondary"
           }`}
           type="button"
           onClick={() => onChange(count)}

@@ -17,7 +17,11 @@ import {
   INBOUND_TYPE_LABELS,
   toOptionalNumber,
 } from "../../lib/inboundUi";
-import { DetailRow, Field, inputClass } from "../common/InventoryPrimitives";
+import { DetailRow } from "../common/InventoryPrimitives";
+import { Input } from "@/shared/ui/primitives/input";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function InboundDetailCard({
   record,
@@ -133,9 +137,9 @@ function InboundEditForm({
         label="품종명"
         value={`${record.genus} / ${record.varietyName}`}
       />
-      <Field label="입고일">
-        <input
-          className={inputClass}
+      <FormField label="입고일">
+        <Input
+          className="h-9"
           required
           type="date"
           value={editForm.inboundDate}
@@ -146,10 +150,10 @@ function InboundEditForm({
             }))
           }
         />
-      </Field>
-      <Field label="예상 수량">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="예상 수량">
+        <Input
+          className="h-9"
           type="number"
           value={editForm.estimatedQuantity ?? ""}
           onChange={(event) =>
@@ -159,10 +163,10 @@ function InboundEditForm({
             }))
           }
         />
-      </Field>
-      <Field label="임시 위치">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="임시 위치">
+        <Input
+          className="h-9"
           value={editForm.tempLocation ?? ""}
           onChange={(event) =>
             onChange((current) => ({
@@ -171,10 +175,10 @@ function InboundEditForm({
             }))
           }
         />
-      </Field>
-      <Field label="포트 예정일">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="포트 예정일">
+        <Input
+          className="h-9"
           type="date"
           value={editForm.pottingDueDate ?? ""}
           onChange={(event) =>
@@ -184,10 +188,10 @@ function InboundEditForm({
             }))
           }
         />
-      </Field>
-      <Field label="작업자">
-        <input
-          className={inputClass}
+      </FormField>
+      <FormField label="작업자">
+        <Input
+          className="h-9"
           value={editForm.worker ?? ""}
           onChange={(event) =>
             onChange((current) => ({
@@ -196,11 +200,10 @@ function InboundEditForm({
             }))
           }
         />
-      </Field>
+      </FormField>
       <label className="space-y-1 text-xs font-semibold text-[#425047] md:col-span-2">
         <span>메모</span>
-        <textarea
-          className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+        <Textarea
           value={editForm.memo ?? ""}
           onChange={(event) =>
             onChange((current) => ({
@@ -211,12 +214,7 @@ function InboundEditForm({
         />
       </label>
       <div className="flex justify-end md:col-span-2">
-        <button
-          className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
-          type="submit"
-        >
-          저장
-        </button>
+        <Button type="submit">저장</Button>
       </div>
     </form>
   );
@@ -250,13 +248,13 @@ function InboundDetailView({ record }: { record: InboundRecord }) {
       <DetailRow label="메모" value={record.memo} />
       {record.createdOrchidGroups.length ? (
         <div className="mt-4 border-t border-[#e2e8e3] pt-4">
-          <dt className="mb-2 text-xs font-semibold text-[#6a766e]">
+          <dt className="mb-2 text-xs font-semibold text-muted-foreground">
             배치된 난 묶음
           </dt>
           <dd className="space-y-2">
             {record.createdOrchidGroups.map((group) => (
               <div
-                className="rounded-md border border-[#d7ddd8] bg-[#f8faf8] p-3 text-sm"
+                className="rounded-md border border-[#d7ddd8] bg-background p-3 text-sm"
                 key={group.id}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -271,7 +269,7 @@ function InboundDetailView({ record }: { record: InboundRecord }) {
                     ? "년생 미지정"
                     : `${group.ageYear}년생`}
                 </p>
-                <p className="mt-1 text-xs text-[#6a766e]">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {group.location}
                   {group.placementType ? ` · ${group.placementType}` : ""}
                 </p>

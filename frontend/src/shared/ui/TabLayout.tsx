@@ -52,7 +52,7 @@ export function TabError({ message }: { message: string | null }) {
   }
 
   return (
-    <p className="rounded-md border border-[#f0c7c3] bg-[#fff1ef] px-3 py-2 text-sm font-semibold text-[#b83e35]">
+    <p className="rounded-md border border-destructive-border bg-destructive-soft px-3 py-2 text-sm font-semibold text-destructive">
       {message}
     </p>
   );

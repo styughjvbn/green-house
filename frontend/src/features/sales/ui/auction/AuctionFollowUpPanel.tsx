@@ -13,6 +13,7 @@ import type { AuctionArrival, AuctionFollowUpMethod } from "../../api/types";
 import { useAuctionFollowUp } from "../../model/useAuctionFollowUp";
 import { AuctionFarmReturnDialog } from "./AuctionFarmReturnDialog";
 import { AuctionFollowUpDialog } from "./AuctionFollowUpDialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function AuctionFollowUpPanel({
   lot,
@@ -68,14 +69,15 @@ export function AuctionFollowUpPanel({
             완료 여부를 확인하지 못한 요청이 있습니다. 같은 내용으로 다시
             확인하세요.
           </p>
-          <button
+          <Button
             type="button"
             disabled={state.saving}
-            className="mt-2 rounded border bg-white px-3 py-2 font-semibold disabled:opacity-50"
+            variant="outline"
+            className="mt-2 px-3"
             onClick={() => void state.retry().catch(() => undefined)}
           >
             {state.saving ? "확인 중…" : "이전 요청 다시 확인"}
-          </button>
+          </Button>
         </div>
       ) : null}
       {state.mutationError ? (

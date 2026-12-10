@@ -6,7 +6,6 @@ import type {
   OrchidManagementViewport,
   OrchidGroup,
   VarietyOption,
-  WorkOperation,
   WorkType,
 } from "@/entities/farm/types";
 import type {

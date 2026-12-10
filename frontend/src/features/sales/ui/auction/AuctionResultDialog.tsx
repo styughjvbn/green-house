@@ -8,6 +8,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
+import { Button } from "@/shared/ui/primitives/button";
 
 type ResultLineForm = {
   key: string;
@@ -151,7 +154,7 @@ export function AuctionResultDialog({
           }
         }}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
               출하 품목 #{lot.id}
@@ -178,7 +181,7 @@ export function AuctionResultDialog({
             <label className="text-xs font-semibold text-[#5b675f]">
               경매일
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 type="date"
                 required
                 value={resultDate}
@@ -188,7 +191,7 @@ export function AuctionResultDialog({
             <label className="text-xs font-semibold text-[#5b675f]">
               결과
               <select
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 value={resultStatus}
                 onChange={(event) => {
                   const nextStatus = event.target.value as AuctionAttemptStatus;
@@ -212,14 +215,14 @@ export function AuctionResultDialog({
             </label>
             <div className="text-xs font-semibold text-[#5b675f]">
               차수
-              <div className="mt-1 flex h-9 items-center rounded-md border border-[#d9e0d8] bg-white px-3 text-sm font-bold text-[#233127]">
+              <div className="mt-1 flex h-9 items-center rounded-md border border-border bg-white px-3 text-sm font-bold text-[#233127]">
                 {nextAttemptNo}차
               </div>
             </div>
             <label className="text-xs font-semibold text-[#5b675f]">
               비고
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 value={failedReason}
                 onChange={(event) => setFailedReason(event.target.value)}
                 placeholder={
@@ -233,17 +236,19 @@ export function AuctionResultDialog({
           </div>
 
           {isSellStatus ? (
-            <div className="rounded-md border border-[#dfe6dd] bg-white p-3">
+            <div className="rounded-md border border-border bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold">낙찰 결과 행</h3>
-                  <p className="mt-1 text-xs text-[#6a766e]">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     입력 수량 {resultLineQuantity.toLocaleString()}분 / 대기{" "}
                     {lot.waitingQuantity.toLocaleString()}분
                   </p>
                 </div>
-                <button
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-[#d7ded5] px-3 text-xs font-semibold"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
                   type="button"
                   onClick={() =>
                     setResultLines((current) => [
@@ -253,7 +258,7 @@ export function AuctionResultDialog({
                   }
                 >
                   <Plus className="h-3.5 w-3.5" />행 추가
-                </button>
+                </Button>
               </div>
               <div className="mt-3 space-y-2">
                 {resultLines.map((line) => (
@@ -294,8 +299,9 @@ export function AuctionResultDialog({
                       }
                     />
                     <div className="flex items-end">
-                      <button
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e1e6df] text-[#6b786f] disabled:opacity-40"
+                      <Button
+                        variant="outline"
+                        size="icon"
                         type="button"
                         disabled={resultLines.length === 1}
                         onClick={() =>
@@ -305,7 +311,7 @@ export function AuctionResultDialog({
                         }
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -316,7 +322,7 @@ export function AuctionResultDialog({
           <label className="block text-xs font-semibold text-[#5b675f]">
             메모
             <textarea
-              className="mt-1 min-h-20 w-full rounded-md border border-[#d9e0d8] bg-white p-3 text-sm"
+              className="mt-1 min-h-20 w-full rounded-md border border-border bg-white p-3 text-sm"
               value={resultMemo}
               onChange={(event) => setResultMemo(event.target.value)}
               placeholder="운영 메모"
@@ -324,7 +330,7 @@ export function AuctionResultDialog({
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#6a766e]">
+            <p className="text-xs text-muted-foreground">
               {resultStatus === "SOLD"
                 ? "낙찰은 대기 수량 전체 입력"
                 : resultStatus === "PARTIALLY_SOLD"
@@ -334,21 +340,21 @@ export function AuctionResultDialog({
                     : "대기 수량 전체를 반환 추정으로 기록"}
             </p>
             <div className="flex gap-2">
-              <button
-                className="h-9 rounded-md border border-[#d7ddd4] px-4 text-sm font-semibold"
+              <Button
+                variant="outline"
                 type="button"
                 onClick={onClose}
                 disabled={loading}
               >
                 취소
-              </button>
-              <button
-                className="h-9 rounded-md bg-[#159447] px-4 text-sm font-bold text-white disabled:opacity-50"
+              </Button>
+              <Button
+                className="font-bold"
                 type="submit"
                 disabled={loading || !resultDate}
               >
                 경매 결과 저장
-              </button>
+              </Button>
             </div>
           </div>
         </form>
@@ -381,15 +387,14 @@ function InputField({
   min?: number;
 }) {
   return (
-    <label className="text-xs font-semibold text-[#5b675f]">
-      {label}
-      <input
-        className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+    <FormField label={label}>
+      <Input
+        className="h-9"
         type={type}
         min={min}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </FormField>
   );
 }

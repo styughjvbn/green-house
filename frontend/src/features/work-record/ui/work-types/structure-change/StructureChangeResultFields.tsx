@@ -15,6 +15,7 @@ import {
   type ResultRow,
   type StructureChangeOperation,
 } from "../../../model/work-types/structure-change/structureChangeExecutionModel";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function StructureChangeResultFields({
   commonAgeYear,
@@ -73,27 +74,29 @@ export function StructureChangeResultFields({
           <p className="text-sm font-bold">
             {movement ? "이동 대상과 위치" : "결과 난 묶음"}
           </p>
-          <p className="mt-0.5 text-xs text-[#6a766e]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {movement
               ? "이동할 수량과 위치를 지정하세요. 선별 대상과 이동 수량의 차이는 이동 후 잔여 난 폐기 작업으로 기록됩니다."
               : "원본별 속성·수량·현재 배치를 기본값으로 추론했습니다."}
           </p>
         </div>
-        <button
-          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs"
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1 px-2"
           type="button"
           onClick={onAdd}
         >
           <Plus className="h-3 w-3" aria-hidden="true" />
           {movement ? "이동 대상 추가" : "결과 분리"}
-        </button>
+        </Button>
       </div>
       {!movement ? (
-        <div className="grid gap-2 rounded-md border border-[#dfe7dd] bg-white p-3 sm:grid-cols-2">
+        <div className="grid gap-2 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-[#435047]">
             전체 결과 화분 크기
             <select
-              className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+              className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
               value={commonPotSize}
               onChange={(event) => onSetAllPotSizes(event.target.value)}
             >
@@ -161,7 +164,7 @@ function ResultRowFields({
   onRemove: () => void;
 }) {
   return (
-    <section className="rounded-md border bg-[#f8faf7] p-3">
+    <section className="rounded-md border bg-muted p-3">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-bold">
           {operation.workTypeCode === "MOVEMENT"
@@ -227,7 +230,7 @@ function ResultRowFields({
             <label className="block text-sm font-semibold text-[#435047]">
               화분 크기
               <select
-                className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+                className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
                 value={row.potSize}
                 onChange={(event) => onChange({ potSize: event.target.value })}
               >
@@ -247,7 +250,7 @@ function ResultRowFields({
             <label className="block text-sm font-semibold text-[#435047]">
               결과 구분
               <select
-                className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+                className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
                 value={row.purpose}
                 onChange={(event) =>
                   onChange({ purpose: event.target.value as ResultPurpose })

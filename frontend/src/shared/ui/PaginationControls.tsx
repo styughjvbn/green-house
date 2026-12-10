@@ -41,16 +41,16 @@ export function PaginationControls({
           forcePage={normalizedPageIndex}
           nextClassName="h-8"
           nextLabel={nextLabel}
-          nextLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-[#d7ddd8] px-2 text-xs font-semibold text-[#344138]"
+          nextLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-input px-2 text-xs font-semibold text-foreground-subtle"
           pageClassName="h-8"
           pageCount={normalizedPageCount}
-          pageLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-[#d7ddd8] px-2 text-xs text-[#344138]"
+          pageLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-input px-2 text-xs text-foreground-subtle"
           marginPagesDisplayed={1}
           pageRangeDisplayed={pageRangeDisplayed}
           previousClassName="h-8"
           previousLabel={previousLabel}
-          previousLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-[#d7ddd8] px-2 text-xs font-semibold text-[#344138]"
-          activeClassName="[&>a]:border-[#159447] [&>a]:bg-[#159447] [&>a]:font-bold [&>a]:text-white"
+          previousLinkClassName="inline-flex h-8 min-w-8 items-center justify-center rounded border border-input px-2 text-xs font-semibold text-foreground-subtle"
+          activeClassName="[&>a]:border-primary [&>a]:bg-primary [&>a]:font-bold [&>a]:text-white"
           onPageChange={({ selected }) => onPageChange(selected)}
         />
       ) : (
@@ -58,7 +58,7 @@ export function PaginationControls({
       )}
 
       {pageSize && pageSizeOptions && onPageSizeChange ? (
-        <label className="inline-flex items-center gap-2 rounded-md border border-[#dfe5dc] px-3 py-2 text-xs font-semibold text-[#344138]">
+        <label className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold text-foreground-subtle">
           <span>페이지당</span>
           <select
             className="bg-white font-bold outline-none"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Banknote, ChevronDown, ChevronUp } from "lucide-react";
@@ -14,6 +14,8 @@ import { targetPaymentHistoryPageQueryOptions } from "../../model/salesQueryOpti
 import { formatShortDate } from "@/shared/lib/dateFormat";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import type { ManualPaymentPayload } from "../../api/salesApi";
+import { FormField } from "@/shared/ui/FormField";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function ManualPaymentPanel({
   targetType,
@@ -113,7 +115,7 @@ export function ManualPaymentPanel({
         aria-expanded={open}
       >
         <span className="inline-flex items-center gap-2">
-          <Banknote className="h-4 w-4 text-[#159447]" />
+          <Banknote className="h-4 w-4 text-primary" />
           {paymentAllowed ? "수납 기록" : "수납 이력"}
         </span>
         {open ? (
@@ -124,8 +126,8 @@ export function ManualPaymentPanel({
       </button>
 
       {open ? (
-        <div className="space-y-3 border-t border-[#edf0ec] px-4 py-3">
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#68756c]">
+        <div className="space-y-3 border-t border-border-subtle px-4 py-3">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <span>
               현재 잔액{" "}
               {remainingAmount == null
@@ -138,7 +140,7 @@ export function ManualPaymentPanel({
           {paymentAllowed && remainingAmount != null && remainingAmount > 0 ? (
             <form onSubmit={submit}>
               <fieldset disabled={saving} className="grid gap-2 sm:grid-cols-2">
-                <Field label="수납액">
+                <FormField label="수납액">
                   <input
                     className={controlClass}
                     type="number"
@@ -152,8 +154,8 @@ export function ManualPaymentPanel({
                       setIdempotencyKey(createUuid());
                     }}
                   />
-                </Field>
-                <Field label="수납일">
+                </FormField>
+                <FormField label="수납일">
                   <input
                     className={controlClass}
                     type="date"
@@ -164,8 +166,8 @@ export function ManualPaymentPanel({
                       setIdempotencyKey(createUuid());
                     }}
                   />
-                </Field>
-                <Field label="수납 방법">
+                </FormField>
+                <FormField label="수납 방법">
                   <select
                     className={controlClass}
                     value={paymentMethod}
@@ -174,37 +176,37 @@ export function ManualPaymentPanel({
                     <option>계좌이체</option>
                     <option>현금</option>
                   </select>
-                </Field>
-                <Field label="납부자명">
+                </FormField>
+                <FormField label="납부자명">
                   <input
                     className={controlClass}
                     value={depositorName}
                     onChange={(event) => setDepositorName(event.target.value)}
                   />
-                </Field>
-                <Field label="확인자">
+                </FormField>
+                <FormField label="확인자">
                   <input
                     className={controlClass}
                     value={worker}
                     onChange={(event) => setWorker(event.target.value)}
                   />
-                </Field>
-                <Field label="메모">
+                </FormField>
+                <FormField label="메모">
                   <input
                     className={controlClass}
                     value={memo}
                     onChange={(event) => setMemo(event.target.value)}
                   />
-                </Field>
-                <button
-                  className="h-9 rounded-md bg-[#159447] px-4 text-xs font-semibold text-white disabled:opacity-50 sm:col-span-2 sm:justify-self-end"
+                </FormField>
+                <Button
+                  className="text-xs sm:col-span-2 sm:justify-self-end"
                   type="submit"
                   disabled={saving}
                 >
                   {saving ? "처리 중" : "수납 기록"}
-                </button>
+                </Button>
               </fieldset>
-              <p className="mt-2 text-xs text-[#68756c]">
+              <p className="mt-2 text-xs text-muted-foreground">
                 현재 잔액까지만 이 대상에 배분하고, 초과 수납액은 거래처 미배분
                 잔액으로 남습니다.
               </p>
@@ -236,11 +238,11 @@ export function ManualPaymentPanel({
                 </button>
               </p>
             ) : eventsQuery.isPending ? (
-              <p className="text-xs text-[#68756c]">
+              <p className="text-xs text-muted-foreground">
                 수납 이력을 불러오는 중입니다.
               </p>
             ) : events?.content.length ? (
-              <div className="divide-y divide-[#edf0ec] rounded-md border border-[#e1e6df] text-xs">
+              <div className="divide-y divide-border-subtle rounded-md border border-border text-xs">
                 {events.content.map((event) => (
                   <div
                     key={event.id}
@@ -254,7 +256,7 @@ export function ManualPaymentPanel({
                     <strong
                       className={
                         event.status === "CANCELLED"
-                          ? "text-[#68756c]"
+                          ? "text-muted-foreground"
                           : undefined
                       }
                     >
@@ -265,7 +267,9 @@ export function ManualPaymentPanel({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[#68756c]">수납 이력이 없습니다.</p>
+              <p className="text-xs text-muted-foreground">
+                수납 이력이 없습니다.
+              </p>
             )}
             {events && events.totalPages > 1 ? (
               <PaginationControls
@@ -287,13 +291,4 @@ export function ManualPaymentPanel({
 }
 
 const controlClass =
-  "mt-1 h-9 w-full rounded-md border border-[#ccd5ca] bg-white px-3 text-sm";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="text-xs font-semibold text-[#526057]">
-      {label}
-      {children}
-    </label>
-  );
-}
+  "mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm";

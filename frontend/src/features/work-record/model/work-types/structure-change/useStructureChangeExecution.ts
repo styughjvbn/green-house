@@ -20,6 +20,7 @@ import {
   type StructureChangeOperation,
   validateExecution,
 } from "./structureChangeExecutionModel";
+import { useConfirm } from "@/shared/ui/ConfirmDialog";
 
 export function useStructureChangeExecution({
   closeAfterSubmit,
@@ -42,6 +43,7 @@ export function useStructureChangeExecution({
   orchidGroups: OrchidGroup[];
   recordMode: boolean;
 }) {
+  const confirm = useConfirm();
   const { businessDate } = useRuntimeContext();
   const priorResultOrchidGroupIds = useMemo(
     () => collectPriorResultOrchidGroupIds(operation),
@@ -384,7 +386,11 @@ export function useStructureChangeExecution({
       movement &&
       !recordMode &&
       discardQuantity > 0 &&
-      !window.confirm(movementDiscardConfirmation(discardQuantity))
+      !(await confirm({
+        title: "남은 수량을 폐기할까요?",
+        description: movementDiscardConfirmation(discardQuantity),
+        confirmLabel: "계속",
+      }))
     ) {
       return;
     }

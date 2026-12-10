@@ -11,6 +11,7 @@ import {
   reorderSettingWorkTypes,
   updateSettingWorkType,
 } from "../api/workTypeSettingsApi";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function WorkTypeSettingsSection() {
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
@@ -119,7 +120,7 @@ export function WorkTypeSettingsSection() {
             작업 기록 입력 항목은 선택한 유형 템플릿에 따라 바뀝니다.
           </p>
         </div>
-        <div className="rounded-md bg-[#eef7ec] px-3 py-2 text-sm font-semibold text-[#246b38]">
+        <div className="rounded-md bg-secondary px-3 py-2 text-sm font-semibold text-[#246b38]">
           {workTypes.filter((workType) => workType.active).length}개 사용 중
         </div>
       </div>
@@ -127,7 +128,7 @@ export function WorkTypeSettingsSection() {
       <div className="mt-5 grid gap-2 lg:grid-cols-[minmax(0,1fr)_180px_auto]">
         <input
           aria-label="새 작업 유형 이름"
-          className="rounded-md border border-[#cfd8cc] px-3 py-2 text-sm"
+          className="rounded-md border border-input px-3 py-2 text-sm"
           placeholder="새 작업 유형 이름"
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
@@ -138,19 +139,18 @@ export function WorkTypeSettingsSection() {
           value={newTemplate}
           onChange={setNewTemplate}
         />
-        <button
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        <Button
           type="button"
           disabled={saving || !newName.trim()}
           onClick={createWorkType}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           추가
-        </button>
+        </Button>
       </div>
 
       {errorMessage ? (
-        <p className="mt-3 rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+        <p className="mt-3 rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
           {errorMessage}
         </p>
       ) : null}
@@ -162,12 +162,12 @@ export function WorkTypeSettingsSection() {
           return (
             <div
               key={getWorkTypeKey(workType, index)}
-              className="grid gap-2 rounded-md border border-[#edf0ec] bg-[#fbfcfa] p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
+              className="grid gap-2 rounded-md border border-border-subtle bg-background p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
             >
               <div>
                 <input
                   aria-label={`${workType.name} 작업 유형 이름`}
-                  className="w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 text-sm font-semibold disabled:bg-[#f0f2ef] disabled:text-[#6a766e]"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm font-semibold disabled:bg-neutral-soft disabled:text-muted-foreground"
                   disabled={saving || !editable}
                   value={workType.name}
                   onChange={(event) =>
@@ -203,8 +203,8 @@ export function WorkTypeSettingsSection() {
               <button
                 className={`rounded-md border px-3 py-2 text-sm font-semibold ${
                   workType.active
-                    ? "border-[#94c49a] bg-[#eef7ec] text-[#246b38]"
-                    : "border-[#d7ddd4] bg-white text-[#6a766e]"
+                    ? "border-[#94c49a] bg-secondary text-[#246b38]"
+                    : "border-[#d7ddd4] bg-white text-muted-foreground"
                 } disabled:opacity-50`}
                 type="button"
                 disabled={saving || !editable}
@@ -215,18 +215,20 @@ export function WorkTypeSettingsSection() {
                 {workType.active ? "사용" : "미사용"}
               </button>
               <div className="flex gap-1">
-                <button
+                <Button
                   aria-label={`${workType.name} 위로 이동`}
-                  className="h-10 flex-1 rounded-md border border-[#d7ddd4] disabled:opacity-40"
+                  variant="outline"
+                  className="h-10 flex-1"
                   type="button"
                   disabled={saving || !editable || index === 0}
                   onClick={() => move(workType, -1)}
                 >
                   <ArrowUp className="mx-auto h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                   aria-label={`${workType.name} 아래로 이동`}
-                  className="h-10 flex-1 rounded-md border border-[#d7ddd4] disabled:opacity-40"
+                  variant="outline"
+                  className="h-10 flex-1"
                   type="button"
                   disabled={
                     saving || !editable || index === workTypes.length - 1
@@ -234,7 +236,7 @@ export function WorkTypeSettingsSection() {
                   onClick={() => move(workType, 1)}
                 >
                   <ArrowDown className="mx-auto h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </div>
           );
@@ -268,7 +270,7 @@ function TemplateSelect({
   return (
     <select
       aria-label={label}
-      className="rounded-md border border-[#cfd8cc] bg-white px-3 py-2 text-sm disabled:bg-[#f0f2ef]"
+      className="rounded-md border border-input bg-white px-3 py-2 text-sm disabled:bg-neutral-soft"
       disabled={disabled}
       value={value}
       onChange={(event) => onChange(event.target.value as WorkTypeTemplate)}

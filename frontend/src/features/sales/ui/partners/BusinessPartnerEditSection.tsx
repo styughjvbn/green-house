@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/DetailCard";
 import type { BusinessPartnerForm } from "../../model/types";
 import { TextField } from "../common/FormFields";
+import { Button } from "@/shared/ui/primitives/button";
 
 export type BusinessPartnerDetailMode = "read" | "basic" | "print";
 
@@ -93,7 +94,7 @@ export function BusinessPartnerEditSection({
             {errorMessage}
           </p>
         ) : saved ? (
-          <p className="rounded-md bg-[#eef7ec] px-3 py-2 text-xs font-semibold text-[#246b38]">
+          <p className="rounded-md bg-secondary px-3 py-2 text-xs font-semibold text-[#246b38]">
             거래처 정보 저장 완료
           </p>
         ) : null}
@@ -146,14 +147,14 @@ export function BusinessPartnerEditSection({
               onChange={(value) => change("memo", value)}
             />
             <div className="flex justify-end">
-              <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#159447] px-3 text-xs font-semibold text-white disabled:opacity-50"
+              <Button
+                className="gap-1.5 px-3 text-xs"
                 type="submit"
                 disabled={saving}
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "저장 중" : "정보 저장"}
-              </button>
+              </Button>
             </div>
           </form>
         ) : mode === "print" ? (
@@ -181,7 +182,7 @@ export function BusinessPartnerEditSection({
               />
             </div>
             {children ? (
-              <div className="mt-5 border-t border-[#edf0ec] pt-5">
+              <div className="mt-5 border-t border-border-subtle pt-5">
                 {children}
               </div>
             ) : null}
@@ -193,7 +194,7 @@ export function BusinessPartnerEditSection({
 }
 
 const controlClass =
-  "mt-1 h-10 w-full rounded-md border border-[#cfd7cd] bg-white px-3 text-sm";
+  "mt-1 h-10 w-full rounded-md border border-input bg-white px-3 text-sm";
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="text-sm font-bold text-[#26342b]">{children}</h3>;
@@ -210,8 +211,8 @@ function ReadField({
 }) {
   return (
     <div className={className}>
-      <p className="text-[11px] font-semibold text-[#68756c]">{label}</p>
-      <p className="mt-1 min-h-[20px] text-sm font-semibold text-[#17251b]">
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 min-h-[20px] text-sm font-semibold text-foreground">
         {displayValue(value)}
       </p>
     </div>

@@ -38,7 +38,7 @@ export function SalesSlipPhotoViewer({
         aria-label={`${alt} 크게 보기`}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="group relative block w-full cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447]"
+        className="group relative block w-full cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <Image
           src={src}

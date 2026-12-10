@@ -4,6 +4,13 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import type { OrchidGroup } from "@/entities/farm/types";
 import { TextField } from "../../common/FormFields";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
+import { DISCARD_DRAFT_CONFIRM, useConfirm } from "@/shared/ui/ConfirmDialog";
 
 type DiscardResult = {
   orchidGroupId: number;
@@ -28,6 +35,7 @@ export function DiscardWorkRecordDialog({
     results: DiscardResult[];
   }) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const [completedDate, setCompletedDate] = useState(initialCompletedDate);
   const [worker, setWorker] = useState(initialWorker);
   const [quantities, setQuantities] = useState<Record<number, string>>(() =>
@@ -42,11 +50,8 @@ export function DiscardWorkRecordDialog({
   const [error, setError] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
 
-  function requestClose() {
-    if (
-      !isDirty ||
-      window.confirm("작성 중인 내용이 초기화됩니다. 닫을까요?")
-    ) {
+  async function requestClose() {
+    if (!isDirty || (await confirm(DISCARD_DRAFT_CONFIRM))) {
       onClose();
     }
   }
@@ -94,24 +99,26 @@ export function DiscardWorkRecordDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={() => {
-        if (!isDirty) onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="폐기 작업 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault();
+        }}
       >
+        <DialogTitle className="sr-only">폐기 작업 결과 입력</DialogTitle>
         <header className="flex items-start justify-between border-b p-4">
           <div>
-            <h3 className="font-bold text-[#17251b]">폐기 작업 결과 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <h3 className="font-bold text-foreground">폐기 작업 결과 입력</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
               선택한 모든 난 묶음의 폐기 수량과 사유를 입력하세요. 여러 품종은
               품종별 작업으로 나뉘어 저장됩니다.
             </p>
@@ -145,14 +152,14 @@ export function DiscardWorkRecordDialog({
           <div className="space-y-2">
             {groups.map((group) => (
               <section
-                className="grid gap-3 rounded-md border bg-[#f8faf7] p-3 sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]"
+                className="grid gap-3 rounded-md border bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]"
                 key={group.id}
               >
                 <div className="text-sm">
                   <p className="font-bold text-[#26352b]">
                     {group.varietyName}
                   </p>
-                  <p className="mt-1 text-xs text-[#6a766e]">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {group.houseNumber}동 {group.physicalBedNumber}다이{" "}
                     {group.bedZoneName} · 현재 {group.quantity}분
                   </p>
@@ -189,21 +196,21 @@ export function DiscardWorkRecordDialog({
             변경합니다.
           </p>
           {error ? (
-            <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}
         </div>
 
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border px-4 py-2 text-sm"
+          <Button
+            variant="outline"
             disabled={saving}
             type="button"
             onClick={requestClose}
           >
             취소
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#b5472f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             disabled={saving || groups.length === 0}
@@ -213,7 +220,7 @@ export function DiscardWorkRecordDialog({
             {saving ? "처리 중" : "폐기 작업 기록 저장"}
           </button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

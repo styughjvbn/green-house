@@ -137,7 +137,7 @@ export function AuctionSettlementView({ actions }: { actions?: ReactNode }) {
       {
         <section className="rounded-md border bg-white px-4 py-3">
           <h2 className="text-base font-bold">경매 대금</h2>
-          <p className="mt-1 text-sm text-[#68756c]">
+          <p className="mt-1 text-sm text-muted-foreground">
             경매장 대금 자료와 실제 입금을 확인합니다. 받을 금액이 미확인인
             자료는 입금 확인을 기다립니다.
           </p>

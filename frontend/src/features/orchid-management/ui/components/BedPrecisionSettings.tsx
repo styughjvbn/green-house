@@ -19,9 +19,9 @@ import {
   getBedZonePlacementProfile,
   saveBedZonePlacementProfile,
 } from "../../api/orchidManagementApi";
-
-const inputClass =
-  "h-8 min-w-0 rounded-md border border-[#d5ddd5] bg-white px-2 text-xs outline-none focus:border-[#159447]";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Button } from "@/shared/ui/primitives/button";
 
 export default function BedPrecisionSettings({
   zone,
@@ -97,9 +97,9 @@ export default function BedPrecisionSettings({
           type="button"
           onClick={() => setExpanded((value) => !value)}
         >
-          <Settings2 className="h-4 w-4 shrink-0 text-[#16843d]" />
+          <Settings2 className="h-4 w-4 shrink-0 text-success" />
           <span className="text-sm font-bold">다이 정밀 설정</span>
-          <span className="truncate text-xs text-[#6a766e]">
+          <span className="truncate text-xs text-muted-foreground">
             {zone.name} / 규칙 {profile?.capacities.length ?? 0}개
           </span>
           {expanded ? (
@@ -111,8 +111,9 @@ export default function BedPrecisionSettings({
         {expanded && profile ? (
           editing ? (
             <div className="flex gap-1">
-              <button
-                className="rounded border border-[#d5ddd5] px-3 py-1.5 text-xs font-semibold"
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => {
                   setDraft(profile);
@@ -120,25 +121,27 @@ export default function BedPrecisionSettings({
                 }}
               >
                 취소
-              </button>
-              <button
-                className="flex items-center gap-1 rounded bg-[#159447] px-3 py-1.5 text-xs font-semibold text-white"
+              </Button>
+              <Button
+                size="sm"
+                className="gap-1"
                 disabled={saving}
                 type="button"
                 onClick={() => void save()}
               >
                 <Save className="h-3.5 w-3.5" />
                 저장
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
-              className="rounded border border-[#d5ddd5] px-3 py-1.5 text-xs font-semibold"
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={() => setEditing(true)}
             >
               설정 수정
-            </button>
+            </Button>
           )
         ) : null}
       </div>
@@ -146,7 +149,7 @@ export default function BedPrecisionSettings({
       {expanded ? (
         <div className="border-t border-[#e3e8e3] p-3">
           {loading ? (
-            <p className="text-xs text-[#6a766e]">불러오는 중...</p>
+            <p className="text-xs text-muted-foreground">불러오는 중...</p>
           ) : null}
           <div className="space-y-2">
             {current?.capacities.map((capacity, index) => (
@@ -184,7 +187,7 @@ export default function BedPrecisionSettings({
           </div>
           {editing ? (
             <button
-              className="mt-3 flex items-center gap-1 rounded-md border border-dashed border-[#9fc9a8] px-3 py-2 text-xs font-semibold text-[#16843d]"
+              className="mt-3 flex items-center gap-1 rounded-md border border-dashed border-[#9fc9a8] px-3 py-2 text-xs font-semibold text-success"
               type="button"
               onClick={() =>
                 setDraft((currentDraft) =>
@@ -205,7 +208,7 @@ export default function BedPrecisionSettings({
             </button>
           ) : null}
           {error ? (
-            <p className="mt-3 rounded bg-[#fff1ec] p-2 text-xs text-[#9b341e]">
+            <p className="mt-3 rounded bg-destructive-soft p-2 text-xs text-[#9b341e]">
               {error}
             </p>
           ) : null}
@@ -241,8 +244,8 @@ function CapacityEditor({
 
   return (
     <div className="grid gap-1 rounded border border-[#e5e9e5] bg-white p-2 md:grid-cols-[1.1fr_0.7fr_0.7fr_0.55fr_0.75fr_auto_auto]">
-      <select
-        className={`${inputClass} w-full`}
+      <NativeSelect
+        className="h-8 w-auto w-full px-2 text-xs"
         value={capacity.placementType}
         onChange={(event) =>
           onChange({ ...capacity, placementType: event.target.value })
@@ -255,9 +258,9 @@ function CapacityEditor({
         <option value="SINGLE_POT">단독 화분</option>
         <option value="HANGING">행잉</option>
         <option value="CUSTOM:기타">기타</option>
-      </select>
-      <select
-        className={inputClass}
+      </NativeSelect>
+      <NativeSelect
+        className="h-8 w-auto px-2 text-xs"
         value={capacity.potSize ?? ""}
         onChange={(event) =>
           onChange({ ...capacity, potSize: event.target.value || null })
@@ -268,9 +271,9 @@ function CapacityEditor({
             {option.label}
           </option>
         ))}
-      </select>
-      <select
-        className={inputClass}
+      </NativeSelect>
+      <NativeSelect
+        className="h-8 w-auto px-2 text-xs"
         value={capacity.capacityMode}
         onChange={(event) =>
           onChange({
@@ -284,9 +287,9 @@ function CapacityEditor({
         <option value="EXPANDED">확장</option>
         <option value="COMPRESSED">압축</option>
         <option value="TEMPORARY">임시</option>
-      </select>
-      <input
-        className={inputClass}
+      </NativeSelect>
+      <Input
+        className="h-8 w-auto px-2 text-xs"
         min={0}
         type="number"
         value={capacity.capacityValue}
@@ -294,8 +297,8 @@ function CapacityEditor({
           onChange({ ...capacity, capacityValue: Number(event.target.value) })
         }
       />
-      <input
-        className={inputClass}
+      <Input
+        className="h-8 w-auto px-2 text-xs"
         min={0}
         step="0.01"
         type="number"

@@ -93,25 +93,25 @@ export function ResultSplitAllocationDialog({
       <DialogContent
         showCloseButton={false}
         overlayClassName="z-[1010]"
-        className="z-[1011] flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col rounded-lg border border-[#dfe5dc] bg-white"
+        className="z-[1011] flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col rounded-lg border border-border bg-white"
         onPointerDownOutside={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestoreFocus();
         }}
       >
-        <header className="space-y-1 border-b border-[#dfe5dc] px-4 py-3">
+        <header className="space-y-1 border-b border-border px-4 py-3">
           <DialogTitle className="font-semibold">
             여러 품목으로 나누기
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm">
+          <DialogDescription className="text-sm text-muted-foreground">
             {resultNumber && `${resultNumber} · `}경매 결과{" "}
             {formatAmount(quantity)}분
           </DialogDescription>
         </header>
         <form className="flex min-h-0 flex-col" onSubmit={submit}>
           <div className="min-h-0 overflow-y-auto px-4 text-xs">
-            <ul className="divide-border divide-y">
+            <ul className="divide-y divide-border">
               {candidates.map(
                 ({
                   lotId,
@@ -165,7 +165,7 @@ export function ResultSplitAllocationDialog({
                             },
                           }));
                         }}
-                        className="border-input w-16 rounded border bg-white px-2 py-1.5"
+                        className="w-16 rounded border border-input bg-white px-2 py-1.5"
                       />
                       분
                     </label>
@@ -174,9 +174,9 @@ export function ResultSplitAllocationDialog({
               )}
             </ul>
           </div>
-          <footer className="space-y-2 border-t border-[#dfe5dc] px-4 py-3">
+          <footer className="space-y-2 border-t border-border px-4 py-3">
             {(error || !confirmable) && (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-sm text-destructive">
                 {error ??
                   "경매 결과나 후보가 변경되었습니다. 선택을 다시 확인해 주세요."}
               </p>

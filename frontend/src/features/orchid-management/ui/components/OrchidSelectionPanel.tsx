@@ -345,7 +345,7 @@ export default function OrchidSelectionPanel({
       {!hideList ? (
         <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-md border border-[#d7ddd4] bg-white p-3 shadow-sm">
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-[#17251b]">
+            <p className="text-sm font-semibold text-foreground">
               {hasActiveSearch
                 ? selectedSearchGroup
                   ? `${
@@ -366,8 +366,8 @@ export default function OrchidSelectionPanel({
               aria-pressed={multiSelectEnabled}
               className={`flex h-4 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition ${
                 multiSelectEnabled
-                  ? "border-[#159447] bg-[#eef8f0] text-[#176b37]"
-                  : "border-[#dfe5dc] bg-white text-[#526057] hover:border-[#159447] hover:text-[#176b37]"
+                  ? "border-primary bg-secondary text-[#176b37]"
+                  : "border-border bg-white text-[#526057] hover:border-primary hover:text-[#176b37]"
               }`}
               onClick={onToggleMultiSelect}
               type="button"
@@ -384,7 +384,7 @@ export default function OrchidSelectionPanel({
                 strokeWidth={1.8}
               />
               <input
-                className="h-9 w-full rounded-md border border-[#dfe5dc] bg-white pr-3 pl-9 text-sm text-[#17251b] outline-none placeholder:text-[#98a29a] focus:border-[#159447]"
+                className="h-9 w-full rounded-md border border-border bg-white pr-3 pl-9 text-sm text-foreground outline-none placeholder:text-[#98a29a] focus:border-primary"
                 placeholder="난 묶음 검색"
                 type="search"
                 value={searchFilters.keyword}
@@ -405,8 +405,8 @@ export default function OrchidSelectionPanel({
                   <button
                     className={`h-9 shrink-0 rounded-md border px-2.5 text-xs font-bold transition ${
                       !selectedSearchGroup && searchScope === scope
-                        ? "border-[#159447] bg-[#eef8f0] text-[#176b37]"
-                        : "border-[#dfe5dc] bg-white text-[#667169] hover:bg-[#f5f7f3]"
+                        ? "border-primary bg-secondary text-[#176b37]"
+                        : "border-border bg-white text-neutral hover:bg-muted"
                     }`}
                     key={scope}
                     onClick={() => {
@@ -430,8 +430,8 @@ export default function OrchidSelectionPanel({
               onWheel={handleHorizontalWheel}
             >
               {searchGroupsLoading ? (
-                <div className="flex h-[82px] min-w-28 items-center justify-center rounded-md border border-[#e1e6df] bg-white">
-                  <LoaderCircle className="h-4 w-4 animate-spin text-[#159447]" />
+                <div className="flex h-[82px] min-w-28 items-center justify-center rounded-md border border-border bg-white">
+                  <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
                 </div>
               ) : null}
               {relatedDerivedGroups.map((group) => {
@@ -441,20 +441,20 @@ export default function OrchidSelectionPanel({
                     className={`min-w-40 rounded-md border px-3 py-2 text-left transition ${
                       selectedSearchGroup?.key === key
                         ? "border-[#246df2] bg-[#f4f8ff]"
-                        : "border-[#e1e6df] bg-white hover:border-[#159447]"
+                        : "border-border bg-white hover:border-primary"
                     }`}
                     disabled={searchGroupLoadingKey !== null}
                     key={key}
                     onClick={() => void selectDerivedSearchGroup(group)}
                     type="button"
                   >
-                    <span className="block text-[10px] font-bold text-[#159447]">
+                    <span className="block text-[10px] font-bold text-primary">
                       자동 그룹
                     </span>
                     <span className="mt-1 block truncate text-xs font-bold text-[#26352b]">
                       {formatDerivedSearchGroupLabel(group)}
                     </span>
-                    <span className="mt-1 block text-[11px] text-[#6a766e]">
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
                       {searchGroupLoadingKey === key ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -471,7 +471,7 @@ export default function OrchidSelectionPanel({
                     className={`min-w-40 rounded-md border px-3 py-2 text-left transition ${
                       selectedSearchGroup?.key === key
                         ? "border-[#246df2] bg-[#f4f8ff]"
-                        : "border-[#e1e6df] bg-white hover:border-[#159447]"
+                        : "border-border bg-white hover:border-primary"
                     }`}
                     disabled={searchGroupLoadingKey !== null}
                     key={key}
@@ -484,7 +484,7 @@ export default function OrchidSelectionPanel({
                     <span className="mt-1 block truncate text-xs font-bold text-[#26352b]">
                       {group.name}
                     </span>
-                    <span className="mt-1 block text-[11px] text-[#6a766e]">
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
                       {searchGroupLoadingKey === key ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -571,7 +571,7 @@ export default function OrchidSelectionPanel({
             </div>
           )}
           {errorMessage ? (
-            <p className="mt-3 shrink-0 rounded-md border border-[#f1b0a0] bg-[#fff1ec] p-2 text-xs text-[#9b341e]">
+            <p className="mt-3 shrink-0 rounded-md border border-[#f1b0a0] bg-destructive-soft p-2 text-xs text-[#9b341e]">
               {errorMessage}
             </p>
           ) : null}

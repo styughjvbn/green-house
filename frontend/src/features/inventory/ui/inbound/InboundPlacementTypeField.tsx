@@ -1,6 +1,8 @@
 "use client";
 
-import { Field, inputClass } from "../common/InventoryPrimitives";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { FormField } from "@/shared/ui/FormField";
 
 const PLACEMENT_TYPE_OPTIONS = [
   { value: "TRAY_12", label: "12구 트레이" },
@@ -28,9 +30,9 @@ export function InboundPlacementTypeField({
 
   return (
     <div className="space-y-2">
-      <Field label="배치 규격">
-        <select
-          className={inputClass}
+      <FormField label="배치 규격">
+        <NativeSelect
+          className="h-9"
           value={hasLegacyValue ? value : selectValue}
           onChange={(event) =>
             onChange(
@@ -47,18 +49,18 @@ export function InboundPlacementTypeField({
               {option.label}
             </option>
           ))}
-        </select>
-      </Field>
+        </NativeSelect>
+      </FormField>
 
       {selectValue === "CUSTOM" ? (
-        <Field label="기타 배치 규격명">
-          <input
-            className={inputClass}
+        <FormField label="기타 배치 규격명">
+          <Input
+            className="h-9"
             required
             value={customValue}
             onChange={(event) => onChange(`CUSTOM:${event.target.value}`)}
           />
-        </Field>
+        </FormField>
       ) : null}
     </div>
   );

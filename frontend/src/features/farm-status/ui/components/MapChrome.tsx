@@ -64,7 +64,7 @@ export function MapBackdrop() {
       <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.22),rgba(255,255,255,0)_38%)]" />
       <div className="absolute top-24 right-[-20px] -left-6 h-10 rotate-[-4deg] bg-[#d7aa5d]" />
       <div className="absolute top-27 right-[-20px] -left-6 h-4 rotate-[-4deg] bg-[#f0d59a]" />
-      <div className="absolute top-8 left-8 h-16 w-32 rotate-[-12deg] rounded-md border border-[#cfd6cf] bg-[#ecefe9] shadow-md">
+      <div className="absolute top-8 left-8 h-16 w-32 rotate-[-12deg] rounded-md border border-[#cfd6cf] bg-border-subtle shadow-md">
         <div className="grid h-full grid-cols-4 gap-px p-2 opacity-70">
           {Array.from({ length: 12 }, (_, index) => (
             <span key={index} className="bg-white" />

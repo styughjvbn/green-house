@@ -31,6 +31,7 @@ import { AuctionLotStatusBadge } from "@/features/sales/ui/common/SalesStatusBad
 import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 type InferredFailure = {
   lotId: number;
@@ -237,7 +238,7 @@ export function AuctionLotDetail({
                           <span className="inline-flex items-center gap-2">
                             <span>{attemptTitle}</span>
                             {attemptSoldQuantity > 0 ? (
-                              <span className="text-[11px] font-medium text-[#159447]">
+                              <span className="text-[11px] font-medium text-primary">
                                 {attemptSoldQuantity.toLocaleString()}분 낙찰
                               </span>
                             ) : null}
@@ -249,7 +250,7 @@ export function AuctionLotDetail({
                               {selectedMethod === "FARM_RETURN" ? (
                                 <button
                                   type="button"
-                                  className="rounded-md border border-[#b8d8be] bg-[#eef7ec] px-3 py-1 text-xs font-semibold text-[#246b38]"
+                                  className="rounded-md border border-[#b8d8be] bg-secondary px-3 py-1 text-xs font-semibold text-[#246b38]"
                                   onClick={openReturn}
                                 >
                                   농장 반환
@@ -259,14 +260,16 @@ export function AuctionLotDetail({
                                   {followUpLabels[selectedMethod]}
                                 </span>
                               ) : null}
-                              <button
+                              <Button
                                 type="button"
-                                className="rounded-md border bg-white px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                                variant="outline"
+                                size="sm"
+                                className="h-7"
                                 disabled={decisionBlocked}
                                 onClick={openDecision}
                               >
                                 유찰 처리
-                              </button>
+                              </Button>
                             </>
                           ) : null
                         }
@@ -384,19 +387,21 @@ export function AuctionLotDetail({
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
-                <button
+                <Button
                   type="button"
                   disabled={confirmation.isPending}
-                  className="rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                  variant="outline"
+                  className="px-3"
                 >
                   닫기
-                </button>
+                </Button>
               </DialogClose>
               {failure.cancelAllowed && (
-                <button
+                <Button
                   type="button"
                   disabled={confirmation.isPending}
-                  className="rounded-md border border-[#d9b8b8] bg-white px-3 py-2 text-sm font-semibold text-[#9b2c2c] disabled:opacity-50"
+                  variant="destructive-outline"
+                  className="px-3"
                   onClick={() =>
                     confirmation.mutate({ failure, action: "cancel" })
                   }
@@ -405,7 +410,7 @@ export function AuctionLotDetail({
                   confirmation.variables?.action === "cancel"
                     ? "취소 중…"
                     : "유찰 취소"}
-                </button>
+                </Button>
               )}
               {failure.confirmAllowed && (
                 <button
@@ -455,7 +460,7 @@ export function AuctionLotDetail({
 function Money({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-24 text-right">
-      <p className="text-xs text-[#68756c]">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-base font-bold">{value.toLocaleString()}원</p>
     </div>
   );
@@ -476,11 +481,13 @@ function TimelineItem({
 }) {
   return (
     <li
-      className={`relative rounded-md border border-[#e5e9e3] px-3 py-2 before:absolute before:top-4 before:-left-[23px] before:h-2.5 before:w-2.5 before:rounded-full ${alert ? "before:bg-[#dc2626]" : "before:bg-[#159447]"}`}
+      className={`relative rounded-md border border-[#e5e9e3] px-3 py-2 before:absolute before:top-4 before:-left-[23px] before:h-2.5 before:w-2.5 before:rounded-full ${alert ? "before:bg-[#dc2626]" : "before:bg-primary"}`}
     >
       <div className="flex flex-wrap justify-between gap-2">
         <strong className="text-sm">{title}</strong>
-        <time className="text-xs text-[#68756c]">{formatShortDate(date)}</time>
+        <time className="text-xs text-muted-foreground">
+          {formatShortDate(date)}
+        </time>
       </div>
       <div className="mt-1 text-xs text-[#5c6960]">{description}</div>
       {actions ? (

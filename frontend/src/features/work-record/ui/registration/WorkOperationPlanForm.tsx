@@ -8,6 +8,7 @@ import { getWorkTypeDefinition } from "../../model/work-types/workTypeDefinition
 import { TextField } from "../common/FormFields";
 import { WorkOperationTargetPreview } from "./WorkOperationTargetPreview";
 import { workPlanGuidance } from "../common/workOperationLabels";
+import { Button } from "@/shared/ui/primitives/button";
 
 type TargetSummary = {
   title: string;
@@ -150,7 +151,7 @@ export function WorkOperationPlanForm({
           <div className="flex flex-wrap gap-2">
             {!targetLocked && !isDedicatedWorkflow ? (
               <button
-                className="rounded-md border border-[#159447] bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-secondary disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onSelectFarmTarget}
@@ -160,7 +161,7 @@ export function WorkOperationPlanForm({
             ) : null}
             {!targetLocked ? (
               <button
-                className="rounded-md border border-[#159447] bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-secondary disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onOpenTargetSelector}
@@ -169,20 +170,20 @@ export function WorkOperationPlanForm({
               </button>
             ) : null}
             {!isInboundPotting ? (
-              <button
-                className="rounded-md border border-[#cfd8cc] bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-50"
+              <Button
+                variant="outline"
                 disabled={loading || optionsLoading || !canPreview}
                 type="button"
                 onClick={onLoadPreview}
               >
                 {loading ? "확인 중" : "대상 요약 갱신"}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
         {!isInboundPotting && preview ? (
           <>
-            <p className="mt-3 text-sm font-semibold text-[#344138]">
+            <p className="mt-3 text-sm font-semibold text-foreground-subtle">
               포함 {includedTargetCount}묶음 ·{" "}
               {includedQuantity.toLocaleString()}분
             </p>
@@ -195,7 +196,7 @@ export function WorkOperationPlanForm({
           </>
         ) : null}
         {autoSplitWorkCount > 1 ? (
-          <p className="mt-3 rounded-md border border-[#d8e7d7] bg-[#f4faf3] px-3 py-2 text-sm font-semibold text-[#2f6f3d]">
+          <p className="mt-3 rounded-md border border-[#d8e7d7] bg-secondary px-3 py-2 text-sm font-semibold text-[#2f6f3d]">
             품종별로 분리되어 {autoSplitWorkCount}개의 작업이 개별 생성됩니다.
           </p>
         ) : null}
@@ -205,7 +206,7 @@ export function WorkOperationPlanForm({
         <SectionTitle title="작업 정보" />
         <div className="grid gap-3 md:grid-cols-3">
           {isDedicatedWorkflow ? (
-            <div className="rounded-md border border-[#d8e7d7] bg-[#f4faf3] px-3 py-2 text-sm text-[#36533d]">
+            <div className="rounded-md border border-[#d8e7d7] bg-secondary px-3 py-2 text-sm text-[#36533d]">
               작업명은 품종명 · 이력 유형 형식으로 자동 생성됩니다. 저장 후
               상세에서 수정할 수 있습니다.
             </div>
@@ -283,7 +284,7 @@ export function WorkOperationPlanForm({
         <label className="mt-3 block text-sm font-semibold text-[#435047]">
           메모
           <textarea
-            className="mt-1 min-h-20 w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 font-normal"
+            className="mt-1 min-h-20 w-full rounded-md border border-input bg-white px-3 py-2 font-normal"
             value={form.memo}
             onChange={(event) => onUpdateForm("memo", event.target.value)}
           />
@@ -291,7 +292,7 @@ export function WorkOperationPlanForm({
       </section>
 
       {isDedicatedWorkflow && !recordMode ? (
-        <section className="rounded-md border border-[#cfe0d2] bg-[#f7faf6] p-4">
+        <section className="rounded-md border border-[#cfe0d2] bg-muted p-4">
           <SectionTitle title="구조 변경 작업 안내" />
           <p className="text-sm text-[#526057]">
             {workPlanGuidance(selectedWorkType?.code)}
@@ -316,27 +317,23 @@ export function WorkOperationPlanForm({
 
       <div className="rounded-md border border-[#cfe0d2] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-[#344138]">
+          <p className="text-sm font-semibold text-foreground-subtle">
             대상 난 묶음 {targetCount}개 ·{" "}
             {isDedicatedWorkflow ? "구조 변경 작업" : "일반 작업"} ·{" "}
             {recordMode ? "작업 기록으로 저장" : "작업 계획으로 저장"}
           </p>
           <div className="flex gap-2">
-            <button
-              className="rounded-md border border-[#cfd8cc] bg-white px-4 py-2 text-sm font-semibold text-[#435047]"
-              type="button"
-              onClick={onCancel}
-            >
+            <Button variant="outline" type="button" onClick={onCancel}>
               취소
-            </button>
-            <button
-              className="rounded-md bg-[#159447] px-5 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
+            </Button>
+            <Button
+              className="px-5"
               disabled={saveUnavailableReason != null}
               type="button"
               onClick={onSave}
             >
               {saveLabel}
-            </button>
+            </Button>
           </div>
           {saveUnavailableReason ? (
             <p className="basis-full text-xs text-[#8a5b2f]">
@@ -372,7 +369,9 @@ function WorkTypeGroup({
   if (items.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="mb-2 text-xs font-semibold text-[#6a766e]">{title}</p>
+      <p className="mb-2 text-xs font-semibold text-muted-foreground">
+        {title}
+      </p>
       <div className="flex flex-wrap gap-2">
         {items.map((workType) => {
           const selected = selectedWorkType?.id === workType.id;
@@ -380,8 +379,8 @@ function WorkTypeGroup({
             <button
               className={`rounded-md border px-3 py-2 text-sm font-semibold ${
                 selected
-                  ? "border-[#159447] bg-[#159447] text-white"
-                  : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"
+                  ? "border-primary bg-primary text-white"
+                  : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"
               }`}
               key={workType.id}
               type="button"
@@ -413,15 +412,15 @@ function MethodButton({
     <button
       className={`rounded-md border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-45 ${
         selected
-          ? "border-[#159447] bg-[#e8f6eb] text-[#10783a]"
-          : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"
+          ? "border-primary bg-[#e8f6eb] text-[#10783a]"
+          : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"
       }`}
       disabled={disabled}
       type="button"
       onClick={onClick}
     >
       <span className="block text-sm font-bold">{title}</span>
-      <span className="mt-1 block text-xs font-medium text-[#6a766e]">
+      <span className="mt-1 block text-xs font-medium text-muted-foreground">
         {description}
       </span>
     </button>

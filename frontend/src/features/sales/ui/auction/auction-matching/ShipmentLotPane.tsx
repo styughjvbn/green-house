@@ -18,7 +18,6 @@ import {
   pane,
   scrollPane,
   searchKey,
-  toolButton,
   type LotCandidateLabel,
 } from "./matchingPaneStyles";
 
@@ -73,22 +72,6 @@ export function ShipmentLotPane({
   const lotCount = shown.reduce((count, group) => count + group.lots.length, 0);
   const slipCount = shown.filter((group) => group.slipId != null).length;
   const withoutSlipCount = shown.length - slipCount;
-  const visibleLots = shown.flatMap((group) =>
-    closed.has(shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0))
-      ? []
-      : group.lots.map((lot) => ({
-          ...lot,
-          key: shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0),
-        })),
-  );
-  const selectedIndex = visibleLots.findIndex(
-    (lot) => lot.lotId === selectedId,
-  );
-  const selectable = (lot: (typeof visibleLots)[number]) =>
-    lot.selectable || (lot.lotId != null && candidates.has(lot.lotId));
-  const next =
-    visibleLots.slice(selectedIndex + 1).find(selectable) ??
-    visibleLots.slice(0, Math.max(0, selectedIndex)).find(selectable);
 
   useEffect(() => {
     if (selectedId == null || requestedScroll.current !== selectedId) return;
@@ -110,7 +93,7 @@ export function ShipmentLotPane({
       className={`${pane} col-start-1 row-start-1`}
       aria-label="출하 품목 목록"
     >
-      <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
+      <div className="space-y-2 border-b border-border p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h3 className="text-sm font-bold">출하 품목 목록</h3>
@@ -123,7 +106,7 @@ export function ShipmentLotPane({
           <label className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
-              className="accent-[#159447]"
+              className="accent-primary"
               checked={waitingOnly}
               onChange={(event) => {
                 setRevealedSelection(null);
@@ -155,7 +138,7 @@ export function ShipmentLotPane({
         tabIndex={0}
       >
         {shown.length === 0 && (
-          <p className="p-3 text-xs text-[#68756c]">
+          <p className="p-3 text-xs text-muted-foreground">
             표시할 출하 품목이 없습니다.
           </p>
         )}
@@ -165,7 +148,7 @@ export function ShipmentLotPane({
               <col key={index} style={{ width: `${width}%` }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
+          <thead className="sticky top-0 z-10 bg-muted text-[#4b584f]">
             <tr>
               {[
                 "번호",
@@ -194,7 +177,7 @@ export function ShipmentLotPane({
               <tbody key={groupId} data-match-group-key={key}>
                 <tr
                   data-match-anchor={`group-${groupId}`}
-                  className={selectedGroup ? "bg-[#eaf7eb]" : "bg-muted"}
+                  className={selectedGroup ? "bg-success-soft" : "bg-muted"}
                 >
                   <th colSpan={7} scope="rowgroup">
                     <button
@@ -232,10 +215,10 @@ export function ShipmentLotPane({
                   const candidate = candidates.get(id);
                   const background =
                     selected || (!candidate && highlighted.has(id))
-                      ? "bg-[#eaf7eb]"
+                      ? "bg-success-soft"
                       : candidate
                         ? lotCandidateColors[candidate].background
-                        : "hover:bg-[#f0f8ef]";
+                        : "hover:bg-secondary";
                   return (
                     <tr
                       key={id}
@@ -252,9 +235,12 @@ export function ShipmentLotPane({
                         <button
                           type="button"
                           aria-pressed={selected}
-                          aria-label={`출하 품목 #${id} 선택`}
-                          aria-description={candidate && `${candidate} 품목`}
-                          className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          aria-label={
+                            candidate
+                              ? `출하 품목 #${id} 선택, ${candidate} 품목`
+                              : `출하 품목 #${id} 선택`
+                          }
+                          className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-primary"
                           disabled={pending}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -263,7 +249,7 @@ export function ShipmentLotPane({
                         >
                           <span
                             aria-hidden="true"
-                            className={`size-2.5 shrink-0 rounded-full border border-[#159447] ${selected ? "bg-[#159447]" : "bg-white"}`}
+                            className={`size-2.5 shrink-0 rounded-full border border-primary ${selected ? "bg-primary" : "bg-white"}`}
                           />
                           #{id}
                         </button>

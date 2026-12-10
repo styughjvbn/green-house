@@ -93,7 +93,7 @@ export function createNormalizedWorkRecordSearchParams(
 
 export function readWorkRecordUrlState(
   params: SearchParamsReader,
-  defaultMonth = currentMonth(),
+  defaultMonth: string,
 ): WorkRecordUrlState {
   return {
     filters: {
@@ -151,11 +151,9 @@ export function setWorkWorkspaceView(
   }
 }
 
-function currentMonth() {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
+/** Calendar month (YYYY-MM) of the farm business date. */
+export function businessMonth(businessDate: string) {
+  return businessDate.slice(0, 7);
 }
 
 function readStatus(value: string | null): WorkOperationStatus | "" {

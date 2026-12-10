@@ -26,6 +26,7 @@ import type {
   OrchidGroupMutation,
 } from "../model/types";
 import { OrchidGroupMutationGraph } from "./OrchidGroupMutationGraph";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function MutationLabPage() {
   const router = useRouter();
@@ -71,13 +72,14 @@ export function MutationLabPage() {
               <GitBranch className="h-5 w-5" aria-hidden="true" />
               <h2 className="text-lg font-bold">Mutation 원장 탐색기</h2>
             </div>
-            <p className="mt-1 text-sm text-[#647168]">
+            <p className="mt-1 text-sm text-neutral">
               변경 원인과 난 묶음별 revision, 전후 snapshot, 보정 관계를 읽기
               전용으로 확인합니다.
             </p>
           </div>
-          <button
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-[#cfd8cc] px-3 text-sm font-semibold text-[#35533e] disabled:opacity-50"
+          <Button
+            variant="outline"
+            className="px-3"
             type="button"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -87,7 +89,7 @@ export function MutationLabPage() {
               aria-hidden="true"
             />
             새로고침
-          </button>
+          </Button>
         </div>
 
         <form
@@ -143,19 +145,17 @@ export function MutationLabPage() {
               ))}
             </select>
           </FilterField>
-          <button
-            className="h-10 rounded-md bg-[#159447] px-4 text-sm font-bold text-white"
-            type="submit"
-          >
+          <Button className="h-10 font-bold" type="submit">
             조회
-          </button>
-          <button
-            className="h-10 rounded-md border border-[#cfd8cc] px-4 text-sm font-semibold text-[#526158]"
+          </Button>
+          <Button
+            variant="outline"
+            className="h-10"
             type="button"
             onClick={() => router.push(pathname as Route)}
           >
             초기화
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -199,7 +199,7 @@ export function MutationLabPage() {
         </div>
       )}
 
-      <section className="rounded-md border border-[#dfe5dc] bg-white p-3">
+      <section className="rounded-md border border-border bg-white p-3">
         <PaginationControls
           pageCount={page?.totalPages ?? 0}
           pageIndex={filters.page}
@@ -233,7 +233,7 @@ function MutationCard({
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-base text-[#17251b]">
+                <strong className="text-base text-foreground">
                   #{mutation.id} {TYPE_LABELS[mutation.mutationType]}
                 </strong>
                 <Badge>{DOMAIN_LABELS[mutation.sourceDomain]}</Badge>
@@ -242,7 +242,7 @@ function MutationCard({
                   <Badge>{mutation.relations.length}개 관계</Badge>
                 ) : null}
               </div>
-              <p className="mt-1 truncate text-xs text-[#657269]">
+              <p className="mt-1 truncate text-xs text-neutral">
                 {mutation.sourceType} #{mutation.sourceReferenceId} ·{" "}
                 {mutation.sourceOperationKey}
               </p>
@@ -257,7 +257,7 @@ function MutationCard({
               ) : null}
             </div>
           </div>
-          <div className="text-right text-xs text-[#657269]">
+          <div className="text-right text-xs text-neutral">
             <p className="font-semibold text-[#3e5545]">
               {mutation.effectiveBusinessDate}
             </p>
@@ -266,7 +266,7 @@ function MutationCard({
         </div>
       </summary>
 
-      <div className="border-t border-[#e5ebe3] bg-[#f8faf7] p-4">
+      <div className="border-t border-[#e5ebe3] bg-muted p-4">
         <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-3">
             {mutation.entries.map((entry) => (
@@ -289,7 +289,7 @@ function MutationCard({
 function MutationEntryFlow({ entry }: { entry: MutationEntry }) {
   const changes = changedFields(entry.beforeState, entry.afterState);
   return (
-    <section className="rounded-md border border-[#dbe4d9] bg-white p-3">
+    <section className="rounded-md border border-border bg-white p-3">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Database className="h-4 w-4 text-[#2b7b43]" aria-hidden="true" />
@@ -307,7 +307,7 @@ function MutationEntryFlow({ entry }: { entry: MutationEntry }) {
 
       <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)]">
         <StateCard title="Before" state={entry.beforeState} />
-        <div className="flex items-center justify-center text-[#6a796e]">
+        <div className="flex items-center justify-center text-muted-foreground">
           <ArrowRight
             className="h-5 w-5 rotate-90 lg:rotate-0"
             aria-hidden="true"
@@ -321,7 +321,7 @@ function MutationEntryFlow({ entry }: { entry: MutationEntry }) {
           {changes.map((change) => (
             <span
               key={change.label}
-              className="rounded-full bg-[#fff4d6] px-2 py-1 text-xs font-semibold text-[#7b5710]"
+              className="rounded-full bg-warning-soft px-2 py-1 text-xs font-semibold text-[#7b5710]"
             >
               {change.label}: {displayValue(change.before)} →{" "}
               {displayValue(change.after)}
@@ -342,14 +342,14 @@ function StateCard({
 }) {
   if (!state) {
     return (
-      <div className="flex min-h-32 items-center justify-center rounded-md border border-dashed border-[#d8dfd6] bg-[#fafbfa] text-sm font-semibold text-[#8a948c]">
+      <div className="flex min-h-32 items-center justify-center rounded-md border border-dashed border-[#d8dfd6] bg-background text-sm font-semibold text-[#8a948c]">
         {title}: 상태 없음
       </div>
     );
   }
   return (
-    <div className="rounded-md border border-[#e0e6de] bg-[#fbfcfa] p-3">
-      <p className="mb-2 text-xs font-bold tracking-wide text-[#6a776d] uppercase">
+    <div className="rounded-md border border-border bg-background p-3">
+      <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
@@ -379,7 +379,7 @@ function StateValue({ label, value }: { label: string; value: unknown }) {
 
 function MetadataCard({ mutation }: { mutation: OrchidGroupMutation }) {
   return (
-    <section className="rounded-md border border-[#dbe4d9] bg-white p-3 text-xs">
+    <section className="rounded-md border border-border bg-white p-3 text-xs">
       <h3 className="font-bold text-[#263b2d]">원인 정보</h3>
       <dl className="mt-2 space-y-2">
         <Metadata
@@ -439,7 +439,7 @@ function RelationCard({
   relations: MutationRelation[];
 }) {
   return (
-    <section className="rounded-md border border-[#dbe4d9] bg-white p-3 text-xs">
+    <section className="rounded-md border border-border bg-white p-3 text-xs">
       <h3 className="font-bold text-[#263b2d]">Mutation 관계</h3>
       {relations.length === 0 ? (
         <p className="mt-2 text-[#7b877e]">연결된 보정·보상 관계가 없습니다.</p>
@@ -450,7 +450,7 @@ function RelationCard({
             return (
               <div
                 key={relation.id}
-                className="rounded bg-[#f3f7f2] px-2 py-2 font-semibold text-[#3b5542]"
+                className="rounded bg-muted px-2 py-2 font-semibold text-[#3b5542]"
               >
                 #{relation.mutationId} → #{relation.relatedMutationId}
                 <span className="ml-1 text-[#2c7a43]">
@@ -485,7 +485,7 @@ function FilterField({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-[#edf4ec] px-2 py-0.5 text-[11px] font-bold text-[#45604b]">
+    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-[#45604b]">
       {children}
     </span>
   );
@@ -502,8 +502,8 @@ function MessagePanel({
     <div
       className={`rounded-md border px-4 py-12 text-center text-sm font-semibold ${
         tone === "error"
-          ? "border-[#efc6c2] bg-[#fff5f3] text-[#a33b32]"
-          : "border-[#dfe5dc] bg-white text-[#69756c]"
+          ? "border-destructive-border bg-destructive-soft text-[#a33b32]"
+          : "border-border bg-white text-muted-foreground"
       }`}
     >
       {children}
@@ -553,4 +553,4 @@ function formatDateTime(value: string) {
 }
 
 const fieldClass =
-  "h-10 w-full rounded-md border border-[#cfd8cc] bg-white px-3 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]";
+  "h-10 w-full rounded-md border border-input bg-white px-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary";

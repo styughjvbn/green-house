@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { requestApi } from "@/shared/api/client";
 import type { components } from "@/shared/api/generated/openapi";
+import { Input } from "@/shared/ui/primitives/input";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { Button } from "@/shared/ui/primitives/button";
 
 type Rules = components["schemas"]["AuctionMatchingRules"];
 type Update = components["schemas"]["UpdateRules"];
@@ -18,8 +21,6 @@ const labels: Record<GradeField, string> = {
   GRADE: "등급",
   MEMO: "메모",
 };
-
-const inputClass = "w-full rounded border border-[#cfd8cc] p-2 text-sm";
 
 function lines(text: string) {
   return text
@@ -145,8 +146,8 @@ function RulesForm({ rules }: { rules: Rules }) {
               <span className="block text-[#5c6a60]">
                 한 줄에 별칭 → 정식 명칭
               </span>
-              <textarea
-                className={inputClass}
+              <Textarea
+                className="min-h-0 p-2"
                 rows={4}
                 name={field.name}
                 defaultValue={Object.entries(field.rules ?? {})
@@ -162,8 +163,8 @@ function RulesForm({ rules }: { rules: Rules }) {
             한 줄에 경매장 | 속(선택) | 메모 원문 | 품종명. 품종이 여러 개면
             쉼표로 구분합니다.
           </span>
-          <textarea
-            className={inputClass}
+          <Textarea
+            className="min-h-0 p-2"
             rows={5}
             name="memos"
             defaultValue={(rules.memoAliases ?? [])
@@ -177,8 +178,8 @@ function RulesForm({ rules }: { rules: Rules }) {
         <label className="block space-y-1 text-sm">
           <span className="font-medium">메모를 함께 확인할 인쇄 품종명</span>
           <span className="block text-[#5c6a60]">한 줄에 품종명 하나</span>
-          <textarea
-            className={inputClass}
+          <Textarea
+            className="min-h-0 p-2"
             rows={4}
             name="printed"
             defaultValue={(rules.printedNamesAllowMemo ?? []).join("\n")}
@@ -189,8 +190,8 @@ function RulesForm({ rules }: { rules: Rules }) {
           <span className="block text-[#5c6a60]">
             모든 경매장의 매칭 후보와 유찰 추정에 함께 적용합니다.
           </span>
-          <input
-            className={inputClass}
+          <Input
+            className="p-2"
             type="number"
             min={1}
             max={30}
@@ -203,7 +204,7 @@ function RulesForm({ rules }: { rules: Rules }) {
           {rules.markets?.map((market, index) => (
             <fieldset
               key={market.market}
-              className="space-y-2 rounded border border-[#cfd8cc] p-3 text-sm"
+              className="space-y-2 rounded border border-input p-3 text-sm"
             >
               <legend className="px-1 font-medium">{market.market}</legend>
               <label className="block">
@@ -224,8 +225,8 @@ function RulesForm({ rules }: { rules: Rules }) {
               </label>
               <label className="block">
                 규격 열 우선순위
-                <input
-                  className={inputClass}
+                <Input
+                  className="p-2"
                   name={`grades-${index}`}
                   defaultValue={market.gradeOrder
                     ?.map((field) => labels[field])
@@ -235,8 +236,8 @@ function RulesForm({ rules }: { rules: Rules }) {
               </label>
               <label className="block">
                 비교에서 제외할 인쇄 등급
-                <input
-                  className={inputClass}
+                <Input
+                  className="p-2"
                   name={`ignore-${index}`}
                   defaultValue={market.ignoredPrintedGrades?.join(", ")}
                 />
@@ -244,12 +245,7 @@ function RulesForm({ rules }: { rules: Rules }) {
             </fieldset>
           ))}
         </div>
-        <button
-          type="submit"
-          className="rounded bg-[#159447] px-4 py-2 text-sm font-medium text-white"
-        >
-          규칙 저장
-        </button>
+        <Button type="submit">규칙 저장</Button>
       </fieldset>
       {(message || save.error) && (
         <p role="alert" className="text-sm text-red-700">

@@ -111,7 +111,7 @@ export function WorkOperationDataTable({
         accessorKey: "status",
         header: "상태",
         cell: ({ row }) => (
-          <span className="inline-flex rounded-full bg-[#eef2ed] px-2 py-1 text-xs font-semibold text-[#435047]">
+          <span className="inline-flex rounded-full bg-border-subtle px-2 py-1 text-xs font-semibold text-[#435047]">
             {operationStatusLabel(row.original.status)}
           </span>
         ),
@@ -220,7 +220,7 @@ function RelationBadge({
       className={`cursor-pointer rounded px-1.5 py-px text-[10px] font-semibold transition-colors ${
         active
           ? "bg-[#397046] text-white"
-          : "bg-[#edf5ed] text-[#397046] hover:bg-[#dcebdc]"
+          : "bg-secondary text-[#397046] hover:bg-[#dcebdc]"
       }`}
       role="button"
       tabIndex={0}

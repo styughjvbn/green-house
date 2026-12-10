@@ -12,7 +12,7 @@ import type { PhotoRegionDraft } from "../../lib/photoRegions";
 import { SalesSlipCropper } from "./SalesSlipCropper";
 
 const buttonClass =
-  "inline-flex h-9 items-center justify-center rounded-md border border-[#cfd8cc] bg-white px-3 text-sm font-semibold text-[#29422e] disabled:opacity-50";
+  "inline-flex h-9 items-center justify-center rounded-md border border-input bg-white px-3 text-sm font-semibold text-[#29422e] disabled:opacity-50";
 
 export function SalesSlipRegionEditor({
   photo,
@@ -172,7 +172,7 @@ export function SalesSlipRegionEditor({
                         }),
                       );
                     }}
-                    className="mt-1 h-9 w-full rounded border border-[#cfd8cc] px-2 text-sm"
+                    className="mt-1 h-9 w-full rounded border border-input px-2 text-sm"
                   />
                 </label>
               ))}
@@ -208,7 +208,7 @@ export function SalesSlipRegionEditor({
                 (d) => d.region.width < 0.005 || d.region.height < 0.005,
               )
             }
-            className="h-9 rounded-md bg-[#159447] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
             onClick={() => void onApply(drafts)}
           >
             {busy

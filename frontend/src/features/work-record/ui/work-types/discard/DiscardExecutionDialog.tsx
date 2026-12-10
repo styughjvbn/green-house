@@ -6,6 +6,12 @@ import { transitionWorkOperationTarget } from "../../../api/workRecordApi";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import type { WorkExecutionDialogProps } from "../../../model/operation/workExecution";
 import { TextField } from "../../common/FormFields";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
+import { Button } from "@/shared/ui/primitives/button";
 
 export function DiscardExecutionDialog({
   operation,
@@ -73,22 +79,23 @@ export function DiscardExecutionDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="w-full max-w-lg rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="폐기 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] max-w-lg rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">폐기 결과 입력</DialogTitle>
         <header className="flex items-start justify-between border-b p-4">
           <div>
             <p className="text-sm font-semibold text-[#9b341e]">폐기 결과</p>
-            <h2 className="mt-1 text-xl font-semibold text-[#17251b]">
+            <h2 className="mt-1 text-xl font-semibold text-foreground">
               {source?.varietyName ?? target.varietyName}
             </h2>
             <p className="mt-1 text-sm text-[#5c6a60]">
@@ -96,14 +103,15 @@ export function DiscardExecutionDialog({
               {target.remainingQuantity}분
             </p>
           </div>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded border border-[#d9dfda]"
+          <Button
+            variant="outline"
+            size="icon-sm"
             type="button"
             onClick={onClose}
             aria-label="닫기"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </header>
 
         <div className="space-y-4 p-4">
@@ -116,7 +124,7 @@ export function DiscardExecutionDialog({
               onChange={setDiscardQuantity}
             />
             <button
-              className="h-[38px] rounded-md border border-[#c25a3c] px-3 text-sm font-semibold text-[#9b341e] hover:bg-[#fff1ec]"
+              className="h-[38px] rounded-md border border-[#c25a3c] px-3 text-sm font-semibold text-[#9b341e] hover:bg-destructive-soft"
               type="button"
               onClick={() => setDiscardQuantity(String(maximumQuantity))}
             >
@@ -137,7 +145,7 @@ export function DiscardExecutionDialog({
               폐기 사유
             </span>
             <textarea
-              className="mt-1 min-h-24 w-full rounded-md border border-[#cfd8cc] px-3 py-2 text-sm"
+              className="mt-1 min-h-24 w-full rounded-md border border-input px-3 py-2 text-sm"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
@@ -147,20 +155,16 @@ export function DiscardExecutionDialog({
             폐기로 변경됩니다.
           </p>
           {error ? (
-            <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}
         </div>
 
         <footer className="flex justify-end gap-2 border-t p-4">
-          <button
-            className="rounded-md border border-[#cfd8cc] px-4 py-2 text-sm font-semibold"
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
+          </Button>
           <button
             className="rounded-md bg-[#b5472f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             disabled={saving}
@@ -170,7 +174,7 @@ export function DiscardExecutionDialog({
             {saving ? "처리 중" : "폐기 결과 저장"}
           </button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
