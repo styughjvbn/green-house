@@ -63,7 +63,16 @@ public interface AuctionShipmentLotRepository
 			  and (lot.currentStatus <> :waitingStatus
 			       or lot.soldQuantity <> 0
 			       or lot.returnedQuantity <> 0
-			       or lot.attempts is not empty
+			       or exists (
+			         select attempt.id from AuctionAttempt attempt
+			         where attempt.shipmentLot = lot
+			           and (attempt.resultLines is empty
+			                or exists (
+			                  select line.id from AuctionResultLine line
+			                  where line.auctionAttempt = attempt
+			                    and (line.inferredFailureInitialQuantity is null
+			                         or line.inferredFailureConfirmedAt is not null
+			                         or line.quantity > 0))))
 			       or lot.statusHistory is not empty)
 			""")
   List<Long> findNonCancelableShipmentIds(

@@ -100,6 +100,28 @@ class AuctionRoundFailureInferenceTest {
   }
 
   @Test
+  void cancellingEveryInferenceReopensQuantityAdjustment() {
+    var lot = lot(10);
+    lot.inferRoundFailure(DATE, 10);
+    lot.inferRoundFailure(DATE.plusDays(3), 10);
+    assertThat(lot.isQuantityAdjustmentAllowed()).isFalse();
+
+    lot.getAttempts()
+        .getFirst()
+        .getResultLines()
+        .getFirst()
+        .dismissInferredFailure(10, AT, "operator");
+    assertThat(lot.isQuantityAdjustmentAllowed()).isFalse();
+
+    lot.getAttempts()
+        .getLast()
+        .getResultLines()
+        .getFirst()
+        .dismissInferredFailure(10, AT, "operator");
+    assertThat(lot.isQuantityAdjustmentAllowed()).isTrue();
+  }
+
+  @Test
   void keepsManualResultsBlockedByARecordedCollectedResult() {
     var lot = lot(10);
     lot.recordCollectedResult(DATE, 4, 1000, null, null, AT);

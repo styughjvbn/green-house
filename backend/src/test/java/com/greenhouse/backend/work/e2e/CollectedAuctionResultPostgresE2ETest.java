@@ -17,6 +17,7 @@ import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesServ
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService;
 import com.greenhouse.backend.sales.auction.application.AuctionRoundFailureInferenceService;
 import com.greenhouse.backend.sales.auction.application.AuctionRoundFailureInferenceService.Round;
+import com.greenhouse.backend.sales.auction.application.AuctionShipmentLifecycleService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
@@ -75,6 +76,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @Autowired JdbcTemplate jdbc;
   @Autowired VarietyRepository varieties;
   @Autowired PostgresE2eReset reset;
+  @Autowired AuctionShipmentLifecycleService lifecycle;
 
   @BeforeEach
   void clearFixture() {
@@ -208,6 +210,32 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
     // A later sale reconciles the other inferences but never revives the dismissed round.
     confirmRoundSale(importRoundSale(AUCTION, "241-50", 4), lot, 4);
     assertThat(roundLines(lot)).containsExactly(6, 4, 0, 6);
+  }
+
+  @Test
+  void cancellingEveryInferenceReopensSlipCancellationAndQuantityAdjustment() throws Exception {
+    long partner = auctionHouse("음성");
+    var shipment = shipment(partner, 10);
+    long lot = shipment.lot();
+    seedInferredFailures(lot, 10, AUCTION, AUCTION.plusDays(3));
+    long shipmentId =
+        jdbc.queryForObject(
+            "SELECT shipment_id FROM auction_shipment_lots WHERE id = ?", Long.class, lot);
+    assertThat(lifecycle.findNonCancelableShipmentIds(List.of(shipmentId))).isNotEmpty();
+    assertThat(get("/api/auction-lots/" + lot).data().path("quantityAdjustmentAllowed").asBoolean())
+        .isFalse();
+
+    var detail = get("/api/auction-lots/" + lot).data();
+    for (var attempt : detail.path("attempts")) {
+      var line = attempt.path("resultLines").get(0);
+      var path =
+          "/api/auction-lots/" + lot + "/results/" + line.path("id").asLong() + "/dismiss-failure";
+      assertThat(post(path, "{\"quantity\":10}").status()).isEqualTo(200);
+    }
+
+    assertThat(lifecycle.findNonCancelableShipmentIds(List.of(shipmentId))).isEmpty();
+    assertThat(get("/api/auction-lots/" + lot).data().path("quantityAdjustmentAllowed").asBoolean())
+        .isTrue();
   }
 
   @Test

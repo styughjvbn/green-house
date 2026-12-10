@@ -738,7 +738,12 @@ public class AuctionShipmentLot extends BaseEntity {
   }
 
   public boolean isQuantityAdjustmentAllowed() {
-    return isQuantityAdjustmentAllowed(!attempts.isEmpty());
+    return isQuantityAdjustmentAllowed(hasRecordedAttempts(attempts));
+  }
+
+  /** Rounds that only held cancelled failure inferences do not count as auction history. */
+  public static boolean hasRecordedAttempts(List<AuctionAttempt> attempts) {
+    return attempts.stream().anyMatch(attempt -> !attempt.isCancelledInference());
   }
 
   public boolean isQuantityAdjustmentAllowed(boolean hasRecordedAttempts) {
