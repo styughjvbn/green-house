@@ -84,6 +84,8 @@ demo
 
 - 공통 응답
 - MVC 예외 응답과 인증·데모 filter의 실패는 같은 `ErrorResponse`를 사용한다. filter는 공통 JSON writer로 직렬화한다.
+- 예외 advice는 `GlobalExceptionHandler`와 모듈 범위 advice가 먼저 처리하고, `FallbackExceptionHandler`가 가장 낮은 순서로 남은 예외만 `500 / INTERNAL_ERROR`로 변환한다. 인증·인가와 Spring MVC 표준 예외는 다시 던져 기존 resolver의 status를 유지한다. 새 advice는 `GlobalExceptionHandler.ORDER` 이하의 순서를 명시한다.
+- 다른 모듈이 참조하는 시스템 작업 유형 code는 `work.api.operation.SystemWorkTypeCode` 값으로 사용한다. 작업 유형의 내부 동작 정의(`WorkTypeDefinition`)는 Work 모듈 밖에 노출하지 않는다.
 - 페이지 목록 응답은 `PageResponse<T>`로 통일한다. 입력 처리는 `PageRequests`를 사용하되 기존 API의 엄격한 검증(잘못된 값은 400)과 범위 보정(페이지 0 이상·크기 1~100)을 유지한다. 둘을 임의로 같은 정책으로 바꾸지 않는다.
 - 예외 처리
 - 공통 유틸
