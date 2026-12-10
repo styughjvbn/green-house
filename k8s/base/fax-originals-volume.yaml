@@ -1,0 +1,42 @@
+# Read-only view of the fax-backup originals that the OCR CronJob in
+# green-house-ingestion reads from PVC enfax-backups-nfs. The backend serves
+# auction result source images from <document id>/fax.tif(f) under this root.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: green-house-fax-originals
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - hard
+  claimRef:
+    namespace: green-house
+    name: green-house-fax-originals
+  csi:
+    driver: nfs.csi.k8s.io
+    readOnly: true
+    volumeHandle: 192.168.0.16##green-house-ingestion/enfax-backups-nfs-pvc-a67ae6d1-046e-471b-9d28-073d2d97fbe0#green-house-fax-originals#
+    volumeAttributes:
+      server: 192.168.0.16
+      share: /
+      subDir: green-house-ingestion/enfax-backups-nfs-pvc-a67ae6d1-046e-471b-9d28-073d2d97fbe0
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: green-house-fax-originals
+  namespace: green-house
+spec:
+  storageClassName: ""
+  volumeName: green-house-fax-originals
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 5Gi
