@@ -41,6 +41,32 @@ type InferredFailure = {
   cancelAllowed: boolean;
 };
 
+type FailureTarget = Pick<InferredFailure, "lotId" | "lineId">;
+
+/** 열린 유찰 확인 대상은 ID만 보관하고, 표시 값은 항상 최신 lot 응답에서 읽는다. */
+function findInferredFailure(
+  lot: AuctionLot,
+  target: FailureTarget | null,
+): InferredFailure | null {
+  if (target?.lotId !== lot.id) return null;
+  for (const attempt of lot.attempts) {
+    const line = attempt.resultLines.find(({ id }) => id === target.lineId);
+    if (!line) continue;
+    const confirmAllowed = line.failureConfirmationAllowed === true;
+    const cancelAllowed = line.failureDismissalAllowed === true;
+    if (!confirmAllowed && !cancelAllowed) return null;
+    return {
+      lotId: lot.id,
+      lineId: line.id,
+      auctionDate: attempt.auctionDate,
+      quantity: line.quantity,
+      confirmAllowed,
+      cancelAllowed,
+    };
+  }
+  return null;
+}
+
 type FailureDecision = {
   failure: InferredFailure;
   action: "confirm" | "cancel";
@@ -65,7 +91,9 @@ export function AuctionLotDetail({
   const [showMatching, setShowMatching] = useState(false);
   const matchingTrigger = useRef<HTMLButtonElement>(null);
   const [showQuantityAdjustment, setShowQuantityAdjustment] = useState(false);
-  const [failure, setFailure] = useState<InferredFailure | null>(null);
+  const [failureTarget, setFailureTarget] = useState<FailureTarget | null>(
+    null,
+  );
   const failureTrigger = useRef<HTMLButtonElement>(null);
   const timelineHeading = useRef<HTMLHeadingElement>(null);
   const client = useQueryClient();
@@ -78,7 +106,7 @@ export function AuctionLotDetail({
         ? confirmAuctionFailure(lotId, lineId, { quantity })
         : dismissAuctionFailure(lotId, lineId, { quantity }),
     onSuccess: (updated) => {
-      setFailure(null);
+      setFailureTarget(null);
       client.setQueryData(salesQueryKeys.auction.lot(updated.id), updated);
       void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
       void client.invalidateQueries({
@@ -100,6 +128,7 @@ export function AuctionLotDetail({
   }
 
   const currentLot = lot;
+  const failure = findInferredFailure(currentLot, failureTarget);
   const soldResultLines = currentLot.attempts
     .flatMap((attempt) => attempt.resultLines)
     .filter((line) => line.amount > 0);
@@ -279,17 +308,9 @@ export function AuctionLotDetail({
                                           failureTrigger.current =
                                             event.currentTarget;
                                           confirmation.reset();
-                                          setFailure({
+                                          setFailureTarget({
                                             lotId: currentLot.id,
                                             lineId: line.id,
-                                            auctionDate: attempt.auctionDate,
-                                            quantity: line.quantity,
-                                            confirmAllowed:
-                                              line.failureConfirmationAllowed ===
-                                              true,
-                                            cancelAllowed:
-                                              line.failureDismissalAllowed ===
-                                              true,
                                           });
                                         }}
                                       >
@@ -320,9 +341,9 @@ export function AuctionLotDetail({
       </DetailCard>
 
       <Dialog
-        open={failure?.lotId === currentLot.id}
+        open={failure !== null}
         onOpenChange={(open) => {
-          if (!open && !confirmation.isPending) setFailure(null);
+          if (!open && !confirmation.isPending) setFailureTarget(null);
         }}
       >
         {failure && (
