@@ -49,7 +49,7 @@ export function SalesSummary({
             </span>
             <span
               className={`rounded-md px-2 py-1 text-center text-xs font-bold ${
-                slip.paymentStatus === "미입금"
+                slip.paymentCategory === "UNPAID"
                   ? "bg-warning-soft text-[#d88400]"
                   : "bg-success-soft text-success"
               }`}

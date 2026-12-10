@@ -62,8 +62,13 @@ export type AnalyticsSlipSummary = {
   paidAmount: number;
   remainingAmount: number;
   paymentStatus: string;
+  paymentCategory: AnalyticsPaymentCategory | null;
   salesStatus: string;
 };
+
+export type AnalyticsPaymentCategory = NonNullable<
+  components["schemas"]["AnalyticsSlipSummaryResponse"]["paymentCategory"]
+>;
 
 export type SalesAnalyticsData = {
   currentMonthSales: number;

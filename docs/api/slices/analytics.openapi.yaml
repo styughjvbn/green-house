@@ -115,6 +115,12 @@ components:
           format: int64
         partnerName:
           type: string
+        paymentCategory:
+          type: string
+          enum:
+          - PAID
+          - PARTIAL
+          - UNPAID
         paymentStatus:
           type: string
         remainingAmount:

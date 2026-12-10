@@ -15,6 +15,7 @@ import com.greenhouse.backend.sales.api.document.SalesMetricsApi;
 import com.greenhouse.backend.sales.api.document.SalesMetricsApi.NamedAmount;
 import com.greenhouse.backend.sales.api.document.SalesMetricsApi.PartnerSales;
 import com.greenhouse.backend.sales.api.document.SalesMetricsApi.SlipSummary;
+import com.greenhouse.backend.sales.api.document.SalesPaymentCategory;
 import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi;
 import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi.Identity;
 import com.greenhouse.backend.sales.api.payment.PartnerBalanceQueryApi;
@@ -205,6 +206,9 @@ public class AnalyticsQueryService {
                     row.paidAmount(),
                     row.remainingAmount(),
                     row.paymentStatus(),
+                    row.paymentStatus() == null
+                        ? null
+                        : SalesPaymentCategory.fromStoredStatus(row.paymentStatus()),
                     row.salesStatus()))
         .toList();
   }

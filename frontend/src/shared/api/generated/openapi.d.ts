@@ -6680,6 +6680,8 @@ export interface components {
             /** Format: int64 */
             paidAmount?: number;
             partnerName?: string;
+            /** @enum {string} */
+            paymentCategory?: "PAID" | "PARTIAL" | "UNPAID";
             paymentStatus?: string;
             /** Format: int64 */
             remainingAmount?: number;

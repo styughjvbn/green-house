@@ -61,7 +61,7 @@ export function getHouseTone(warningCount: number): DashboardTone {
 }
 
 export function getPaymentStatusLabel(slip: AnalyticsSlipSummary) {
-  return slip.paymentStatus === "미입금" ? "미입금" : "입금";
+  return slip.paymentCategory === "UNPAID" ? "미입금" : "입금";
 }
 
 export function getRecentWorkLabel(record: WorkAnalyticsItem) {

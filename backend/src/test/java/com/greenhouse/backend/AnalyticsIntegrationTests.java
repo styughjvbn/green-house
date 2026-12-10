@@ -134,7 +134,8 @@ class AnalyticsIntegrationTests extends AbstractBackendIntegrationTest {
         .andExpect(jsonPath("$.data.salesInsights[0].actionLabel").value("판매 관리"))
         .andExpect(jsonPath("$.data.salesInsights[0].actionHref").value("/sales"))
         .andExpect(jsonPath("$.data.recentSlips.length()").value(1))
-        .andExpect(jsonPath("$.data.recentSlips[0].id").value(completed.getId()));
+        .andExpect(jsonPath("$.data.recentSlips[0].id").value(completed.getId()))
+        .andExpect(jsonPath("$.data.recentSlips[0].paymentCategory").value("UNPAID"));
   }
 
   @Test
