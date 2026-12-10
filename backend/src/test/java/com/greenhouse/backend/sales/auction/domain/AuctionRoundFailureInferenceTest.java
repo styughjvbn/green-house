@@ -37,8 +37,7 @@ class AuctionRoundFailureInferenceTest {
                   .satisfies(line -> assertThat(line.isUnconfirmedInferredFailure()).isTrue());
             });
     assertThat(lot.unknownRoundQuantity(DATE)).isZero();
-    assertThatThrownBy(() -> lot.inferRoundFailure(DATE, 10))
-        .isInstanceOf(ConflictException.class);
+    assertThatThrownBy(() -> lot.inferRoundFailure(DATE, 10)).isInstanceOf(ConflictException.class);
   }
 
   @Test

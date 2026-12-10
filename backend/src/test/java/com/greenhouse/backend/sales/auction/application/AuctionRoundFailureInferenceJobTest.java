@@ -92,8 +92,7 @@ class AuctionRoundFailureInferenceJobTest {
         context -> assertThat(context).doesNotHaveBean(AuctionRoundFailureInferenceJob.class));
     runner
         .withPropertyValues("sales.auction.round-failure.enabled=true", "app.demo.enabled=true")
-        .run(
-            context -> assertThat(context).doesNotHaveBean(AuctionRoundFailureInferenceJob.class));
+        .run(context -> assertThat(context).doesNotHaveBean(AuctionRoundFailureInferenceJob.class));
     runner
         .withPropertyValues("sales.auction.round-failure.enabled=true")
         .run(context -> assertThat(context).hasSingleBean(AuctionRoundFailureInferenceJob.class));

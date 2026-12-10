@@ -38,9 +38,7 @@ public final class SalesSlipInputPolicy {
   public static void requireItems(SalesType type, int itemCount) {
     if (itemCount <= 0) {
       throw new IllegalArgumentException(
-          type == SalesType.DIRECT
-              ? "일반 판매 품목은 1개 이상 입력해야 합니다."
-              : "경매 판매는 출하 품목을 1개 이상 입력해야 합니다.");
+          type == SalesType.DIRECT ? "일반 판매 품목은 1개 이상 입력해야 합니다." : "경매 판매는 출하 품목을 1개 이상 입력해야 합니다.");
     }
   }
 

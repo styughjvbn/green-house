@@ -276,8 +276,7 @@ public class CollectedAuctionReviewService {
     if (lotIds.size() != allocations.size()
         || !candidateIds.containsAll(lotIds)
         || allocations.stream().mapToLong(CollectedAuctionAllocation::quantity).sum()
-            != values.quantity())
-      throw new IllegalArgumentException("출하 품목과 배분 수량 합계를 확인해 주세요.");
+            != values.quantity()) throw new IllegalArgumentException("출하 품목과 배분 수량 합계를 확인해 주세요.");
 
     var chosen =
         detail.candidates().stream()
@@ -366,8 +365,7 @@ public class CollectedAuctionReviewService {
           || auctionDate.isAfter(shipmentDate.plusDays(AuctionLotMatcher.MAX_SHIPMENT_AGE_DAYS))
           || values.shipmentDate() != null && shipmentDate.isAfter(values.shipmentDate()))
         throw new ConflictException(
-            "COLLECTED_RESULT_OUTSIDE_MATCHING_WINDOW",
-            "선택한 경매 결과의 날짜와 출하 품목의 출하일을 확인해 주세요.");
+            "COLLECTED_RESULT_OUTSIDE_MATCHING_WINDOW", "선택한 경매 결과의 날짜와 출하 품목의 출하일을 확인해 주세요.");
       var allocation = new CollectedAuctionAllocation(target.getId(), values.quantity().intValue());
       pending.add(
           new PendingConfirmation(

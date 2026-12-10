@@ -107,7 +107,8 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
-  void confirmsAnExistingFailureAndReconcilesLaterInferencesWhenASaleArrivesLate() throws Exception {
+  void confirmsAnExistingFailureAndReconcilesLaterInferencesWhenASaleArrivesLate()
+      throws Exception {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();
     var second = AUCTION.plusDays(3);
