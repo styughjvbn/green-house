@@ -10,6 +10,14 @@ data:
   DATABASE_USERNAME: greenhouse_dev
   FRONTEND_ORIGIN_PATTERNS: http://green-house.localhost,http://192.168.0.2:2999
   AI_DEFAULT_AUCTION_PARTNER_ID: "0"
+  # Production-only auction integrations stay at their disabled defaults.
+  SALES_AUCTION_FAX_ORIGINALS_ROOT: null
+  SALES_AUCTION_AT_ENABLED: null
+  SALES_AUCTION_AT_GOYANG_PARTNER_ID: null
+  SALES_AUCTION_AT_BUSAN_PARTNER_ID: null
+  SALES_AUCTION_AT_YANGJAE_PARTNER_ID: null
+  SALES_AUCTION_AT_EUMSEONG_PARTNER_ID: null
+  SALES_AUCTION_ROUND_FAILURE_ENABLED: null
 ---
 apiVersion: apps/v1
 kind: Deployment

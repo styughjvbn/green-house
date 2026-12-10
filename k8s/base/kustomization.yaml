@@ -9,6 +9,7 @@ resources:
   - ai-runtime-service.yaml
   - ai-codex-pvc.yaml
   - sales-photos-pvc.yaml
+  - fax-originals-volume.yaml
   - backend-deployment.yaml
   - backend-service.yaml
   - frontend-deployment.yaml
