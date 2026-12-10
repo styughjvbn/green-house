@@ -62,7 +62,7 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-full bg-[#f7f8f6] text-[#1f2a24]">
+      <body className="min-h-full bg-background text-[#1f2a24]">
         <FontScaleInitializer />
         <PwaRuntime />
         <RuntimeContextProvider

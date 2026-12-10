@@ -328,7 +328,7 @@ export default function WorkOperationCorrectionForm({
           <label className="block text-xs font-semibold text-[#435047]">
             보정 사유
             <textarea
-              className="mt-1 min-h-20 w-full rounded-md border border-[#cbd5c9] bg-white px-2 py-1.5 text-sm"
+              className="mt-1 min-h-20 w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm"
               maxLength={1000}
               required
               value={reason}
@@ -336,7 +336,7 @@ export default function WorkOperationCorrectionForm({
             />
           </label>
           {error || correctionQuery.error ? (
-            <p className="rounded-md border border-[#c25a3c] bg-[#fff1ec] p-2 text-xs text-[#8f2f19]">
+            <p className="rounded-md border border-[#c25a3c] bg-destructive-soft p-2 text-xs text-[#8f2f19]">
               {error ??
                 (correctionQuery.error instanceof Error
                   ? correctionQuery.error.message
@@ -358,7 +358,7 @@ export default function WorkOperationCorrectionForm({
       </form>
 
       {showHistory ? (
-        <div className="mt-4 border-t border-[#e1e6df] pt-3">
+        <div className="mt-4 border-t border-border pt-3">
           <p className="text-xs font-bold text-foreground-subtle">
             기존 보정 이력
           </p>
@@ -369,7 +369,7 @@ export default function WorkOperationCorrectionForm({
               {corrections.corrections.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-md border border-border bg-[#fbfcfa] p-2 text-xs"
+                  className="rounded-md border border-border bg-background p-2 text-xs"
                 >
                   <p className="font-bold text-foreground">
                     보정 · {item.createdAt}

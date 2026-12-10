@@ -53,7 +53,7 @@ export function PottingExecutionDialog({
         <header className="flex items-start justify-between gap-3 border-b pb-4">
           <div>
             <h3 className="font-bold text-foreground">포트 작업 실행 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <p className="mt-1 text-xs text-muted-foreground">
               {target.varietyName} · 계획 #{operation.id}
             </p>
           </div>

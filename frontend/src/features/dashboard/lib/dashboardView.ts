@@ -86,9 +86,9 @@ export function dotClass(tone: DashboardTone) {
 
 export function houseToneClass(tone: DashboardTone) {
   return {
-    green: "border-[#b8dbc0] bg-[#eef8ef] text-[#0d6d31]",
+    green: "border-[#b8dbc0] bg-secondary text-[#0d6d31]",
     orange: "border-[#f5d383] bg-[#fff8e8] text-[#f59e0b]",
-    red: "border-[#ffb1b1] bg-[#fff0f0] text-[#e52d2d]",
+    red: "border-[#ffb1b1] bg-destructive-soft text-[#e52d2d]",
   }[tone];
 }
 

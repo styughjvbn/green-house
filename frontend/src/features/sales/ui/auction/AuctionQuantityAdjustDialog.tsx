@@ -66,7 +66,7 @@ export function AuctionQuantityAdjustDialog({
             작업자
             <input
               name="worker"
-              className="mt-1 h-8 w-full rounded border border-[#d9e0d8] px-2 text-sm"
+              className="mt-1 h-8 w-full rounded border border-border px-2 text-sm"
             />
           </label>
           <label className="block text-xs font-semibold">
@@ -74,7 +74,7 @@ export function AuctionQuantityAdjustDialog({
             <textarea
               name="memo"
               required
-              className="mt-1 min-h-16 w-full rounded border border-[#d9e0d8] p-2 text-sm"
+              className="mt-1 min-h-16 w-full rounded border border-border p-2 text-sm"
             />
           </label>
           <p className="text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ function NumberInput({
         type="number"
         min={0}
         defaultValue={value}
-        className="mt-1 h-8 w-full rounded border border-[#d9e0d8] px-2 text-right text-sm"
+        className="mt-1 h-8 w-full rounded border border-border px-2 text-right text-sm"
       />
     </label>
   );

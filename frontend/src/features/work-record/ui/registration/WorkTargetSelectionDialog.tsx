@@ -208,7 +208,7 @@ function WorkGroupSuggestions({
                   .filter((id) => selectableIds.has(id));
                 return (
                   <label
-                    className="flex min-w-52 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-[#f8faf7] px-3 py-2 hover:border-primary"
+                    className="flex min-w-52 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-muted px-3 py-2 hover:border-primary"
                     key={`collection-${collection.id}`}
                   >
                     <SelectionCheckbox
@@ -258,7 +258,7 @@ function WorkGroupSuggestions({
                   : { checked: false, indeterminate: false };
                 return (
                   <label
-                    className="flex min-w-56 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-[#f8faf7] px-3 py-2 hover:border-primary"
+                    className="flex min-w-56 cursor-pointer items-center gap-2 rounded-md border border-[#d7dfd5] bg-muted px-3 py-2 hover:border-primary"
                     key={`derived-${group.groupKey}`}
                   >
                     {loadingGroupKey === group.groupKey ? (
@@ -294,7 +294,7 @@ function WorkGroupSuggestions({
       ) : null}
 
       {groupError || options.isError ? (
-        <p className="rounded-md bg-[#fff1ec] px-3 py-2 text-xs text-[#8f2f19]">
+        <p className="rounded-md bg-destructive-soft px-3 py-2 text-xs text-[#8f2f19]">
           {groupError ?? "그룹 목록을 불러오지 못했습니다."}
         </p>
       ) : null}

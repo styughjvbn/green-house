@@ -122,7 +122,7 @@ export function DiscardExecutionDialog({
               onChange={setDiscardQuantity}
             />
             <button
-              className="h-[38px] rounded-md border border-[#c25a3c] px-3 text-sm font-semibold text-[#9b341e] hover:bg-[#fff1ec]"
+              className="h-[38px] rounded-md border border-[#c25a3c] px-3 text-sm font-semibold text-[#9b341e] hover:bg-destructive-soft"
               type="button"
               onClick={() => setDiscardQuantity(String(maximumQuantity))}
             >
@@ -153,7 +153,7 @@ export function DiscardExecutionDialog({
             폐기로 변경됩니다.
           </p>
           {error ? (
-            <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}

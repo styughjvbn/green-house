@@ -91,8 +91,8 @@ export default function BedZoneBlock({
       className={`flex h-full min-h-0 touch-manipulation flex-col rounded-l border p-2 text-left transition ${
         selected
           ? "border-[#246df2] bg-[#f4f8ff] ring-2 ring-[#246df2]/20"
-          : "border-[#d9e1d8] bg-white hover:border-primary"
-      } ${rangePickActive ? "border-primary bg-[#eef7ec] ring-2 ring-primary/20" : ""}`}
+          : "border-border bg-white hover:border-primary"
+      } ${rangePickActive ? "border-primary bg-secondary ring-2 ring-primary/20" : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         if (!cellRangePick.active) {
@@ -154,12 +154,12 @@ export default function BedZoneBlock({
             const boundary = resolvedMaxPosition - cell + 1;
             const major = isScaleLabelCell(cell, resolvedMaxPosition);
             const cellClass = `z-0 border-t ${
-              major ? "border-[#d9e2d7]" : "border-[#edf1ec]"
+              major ? "border-[#d9e2d7]" : "border-border-subtle"
             } ${
               selectedCell
                 ? "bg-primary/20"
                 : occupiedCell
-                  ? "bg-[#eef1ed]"
+                  ? "bg-border-subtle"
                   : "bg-transparent"
             }`;
             const cellStyle = {

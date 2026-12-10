@@ -52,7 +52,7 @@ export default function BedNavigationToolbar({
   onToggleScale: () => void;
 }) {
   return (
-    <section className="flex flex-wrap items-center gap-2 rounded-md border border-[#e2e7df] bg-white px-3 py-2 shadow-sm">
+    <section className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-white px-3 py-2 shadow-sm">
       <button
         aria-label="이전 동"
         className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:cursor-not-allowed disabled:opacity-40"

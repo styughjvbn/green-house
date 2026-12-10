@@ -128,7 +128,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           <DialogClose asChild>
             <button
               type="button"
-              className="rounded-md border border-[#dbe3d9] px-3 py-1.5 text-sm"
+              className="rounded-md border border-border px-3 py-1.5 text-sm"
               disabled={match.isPending}
             >
               {match.data ? "닫기" : "취소"}

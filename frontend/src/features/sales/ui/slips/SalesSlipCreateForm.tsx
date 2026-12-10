@@ -186,7 +186,7 @@ export function SalesSlipCreateForm({
             type="button"
             disabled={busy}
             aria-label="닫기"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3] disabled:opacity-60"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-muted disabled:opacity-60"
             onClick={onCancel}
           >
             <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -289,7 +289,7 @@ export function SalesSlipCreateForm({
             <legend className="sr-only">전표 기본 정보</legend>
             <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-[#26352b]">기본 정보</h3>
-              <span className="text-xs text-[#66736a]">* 필수 입력</span>
+              <span className="text-xs text-muted-foreground">* 필수 입력</span>
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               <TextField
@@ -337,7 +337,7 @@ export function SalesSlipCreateForm({
             </div>
 
             {form.recordOnly ? (
-              <p className="mt-3 text-sm text-[#66736a]">
+              <p className="mt-3 text-sm text-muted-foreground">
                 실제 판매·출하일과 품목을 입력하세요. 재고는 예약하거나 차감하지
                 않습니다. 이미 등록된 전표·경매 출하는 다시 등록하지 마세요.
               </p>
@@ -359,7 +359,7 @@ export function SalesSlipCreateForm({
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-foreground">판매 품목</h3>
-                <p className="mt-1 text-sm text-[#66736a]">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {form.recordOnly
                     ? "품종을 선택하고 수량과 품목 정보를 입력하세요."
                     : "판매할 난 묶음을 선택하고 수량과 품목 정보를 입력하세요."}
@@ -378,7 +378,7 @@ export function SalesSlipCreateForm({
               ) : null}
             </div>
             {!form.recordOnly && selectedGroups.length > 0 ? (
-              <details open className="group mb-4 rounded-md bg-[#f3f8f4] p-3">
+              <details open className="group mb-4 rounded-md bg-muted p-3">
                 <summary className="flex cursor-pointer list-none items-start gap-2 text-sm text-[#26352b] [&::-webkit-details-marker]:hidden">
                   <ChevronDown
                     className="mt-0.5 h-4 w-4 shrink-0 -rotate-90 transition-transform group-open:rotate-0"
@@ -405,21 +405,21 @@ export function SalesSlipCreateForm({
                     return (
                       <div
                         key={group.orchidGroupId}
-                        className="flex items-center justify-between gap-3 rounded-md border border-[#d9e3db] bg-white px-3 py-3 text-sm"
+                        className="flex items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-3 text-sm"
                       >
                         <div>
                           <p className="font-semibold">
                             {group.varietyName}
                             {group.genus ? ` / ${group.genus}` : ""}
                           </p>
-                          <p className="text-xs text-[#66736a]">
+                          <p className="text-xs text-muted-foreground">
                             {group.locationLabel} · 가용{" "}
                             {group.availableQuantity.toLocaleString()}분
                           </p>
                         </div>
                         <button
                           type="button"
-                          className="h-7 shrink-0 rounded-md border border-[#d9dfda] bg-[#f9fbf8] px-3 text-xs text-[#435047]"
+                          className="h-7 shrink-0 rounded-md border border-[#d9dfda] bg-muted px-3 text-xs text-[#435047]"
                           onClick={() => onRemoveGroup(group.orchidGroupId)}
                         >
                           제거
@@ -449,7 +449,7 @@ export function SalesSlipCreateForm({
                   <section
                     key={key}
                     aria-label={`${group.itemName || "미선택"}${group.genus ? ` / ${group.genus}` : ""} 품목`}
-                    className="rounded-md border border-[#e1e8e2] bg-white p-4"
+                    className="rounded-md border border-border bg-white p-4"
                   >
                     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                       {form.recordOnly ? (
@@ -500,7 +500,7 @@ export function SalesSlipCreateForm({
                               <ReviewBadge />
                             ) : null}
                           </h3>
-                          <p className="mt-1 text-xs text-[#66736a]">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             선택된 난 묶음 {allocations.size}개 · 판매 가능{" "}
                             {availableQuantity.toLocaleString()}분
                           </p>
@@ -579,7 +579,7 @@ export function SalesSlipCreateForm({
             {allocationIssue || errorMessage ? (
               <div
                 role="alert"
-                className="space-y-1 rounded-md bg-[#fff1ec] px-3 py-2 text-sm text-[#9b341e]"
+                className="space-y-1 rounded-md bg-destructive-soft px-3 py-2 text-sm text-[#9b341e]"
               >
                 {allocationIssue ? <p>{allocationIssue}</p> : null}
                 {errorMessage ? <p>{errorMessage}</p> : null}
@@ -587,7 +587,7 @@ export function SalesSlipCreateForm({
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-[#66736a]">
+                <p className="text-xs text-muted-foreground">
                   판매 품목 {form.items.length}건 · 총 수량{" "}
                   {totalQuantity.toLocaleString()}
                 </p>
@@ -721,7 +721,7 @@ function MethodButton({
       className={`rounded-md border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-45 ${selected ? "border-primary bg-[#e8f6eb] text-[#10783a]" : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"}`}
     >
       <span className="block text-sm font-bold">{title}</span>
-      <span className="mt-1 block text-xs font-medium text-[#6a766e]">
+      <span className="mt-1 block text-xs font-medium text-muted-foreground">
         {description}
       </span>
     </button>

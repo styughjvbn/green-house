@@ -64,7 +64,7 @@ export default function BulkCorrectionPreviewDialog({
         </div>
         <div className="mt-3 min-h-0 flex-1 overflow-auto rounded-md border">
           <table className="w-full min-w-[900px] border-collapse text-left text-xs">
-            <thead className="sticky top-0 bg-[#f5f7f3] text-[#435047]">
+            <thead className="sticky top-0 bg-muted text-[#435047]">
               <tr>
                 <th className="p-2">난 묶음</th>
                 <th className="p-2">품종</th>
@@ -127,7 +127,7 @@ export default function BulkCorrectionPreviewDialog({
           </table>
         </div>
         {errorMessage ? (
-          <p className="mt-3 rounded-md border border-[#efb1ad] bg-[#fff4f3] px-3 py-2 text-xs font-semibold text-[#a22b22]">
+          <p className="mt-3 rounded-md border border-[#efb1ad] bg-destructive-soft px-3 py-2 text-xs font-semibold text-[#a22b22]">
             {errorMessage}
           </p>
         ) : null}
@@ -154,11 +154,11 @@ function ChangeCell({
   changed?: boolean;
 }) {
   if (!changed) {
-    return <td className="bg-[#fafbfa] p-2 text-[#879087]">{before}</td>;
+    return <td className="bg-background p-2 text-[#879087]">{before}</td>;
   }
 
   return (
-    <td className="bg-[#fff2d8] p-2 shadow-[inset_3px_0_0_#e38a12]">
+    <td className="bg-warning-soft p-2 shadow-[inset_3px_0_0_#e38a12]">
       <span className="inline-flex rounded bg-[#e38a12] px-1.5 py-0.5 text-[10px] font-bold text-white">
         변경
       </span>

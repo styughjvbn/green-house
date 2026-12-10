@@ -366,7 +366,7 @@ export default function OrchidSelectionPanel({
               aria-pressed={multiSelectEnabled}
               className={`flex h-4 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition ${
                 multiSelectEnabled
-                  ? "border-primary bg-[#eef8f0] text-[#176b37]"
+                  ? "border-primary bg-secondary text-[#176b37]"
                   : "border-border bg-white text-[#526057] hover:border-primary hover:text-[#176b37]"
               }`}
               onClick={onToggleMultiSelect}
@@ -405,8 +405,8 @@ export default function OrchidSelectionPanel({
                   <button
                     className={`h-9 shrink-0 rounded-md border px-2.5 text-xs font-bold transition ${
                       !selectedSearchGroup && searchScope === scope
-                        ? "border-primary bg-[#eef8f0] text-[#176b37]"
-                        : "border-border bg-white text-[#667169] hover:bg-[#f5f7f3]"
+                        ? "border-primary bg-secondary text-[#176b37]"
+                        : "border-border bg-white text-neutral hover:bg-muted"
                     }`}
                     key={scope}
                     onClick={() => {
@@ -430,7 +430,7 @@ export default function OrchidSelectionPanel({
               onWheel={handleHorizontalWheel}
             >
               {searchGroupsLoading ? (
-                <div className="flex h-[82px] min-w-28 items-center justify-center rounded-md border border-[#e1e6df] bg-white">
+                <div className="flex h-[82px] min-w-28 items-center justify-center rounded-md border border-border bg-white">
                   <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
                 </div>
               ) : null}
@@ -441,7 +441,7 @@ export default function OrchidSelectionPanel({
                     className={`min-w-40 rounded-md border px-3 py-2 text-left transition ${
                       selectedSearchGroup?.key === key
                         ? "border-[#246df2] bg-[#f4f8ff]"
-                        : "border-[#e1e6df] bg-white hover:border-primary"
+                        : "border-border bg-white hover:border-primary"
                     }`}
                     disabled={searchGroupLoadingKey !== null}
                     key={key}
@@ -454,7 +454,7 @@ export default function OrchidSelectionPanel({
                     <span className="mt-1 block truncate text-xs font-bold text-[#26352b]">
                       {formatDerivedSearchGroupLabel(group)}
                     </span>
-                    <span className="mt-1 block text-[11px] text-[#6a766e]">
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
                       {searchGroupLoadingKey === key ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -471,7 +471,7 @@ export default function OrchidSelectionPanel({
                     className={`min-w-40 rounded-md border px-3 py-2 text-left transition ${
                       selectedSearchGroup?.key === key
                         ? "border-[#246df2] bg-[#f4f8ff]"
-                        : "border-[#e1e6df] bg-white hover:border-primary"
+                        : "border-border bg-white hover:border-primary"
                     }`}
                     disabled={searchGroupLoadingKey !== null}
                     key={key}
@@ -484,7 +484,7 @@ export default function OrchidSelectionPanel({
                     <span className="mt-1 block truncate text-xs font-bold text-[#26352b]">
                       {group.name}
                     </span>
-                    <span className="mt-1 block text-[11px] text-[#6a766e]">
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
                       {searchGroupLoadingKey === key ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -571,7 +571,7 @@ export default function OrchidSelectionPanel({
             </div>
           )}
           {errorMessage ? (
-            <p className="mt-3 shrink-0 rounded-md border border-[#f1b0a0] bg-[#fff1ec] p-2 text-xs text-[#9b341e]">
+            <p className="mt-3 shrink-0 rounded-md border border-[#f1b0a0] bg-destructive-soft p-2 text-xs text-[#9b341e]">
               {errorMessage}
             </p>
           ) : null}

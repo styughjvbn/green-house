@@ -165,7 +165,7 @@ export function ShipmentLotPane({
               <col key={index} style={{ width: `${width}%` }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
+          <thead className="sticky top-0 z-10 bg-muted text-[#4b584f]">
             <tr>
               {[
                 "번호",
@@ -194,7 +194,7 @@ export function ShipmentLotPane({
               <tbody key={groupId} data-match-group-key={key}>
                 <tr
                   data-match-anchor={`group-${groupId}`}
-                  className={selectedGroup ? "bg-[#eaf7eb]" : "bg-muted"}
+                  className={selectedGroup ? "bg-success-soft" : "bg-muted"}
                 >
                   <th colSpan={7} scope="rowgroup">
                     <button
@@ -232,10 +232,10 @@ export function ShipmentLotPane({
                   const candidate = candidates.get(id);
                   const background =
                     selected || (!candidate && highlighted.has(id))
-                      ? "bg-[#eaf7eb]"
+                      ? "bg-success-soft"
                       : candidate
                         ? lotCandidateColors[candidate].background
-                        : "hover:bg-[#f0f8ef]";
+                        : "hover:bg-secondary";
                   return (
                     <tr
                       key={id}

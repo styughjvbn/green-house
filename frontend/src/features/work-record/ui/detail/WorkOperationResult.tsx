@@ -102,7 +102,7 @@ export function OperationResult({
               />
               <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
                 <button
-                  className="rounded px-2 py-1 text-xs font-bold text-[#68746b] hover:bg-[#f1f3f0]"
+                  className="rounded px-2 py-1 text-xs font-bold text-muted-foreground hover:bg-neutral-soft"
                   type="button"
                   onClick={() => {
                     setTitleDraft(operation.title);
@@ -112,7 +112,7 @@ export function OperationResult({
                   취소
                 </button>
                 <button
-                  className="rounded px-2 py-1 text-xs font-bold text-[#10783a] hover:bg-[#edf7ef] disabled:text-[#9aa39c]"
+                  className="rounded px-2 py-1 text-xs font-bold text-[#10783a] hover:bg-secondary disabled:text-[#9aa39c]"
                   disabled={loading || !titleDraft.trim()}
                   type="submit"
                 >
@@ -123,7 +123,7 @@ export function OperationResult({
           ) : (
             <button
               aria-label={`작업명 수정: ${operation.title}`}
-              className="max-w-full cursor-text rounded text-left font-bold text-foreground hover:bg-[#f1f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60"
+              className="max-w-full cursor-text rounded text-left font-bold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60"
               disabled={loading}
               type="button"
               onClick={() => {

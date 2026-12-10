@@ -152,7 +152,7 @@ export function AuctionResultPane({
               <col key={index} style={{ width: `${width}%` }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#f7f9f6] text-[#4b584f]">
+          <thead className="sticky top-0 z-10 bg-muted text-[#4b584f]">
             <tr>
               {[
                 "선택",
@@ -212,7 +212,7 @@ export function AuctionResultPane({
                       ref={(node) => {
                         register("result", id, node);
                       }}
-                      className={`${matchingRowBorders(checked)} ${checked || highlighted.has(id) ? "bg-[#eaf7eb]" : "hover:bg-[#f0f8ef]"} cursor-pointer`}
+                      className={`${matchingRowBorders(checked)} ${checked || highlighted.has(id) ? "bg-success-soft" : "hover:bg-secondary"} cursor-pointer`}
                       onClick={() => {
                         onFocus(
                           id,

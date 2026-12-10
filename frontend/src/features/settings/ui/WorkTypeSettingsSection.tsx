@@ -119,7 +119,7 @@ export function WorkTypeSettingsSection() {
             작업 기록 입력 항목은 선택한 유형 템플릿에 따라 바뀝니다.
           </p>
         </div>
-        <div className="rounded-md bg-[#eef7ec] px-3 py-2 text-sm font-semibold text-[#246b38]">
+        <div className="rounded-md bg-secondary px-3 py-2 text-sm font-semibold text-[#246b38]">
           {workTypes.filter((workType) => workType.active).length}개 사용 중
         </div>
       </div>
@@ -150,7 +150,7 @@ export function WorkTypeSettingsSection() {
       </div>
 
       {errorMessage ? (
-        <p className="mt-3 rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+        <p className="mt-3 rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
           {errorMessage}
         </p>
       ) : null}
@@ -162,12 +162,12 @@ export function WorkTypeSettingsSection() {
           return (
             <div
               key={getWorkTypeKey(workType, index)}
-              className="grid gap-2 rounded-md border border-border-subtle bg-[#fbfcfa] p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
+              className="grid gap-2 rounded-md border border-border-subtle bg-background p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
             >
               <div>
                 <input
                   aria-label={`${workType.name} 작업 유형 이름`}
-                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm font-semibold disabled:bg-[#f0f2ef] disabled:text-[#6a766e]"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm font-semibold disabled:bg-neutral-soft disabled:text-muted-foreground"
                   disabled={saving || !editable}
                   value={workType.name}
                   onChange={(event) =>
@@ -203,8 +203,8 @@ export function WorkTypeSettingsSection() {
               <button
                 className={`rounded-md border px-3 py-2 text-sm font-semibold ${
                   workType.active
-                    ? "border-[#94c49a] bg-[#eef7ec] text-[#246b38]"
-                    : "border-[#d7ddd4] bg-white text-[#6a766e]"
+                    ? "border-[#94c49a] bg-secondary text-[#246b38]"
+                    : "border-[#d7ddd4] bg-white text-muted-foreground"
                 } disabled:opacity-50`}
                 type="button"
                 disabled={saving || !editable}
@@ -268,7 +268,7 @@ function TemplateSelect({
   return (
     <select
       aria-label={label}
-      className="rounded-md border border-input bg-white px-3 py-2 text-sm disabled:bg-[#f0f2ef]"
+      className="rounded-md border border-input bg-white px-3 py-2 text-sm disabled:bg-neutral-soft"
       disabled={disabled}
       value={value}
       onChange={(event) => onChange(event.target.value as WorkTypeTemplate)}

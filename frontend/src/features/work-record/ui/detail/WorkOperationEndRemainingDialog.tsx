@@ -33,12 +33,12 @@ export function WorkOperationEndRemainingDialog({
           <DialogTitle className="text-lg font-bold text-foreground">
             남은 작업 종료
           </DialogTitle>
-          <DialogDescription className="mt-1 text-sm text-[#657168]">
+          <DialogDescription className="mt-1 text-sm text-neutral">
             완료된 기록과 적용 효과는 그대로 유지됩니다.
           </DialogDescription>
         </header>
         <div className="space-y-3 p-5 text-sm text-[#435047]">
-          <p className="rounded-md border border-[#dfe7df] bg-[#f8faf7] p-3">
+          <p className="rounded-md border border-border bg-muted p-3">
             완료·건너뜀 {preserved}건은 유지하고, 남은 {remaining}건을
             종료합니다.
           </p>

@@ -40,7 +40,7 @@ export function FarmMapOverlay({
         <span className="rounded-full bg-[#eef6e9] px-2 py-0.5 text-xs text-[#39713d]">
           {zoomLabel(currentLevel)}
         </span>
-        <span className="rounded-full bg-[#f3f6f1] px-2 py-0.5 text-xs text-[#63726a]">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-neutral">
           scale {mapZoom.toFixed(2)}
         </span>
       </div>
@@ -48,7 +48,7 @@ export function FarmMapOverlay({
       <div className="absolute bottom-16 left-4 z-[700] flex flex-col gap-2">
         <button
           aria-label="확대"
-          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-xl font-semibold text-[#2b3a2f] shadow transition hover:bg-[#f4f7f2]"
+          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-xl font-semibold text-[#2b3a2f] shadow transition hover:bg-muted"
           onClick={zoomIn}
           type="button"
         >
@@ -56,7 +56,7 @@ export function FarmMapOverlay({
         </button>
         <button
           aria-label="축소"
-          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-xl font-semibold text-[#2b3a2f] shadow transition hover:bg-[#f4f7f2]"
+          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-xl font-semibold text-[#2b3a2f] shadow transition hover:bg-muted"
           onClick={zoomOut}
           type="button"
         >
@@ -64,7 +64,7 @@ export function FarmMapOverlay({
         </button>
         <button
           aria-label="전체 보기"
-          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-sm font-semibold text-[#2b3a2f] shadow transition hover:bg-[#f4f7f2]"
+          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-sm font-semibold text-[#2b3a2f] shadow transition hover:bg-muted"
           onClick={resetMap}
           type="button"
         >
@@ -102,7 +102,7 @@ export function FarmMapOverlay({
       </div>
 
       <div className="pointer-events-none absolute bottom-4 left-4 z-[700] flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-3 rounded-md bg-white/95 px-3 py-2 text-xs shadow">
-        <span className="font-semibold text-[#63726a]">범례</span>
+        <span className="font-semibold text-neutral">범례</span>
         {legendItems.map((item) => (
           <LegendItem key={item.label} color={item.color} label={item.label} />
         ))}
@@ -126,14 +126,14 @@ function ToggleGroup({
 }) {
   return (
     <div className="flex items-center rounded-md bg-white/95 p-1 text-xs shadow">
-      <span className="px-2 font-semibold text-[#63726a]">{label}</span>
+      <span className="px-2 font-semibold text-neutral">{label}</span>
       {options.map(([option, text]) => (
         <button
           key={option}
           className={`rounded px-2 py-1 font-semibold ${
             value === option
               ? "bg-[#256ff0] text-white"
-              : "text-[#34503b] hover:bg-[#eef3ec]"
+              : "text-[#34503b] hover:bg-secondary"
           }`}
           onClick={() => onChange(option)}
           type="button"

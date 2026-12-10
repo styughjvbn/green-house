@@ -131,10 +131,10 @@ export function WorkOperationDetails({
       }));
 
   return (
-    <section className="mt-4 overflow-hidden rounded-md border border-[#dce4da] bg-[#fbfcfa]">
+    <section className="mt-4 overflow-hidden rounded-md border border-border bg-background">
       <div
         aria-label="작업 상세 정보"
-        className="flex border-b border-[#dce4da] bg-white px-2"
+        className="flex border-b border-border bg-white px-2"
         role="tablist"
       >
         {visibleTabs.map((tab) => (
@@ -144,7 +144,7 @@ export function WorkOperationDetails({
             className={`border-b-2 px-4 py-3 text-sm font-bold transition-colors ${
               activeTab === tab.id
                 ? "border-primary text-[#10783a]"
-                : "border-transparent text-[#657168] hover:text-foreground-subtle"
+                : "border-transparent text-neutral hover:text-foreground-subtle"
             }`}
             id={`work-detail-tab-${operation.id}-${tab.id}`}
             key={tab.id}
@@ -255,7 +255,7 @@ function OverviewTab({
         <DetailList items={commonItems} />
       </div>
 
-      <div className="border-t border-[#e1e6df] pt-4">
+      <div className="border-t border-border pt-4">
         <SectionTitle>작업별 정보</SectionTitle>
         {details.length > 0 ? (
           <DetailList items={details} />
@@ -264,7 +264,7 @@ function OverviewTab({
         )}
       </div>
 
-      <div className="border-t border-[#e1e6df] pt-4">
+      <div className="border-t border-border pt-4">
         <SectionTitle>대상 및 진행 요약</SectionTitle>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <SummaryValue label="난 묶음" value={`${orchidGroupCount}개`} />
@@ -325,14 +325,14 @@ function ExecutionTab({
           <ol className="mt-3 space-y-2">
             {executions.map((execution, index) => (
               <li
-                className="rounded-md border border-[#e1e6df] bg-white p-3"
+                className="rounded-md border border-border bg-white p-3"
                 key={execution.id}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-bold text-foreground-subtle">
                     {index + 1}회차 · {resultTypeLabel(execution.resultType)}
                   </p>
-                  <p className="text-xs text-[#6a766e]">
+                  <p className="text-xs text-muted-foreground">
                     {formatDateTime(execution.appliedAt)}
                     {execution.worker ? ` · ${execution.worker}` : ""}
                   </p>
@@ -374,7 +374,7 @@ function TargetCompletionHistory({ operation }: { operation: WorkOperation }) {
   if (completedTargets.length === 0) {
     if (operation.actualEndAt) {
       return (
-        <p className="mt-3 rounded-md border border-[#e1e6df] bg-white p-3 text-sm text-foreground-subtle">
+        <p className="mt-3 rounded-md border border-border bg-white p-3 text-sm text-foreground-subtle">
           전체 작업 완료 · {formatDateTime(operation.actualEndAt)}
         </p>
       );
@@ -386,21 +386,21 @@ function TargetCompletionHistory({ operation }: { operation: WorkOperation }) {
     <ol className="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
       {completedTargets.map((target) => (
         <li
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#e1e6df] bg-white p-3"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-white p-3"
           key={targetKey(target)}
         >
           <div>
             <p className="text-sm font-bold text-[#26352b]">
               {targetTitle(target)}
             </p>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <p className="mt-1 text-xs text-muted-foreground">
               {target.completedAt
                 ? `${formatDateTime(target.completedAt)} 완료`
                 : targetStatusLabel(target.executionStatus)}
               {target.worker ? ` · ${target.worker}` : ""}
             </p>
           </div>
-          <span className="rounded-full bg-[#eef2ed] px-2 py-1 text-xs font-semibold text-[#526057]">
+          <span className="rounded-full bg-border-subtle px-2 py-1 text-xs font-semibold text-[#526057]">
             {targetStatusLabel(target.executionStatus)}
           </span>
         </li>
@@ -433,15 +433,19 @@ function TargetsTab({
   return (
     <div>
       <SectionTitle>대상 선택</SectionTitle>
-      <dl className="mt-3 grid gap-3 rounded-md border border-[#e1e6df] bg-white p-3 sm:grid-cols-2">
+      <dl className="mt-3 grid gap-3 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-semibold text-[#6a766e]">선택 방식</dt>
+          <dt className="text-xs font-semibold text-muted-foreground">
+            선택 방식
+          </dt>
           <dd className="mt-1 text-sm font-bold text-[#26352b]">
             {workOperationScopeLabel(operation)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-[#6a766e]">포함 대상</dt>
+          <dt className="text-xs font-semibold text-muted-foreground">
+            포함 대상
+          </dt>
           <dd className="mt-1 text-sm font-bold text-[#26352b]">
             {operation.targets.length}건
           </dd>
@@ -450,12 +454,12 @@ function TargetsTab({
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <SectionTitle>포함된 난 묶음</SectionTitle>
-        <span className="text-xs font-semibold text-[#6a766e]">
+        <span className="text-xs font-semibold text-muted-foreground">
           총 {operation.targets.length}건
         </span>
       </div>
       {operation.targets.length > 0 ? (
-        <div className="mt-3 max-h-96 overflow-y-auto rounded-md border border-[#e1e6df] bg-white">
+        <div className="mt-3 max-h-96 overflow-y-auto rounded-md border border-border bg-white">
           {operation.targets.map((target) => {
             const opensDedicatedExecution =
               target.availableActions.includes("EXECUTE") &&
@@ -471,7 +475,7 @@ function TargetsTab({
                   <p className="truncate text-sm font-semibold text-[#26352b]">
                     {targetTitle(target)}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#6a766e]">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {targetLocation(target)} · 계획 {target.quantitySnapshot}분
                     {target.processedQuantity > 0
                       ? ` · 작업 ${target.processedQuantity}분 · 잔여 ${target.remainingQuantity}분`
@@ -481,7 +485,7 @@ function TargetsTab({
                       : ""}
                   </p>
                 </div>
-                <span className="rounded-full bg-[#eef2ed] px-2 py-1 text-xs font-semibold text-[#526057]">
+                <span className="rounded-full bg-border-subtle px-2 py-1 text-xs font-semibold text-[#526057]">
                   {targetStatusLabel(target.executionStatus)}
                 </span>
                 {target.id != null &&
@@ -543,7 +547,9 @@ function DetailList({
     <dl className="mt-3 grid gap-x-5 gap-y-3 sm:grid-cols-2">
       {items.map((item) => (
         <div className="min-w-0" key={item.key}>
-          <dt className="text-xs font-semibold text-[#6a766e]">{item.label}</dt>
+          <dt className="text-xs font-semibold text-muted-foreground">
+            {item.label}
+          </dt>
           <dd className="mt-1 text-sm font-semibold break-words whitespace-pre-wrap text-[#26352b]">
             {item.value}
           </dd>
@@ -555,8 +561,8 @@ function DetailList({
 
 function SummaryValue({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-white p-3 ring-1 ring-[#e1e6df]">
-      <p className="text-xs font-semibold text-[#6a766e]">{label}</p>
+    <div className="rounded-md bg-white p-3 ring-1 ring-border">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-lg font-bold text-[#26352b]">{value}</p>
     </div>
   );
@@ -564,7 +570,7 @@ function SummaryValue({ label, value }: { label: string; value: string }) {
 
 function ProgressSummary({ operation }: { operation: WorkOperation }) {
   return (
-    <div className="mt-3 rounded-md bg-[#f1f5f0] p-3">
+    <div className="mt-3 rounded-md bg-neutral-soft p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground-subtle">
         <span>
           완료 {operation.progress.completed} · 진행{" "}
@@ -582,7 +588,7 @@ function ProgressSummary({ operation }: { operation: WorkOperation }) {
         </span>
         <span>{operation.progress.progressPercent}%</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#dce5dc]">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
         <div
           className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${operation.progress.progressPercent}%` }}
@@ -602,7 +608,7 @@ function EmptyText({ children }: { children: string }) {
 
 function LoadingMessage() {
   return (
-    <p className="rounded-md bg-[#f4f7f3] p-3 text-xs text-[#5c6a60]">
+    <p className="rounded-md bg-muted p-3 text-xs text-[#5c6a60]">
       실행 내역 확인 중
     </p>
   );
@@ -816,7 +822,7 @@ function ExecutionResultCard({
   }
 
   return (
-    <div className="rounded-md border border-[#e1e6df] bg-[#f8faf7] p-3">
+    <div className="rounded-md border border-border bg-muted p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-bold text-[#26352b]">
           결과 {index + 1}
@@ -831,7 +837,7 @@ function ExecutionResultCard({
               <button
                 aria-label={`난 묶음 #${result.orchidGroupId} 보정`}
                 aria-haspopup="dialog"
-                className="rounded border border-[#ead7b4] bg-[#fff0d4] px-2 py-1 text-xs font-semibold text-[#85550e] hover:bg-[#ffe4b4] disabled:opacity-50"
+                className="rounded border border-[#ead7b4] bg-warning-soft px-2 py-1 text-xs font-semibold text-[#85550e] hover:bg-[#ffe4b4] disabled:opacity-50"
                 disabled={actionLoading || saving}
                 type="button"
                 onClick={(event) => {
@@ -922,7 +928,7 @@ function ExecutionResultCard({
                 </p>
               ) : null}
               <p className="mt-1">사유: {event.reason}</p>
-              <p className="mt-1 text-[#6a766e]">
+              <p className="mt-1 text-muted-foreground">
                 {formatDateTime(event.createdAt ?? "")}
                 {event.worker ? ` · ${event.worker}` : ""}
               </p>

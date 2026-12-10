@@ -19,7 +19,7 @@ export function SlipTable({
     <Panel title={title}>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[520px] text-[11px]">
-          <thead className="bg-[#f7f9f6] text-[#536057]">
+          <thead className="bg-muted text-[#536057]">
             <tr>
               {[
                 "전표 ID",
@@ -122,10 +122,10 @@ function insightTone(tone: SalesInsight["tone"]) {
   return (
     {
       green: "bg-[#eaf7ed] text-primary",
-      red: "bg-[#fff0f1] text-[#e04251]",
+      red: "bg-destructive-soft text-[#e04251]",
       orange: "bg-[#fff6e5] text-[#d48a16]",
-      blue: "bg-[#edf5ff] text-[#347fd4]",
-    }[tone] ?? "bg-[#eef2ef] text-[#526058]"
+      blue: "bg-info-soft text-[#347fd4]",
+    }[tone] ?? "bg-neutral-soft text-[#526058]"
   );
 }
 

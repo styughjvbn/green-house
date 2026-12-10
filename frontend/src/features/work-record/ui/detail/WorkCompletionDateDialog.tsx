@@ -36,7 +36,7 @@ export function WorkCompletionDateDialog({
             <DialogTitle className="font-bold text-foreground">
               {title}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-[#6a766e]">
+            <DialogDescription className="mt-1 text-sm text-muted-foreground">
               {description}
             </DialogDescription>
           </div>

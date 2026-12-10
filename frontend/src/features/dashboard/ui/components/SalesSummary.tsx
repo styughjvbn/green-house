@@ -50,8 +50,8 @@ export function SalesSummary({
             <span
               className={`rounded-md px-2 py-1 text-center text-xs font-bold ${
                 slip.paymentStatus === "미입금"
-                  ? "bg-[#fff1d6] text-[#d88400]"
-                  : "bg-[#e7f7e8] text-[#16853b]"
+                  ? "bg-warning-soft text-[#d88400]"
+                  : "bg-success-soft text-success"
               }`}
             >
               {getPaymentStatusLabel(slip)}

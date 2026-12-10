@@ -22,7 +22,7 @@ export function AnalyticsFilters({
     values.dateTo,
   );
   return (
-    <section className="shrink-0 rounded-md border border-[#dce2dc] bg-white p-3 shadow-sm">
+    <section className="shrink-0 rounded-md border border-border bg-white p-3 shadow-sm">
       <div className="flex flex-wrap items-end gap-2">
         <label className="space-y-1 text-xs font-semibold text-[#4d5a51]">
           <span>판매일·작업 예정일 기준 기간</span>

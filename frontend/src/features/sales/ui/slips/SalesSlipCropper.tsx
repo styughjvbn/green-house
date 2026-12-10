@@ -80,7 +80,7 @@ export function SalesSlipCropper({
       <div
         ref={host}
         aria-label="전표 영역 편집"
-        className="relative mx-auto max-w-full overflow-hidden rounded bg-[#f4f7f3] ring-1 ring-[#d5e1d8]"
+        className="relative mx-auto max-w-full overflow-hidden rounded bg-muted ring-1 ring-[#d5e1d8]"
         style={{ width: `min(100%, ${620 * ratio}px)`, aspectRatio: ratio }}
       />
       {failure ? (

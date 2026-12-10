@@ -366,7 +366,7 @@ function KeepableSelect({
         </span>
       </span>
       <select
-        className="mt-1 w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm disabled:bg-[#f2f4f1] disabled:text-[#879087]"
+        className="mt-1 w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm disabled:bg-neutral-soft disabled:text-[#879087]"
         disabled={keeping}
         value={selectValue ?? value}
         onChange={(event) => onChange(event.target.value)}

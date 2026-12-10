@@ -105,7 +105,7 @@ export function DetailSummary({
       {items.map((item) => (
         <div
           key={item.label}
-          className={`bg-[#fbfcfa] px-3 py-3 ${summaryAlignClass(align)}`}
+          className={`bg-background px-3 py-3 ${summaryAlignClass(align)}`}
         >
           <p className="text-[11px] font-semibold text-muted-foreground">
             {item.label}

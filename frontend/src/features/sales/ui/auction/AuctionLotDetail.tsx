@@ -249,7 +249,7 @@ export function AuctionLotDetail({
                               {selectedMethod === "FARM_RETURN" ? (
                                 <button
                                   type="button"
-                                  className="rounded-md border border-[#b8d8be] bg-[#eef7ec] px-3 py-1 text-xs font-semibold text-[#246b38]"
+                                  className="rounded-md border border-[#b8d8be] bg-secondary px-3 py-1 text-xs font-semibold text-[#246b38]"
                                   onClick={openReturn}
                                 >
                                   농장 반환

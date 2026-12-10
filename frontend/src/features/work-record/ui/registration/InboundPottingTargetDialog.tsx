@@ -47,7 +47,7 @@ export function InboundPottingTargetDialog({
         <header className="flex items-center justify-between border-b p-4">
           <div>
             <h3 className="font-bold text-foreground">포트 작업 대상 선택</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <p className="mt-1 text-xs text-muted-foreground">
               포트 작업 대기 중인 유리병 모종입니다.
             </p>
           </div>
@@ -68,7 +68,7 @@ export function InboundPottingTargetDialog({
           <div className="overflow-hidden rounded-md border">
             {visible.map((candidate) => (
               <label
-                className="flex cursor-pointer items-center gap-3 border-b px-3 py-3 text-sm last:border-b-0 hover:bg-[#f4f8f3]"
+                className="flex cursor-pointer items-center gap-3 border-b px-3 py-3 text-sm last:border-b-0 hover:bg-muted"
                 key={candidate.id}
               >
                 <input
@@ -88,7 +88,7 @@ export function InboundPottingTargetDialog({
                   <span className="block font-semibold">
                     {candidate.varietyName}
                   </span>
-                  <span className="block text-xs text-[#6a766e]">
+                  <span className="block text-xs text-muted-foreground">
                     {candidate.tempLocation ?? "임시 위치 미지정"} · 예상{" "}
                     {candidate.estimatedQuantity ?? "-"}분
                   </span>
@@ -99,7 +99,7 @@ export function InboundPottingTargetDialog({
               </label>
             ))}
             {visible.length === 0 ? (
-              <p className="p-8 text-center text-sm text-[#6a766e]">
+              <p className="p-8 text-center text-sm text-muted-foreground">
                 선택할 수 있는 입고 기록이 없습니다.
               </p>
             ) : null}

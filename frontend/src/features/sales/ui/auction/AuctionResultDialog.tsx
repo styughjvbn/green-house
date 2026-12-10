@@ -180,7 +180,7 @@ export function AuctionResultDialog({
             <label className="text-xs font-semibold text-[#5b675f]">
               경매일
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 type="date"
                 required
                 value={resultDate}
@@ -190,7 +190,7 @@ export function AuctionResultDialog({
             <label className="text-xs font-semibold text-[#5b675f]">
               결과
               <select
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 value={resultStatus}
                 onChange={(event) => {
                   const nextStatus = event.target.value as AuctionAttemptStatus;
@@ -214,14 +214,14 @@ export function AuctionResultDialog({
             </label>
             <div className="text-xs font-semibold text-[#5b675f]">
               차수
-              <div className="mt-1 flex h-9 items-center rounded-md border border-[#d9e0d8] bg-white px-3 text-sm font-bold text-[#233127]">
+              <div className="mt-1 flex h-9 items-center rounded-md border border-border bg-white px-3 text-sm font-bold text-[#233127]">
                 {nextAttemptNo}차
               </div>
             </div>
             <label className="text-xs font-semibold text-[#5b675f]">
               비고
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-border bg-white px-3 text-sm"
                 value={failedReason}
                 onChange={(event) => setFailedReason(event.target.value)}
                 placeholder={
@@ -235,11 +235,11 @@ export function AuctionResultDialog({
           </div>
 
           {isSellStatus ? (
-            <div className="rounded-md border border-[#dfe6dd] bg-white p-3">
+            <div className="rounded-md border border-border bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold">낙찰 결과 행</h3>
-                  <p className="mt-1 text-xs text-[#6a766e]">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     입력 수량 {resultLineQuantity.toLocaleString()}분 / 대기{" "}
                     {lot.waitingQuantity.toLocaleString()}분
                   </p>
@@ -297,7 +297,7 @@ export function AuctionResultDialog({
                     />
                     <div className="flex items-end">
                       <button
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e1e6df] text-[#6b786f] disabled:opacity-40"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground disabled:opacity-40"
                         type="button"
                         disabled={resultLines.length === 1}
                         onClick={() =>
@@ -318,7 +318,7 @@ export function AuctionResultDialog({
           <label className="block text-xs font-semibold text-[#5b675f]">
             메모
             <textarea
-              className="mt-1 min-h-20 w-full rounded-md border border-[#d9e0d8] bg-white p-3 text-sm"
+              className="mt-1 min-h-20 w-full rounded-md border border-border bg-white p-3 text-sm"
               value={resultMemo}
               onChange={(event) => setResultMemo(event.target.value)}
               placeholder="운영 메모"
@@ -326,7 +326,7 @@ export function AuctionResultDialog({
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#6a766e]">
+            <p className="text-xs text-muted-foreground">
               {resultStatus === "SOLD"
                 ? "낙찰은 대기 수량 전체 입력"
                 : resultStatus === "PARTIALLY_SOLD"

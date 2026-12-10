@@ -92,7 +92,7 @@ function PhysicalBedMapBlock({
 
   return (
     <div
-      className={`rounded-lg border bg-[#f8faf7] p-3 shadow-sm ${selected ? "border-[#1976f3] ring-2 ring-[#1976f3]" : "border-[#d5ded0]"}`}
+      className={`rounded-lg border bg-muted p-3 shadow-sm ${selected ? "border-[#1976f3] ring-2 ring-[#1976f3]" : "border-[#d5ded0]"}`}
     >
       <button
         className="mb-3 flex w-full items-center justify-between rounded-md bg-[#155c30] px-3 py-2 text-left text-sm font-semibold text-white"
@@ -139,7 +139,7 @@ function BedZoneMapBlock({
       className={`flex min-h-[250px] flex-col rounded-md border p-2 text-left transition hover:border-[#1976f3] ${
         selected
           ? "border-[#1976f3] bg-[#e7f0ff] ring-2 ring-[#1976f3]"
-          : "border-[#cbd6c7] bg-[#edf1ea]"
+          : "border-input bg-border-subtle"
       }`}
       onClick={onSelect}
       type="button"

@@ -80,7 +80,7 @@ export function SalesSlipPrintDialog({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="sales-slip-print-dialog z-[1001] flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col rounded-md bg-[#f4f6f3] shadow-xl"
+        className="sales-slip-print-dialog z-[1001] flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col rounded-md bg-muted shadow-xl"
         overlayClassName="z-[1000] bg-black/35"
         showCloseButton={false}
       >
@@ -111,7 +111,7 @@ export function SalesSlipPrintDialog({
               {settingsLoading ? "불러오는 중" : "인쇄"}
             </button>
             <button
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#d9dfda] text-[#435047] hover:bg-muted"
               type="button"
               onClick={onClose}
               aria-label="닫기"
@@ -126,7 +126,7 @@ export function SalesSlipPrintDialog({
             <label className="text-xs font-semibold text-[#526057]">
               인쇄 양식
               <select
-                className="mt-1 h-9 w-full rounded-md border border-[#ccd5ca] bg-white px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm"
                 value={printTemplate}
                 onChange={(event) =>
                   setPrintTemplate(event.target.value as PartnerPrintTemplate)
@@ -141,7 +141,7 @@ export function SalesSlipPrintDialog({
             <label className="text-xs font-semibold text-[#526057]">
               출하자 코드
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#ccd5ca] px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-input px-3 text-sm"
                 maxLength={50}
                 value={shipperCode}
                 onChange={(event) => setShipperCode(event.target.value)}
@@ -150,7 +150,7 @@ export function SalesSlipPrintDialog({
             <label className="text-xs font-semibold text-[#526057]">
               출하자 성명
               <input
-                className="mt-1 h-9 w-full rounded-md border border-[#ccd5ca] px-3 text-sm"
+                className="mt-1 h-9 w-full rounded-md border border-input px-3 text-sm"
                 maxLength={100}
                 value={shipperName}
                 onChange={(event) => setShipperName(event.target.value)}
@@ -248,7 +248,7 @@ function StandardSalesSlipPrintSheet({
       <section className="mt-5">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-y border-[#1f2a24] bg-[#eef3eb]">
+            <tr className="border-y border-[#1f2a24] bg-secondary">
               <th className="w-[34%] px-2 py-2 text-left font-bold">품목</th>
               <th className="w-[16%] px-2 py-2 text-left font-bold">속명</th>
               <th className="w-[14%] px-2 py-2 text-left font-bold">규격</th>

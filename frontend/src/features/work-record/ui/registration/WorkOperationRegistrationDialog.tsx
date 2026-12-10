@@ -144,7 +144,7 @@ function WorkOperationRegistrationContent({
             </p>
           </div>
           <button
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-muted"
             type="button"
             onClick={requestClose}
             aria-label="닫기"
@@ -155,7 +155,7 @@ function WorkOperationRegistrationContent({
 
         <div className="min-h-0 overflow-y-auto p-5">
           {registration.errorMessage ? (
-            <p className="rounded-md border border-[#c25a3c] bg-[#fff1ec] p-3 text-sm text-[#8f2f19]">
+            <p className="rounded-md border border-[#c25a3c] bg-destructive-soft p-3 text-sm text-[#8f2f19]">
               {registration.errorMessage}
             </p>
           ) : null}

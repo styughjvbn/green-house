@@ -54,7 +54,7 @@ export default function VarietySearchSelect({
             <div className="text-sm font-semibold text-foreground">
               {option.variety.name}
             </div>
-            <div className="text-xs text-[#6a766e]">
+            <div className="text-xs text-muted-foreground">
               {option.variety.genus}
               {option.variety.defaultPotSize
                 ? ` · 기본 ${option.variety.defaultPotSize}`

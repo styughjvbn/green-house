@@ -524,7 +524,7 @@ function ReceiptPanel({
           <DialogTitle className="text-base font-bold">
             수납 오입력 취소
           </DialogTitle>
-          <DialogDescription className="text-sm text-[#647268]">
+          <DialogDescription className="text-sm text-neutral">
             입력 실수를 정정합니다. 실제 돈을 돌려준 기록은 별도입니다.
           </DialogDescription>
           <form

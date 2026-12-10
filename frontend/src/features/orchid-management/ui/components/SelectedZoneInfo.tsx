@@ -181,7 +181,7 @@ export default function SelectedZoneInfo({
             />
           </div>
 
-          <div className="min-w-0 flex-1 border-t border-[#e1e6df] pt-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3">
+          <div className="min-w-0 flex-1 border-t border-border pt-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3">
             {selectedOrchidGroup ? (
               <OrchidGroupActivityView
                 key={selectedOrchidGroup.id}
@@ -223,7 +223,7 @@ function OrchidGroupLineageDetail({
   const transformations = lineage?.transformations ?? [];
 
   return (
-    <div className="mt-3 border-t border-[#e1e6df] pt-3">
+    <div className="mt-3 border-t border-border pt-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-foreground-subtle">
           난 묶음 계보
@@ -271,7 +271,7 @@ function LineageTransformation({
   transformation: OrchidGroupLineageTransformation;
 }) {
   return (
-    <section className="rounded-md border border-[#cfe0d0] bg-[#f7fbf6] p-2.5 text-xs">
+    <section className="rounded-md border border-[#cfe0d0] bg-muted p-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold text-primary-strong">
           {lineageLabel(transformation.relationType)} 실행 · 작업 #
@@ -331,7 +331,7 @@ function LineageGroup({
   items: OrchidGroupLineageItem[];
 }) {
   return (
-    <div className="rounded-md border border-[#dce7dc] bg-[#f9fcf8] p-2.5">
+    <div className="rounded-md border border-[#dce7dc] bg-muted p-2.5">
       <p className="text-xs font-bold text-primary-strong">
         {direction === "SOURCE"
           ? "이 난 묶음의 원본"
@@ -353,12 +353,12 @@ function LineageGroup({
                   <p className="truncate font-bold text-foreground">
                     {connected.varietyName}
                   </p>
-                  <p className="mt-0.5 text-[#6a766e]">
+                  <p className="mt-0.5 text-muted-foreground">
                     {connected.houseNumber}동 {connected.physicalBedNumber}다이{" "}
                     {connected.bedZoneName} · 현재 {connected.quantity}분
                   </p>
                 </div>
-                <span className="shrink-0 rounded bg-[#edf8ef] px-1.5 py-0.5 font-semibold text-primary-strong">
+                <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-semibold text-primary-strong">
                   {lineageLabel(item.relationType)}
                 </span>
               </div>
@@ -435,11 +435,11 @@ function OrchidGroupActivityView({
         )}
       </div>
       {loading ? (
-        <p className="mt-1 rounded-md bg-[#f5f7f3] px-2 py-0.5 text-xs text-[#5c6a60]">
+        <p className="mt-1 rounded-md bg-muted px-2 py-0.5 text-xs text-[#5c6a60]">
           최근 작업 확인 중
         </p>
       ) : history.length === 0 ? (
-        <p className="mt-1 rounded-md bg-[#f5f7f3] px-2 py-0.5 text-xs text-[#5c6a60]">
+        <p className="mt-1 rounded-md bg-muted px-2 py-0.5 text-xs text-[#5c6a60]">
           등록된 작업 없음
         </p>
       ) : (
@@ -545,7 +545,7 @@ function ActivityItem({
 }) {
   return (
     <li
-      className="rounded-md border border-border bg-[#fbfcfa] px-2 py-0.5 text-[11px]"
+      className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px]"
       data-testid="history-item"
     >
       <div className="flex items-center justify-between gap-2">
@@ -556,7 +556,7 @@ function ActivityItem({
         <p className="mt-1 text-[#435047]">{historySourceLabel(item)}</p>
       ) : null}
       {detailed && item.locationSnapshot ? (
-        <p className="mt-1 text-[#6a766e]">
+        <p className="mt-1 text-muted-foreground">
           당시 {formatLocation(item.locationSnapshot)}
           {item.locationSnapshot.houseId !== item.currentLocation.houseId ||
           item.locationSnapshot.bedZoneId !== item.currentLocation.bedZoneId
@@ -611,7 +611,7 @@ function WorkRecordSummaryView({
 }) {
   if (loading) {
     return (
-      <p className="mt-1 rounded-md bg-[#f5f7f3] p-2 text-xs text-[#5c6a60]">
+      <p className="mt-1 rounded-md bg-muted p-2 text-xs text-[#5c6a60]">
         최근 작업 확인 중
       </p>
     );
@@ -638,7 +638,7 @@ function WorkRecordSummaryView({
 function RecentWorkList({ records }: { records: OrchidGroupWorkHistory[] }) {
   if (records.length === 0) {
     return (
-      <p className="rounded-md bg-[#f5f7f3] p-2 text-xs text-[#5c6a60]">
+      <p className="rounded-md bg-muted p-2 text-xs text-[#5c6a60]">
         등록된 작업 기록 없음
       </p>
     );
@@ -649,7 +649,7 @@ function RecentWorkList({ records }: { records: OrchidGroupWorkHistory[] }) {
       {records.map((record) => (
         <li
           key={historyItemKey(record)}
-          className="rounded-md border border-[#e1e6df] bg-[#fbfcfa] px-2 text-xs"
+          className="rounded-md border border-border bg-background px-2 text-xs"
           data-testid="history-item"
         >
           <div className="flex items-center justify-between gap-2">
@@ -674,7 +674,7 @@ function SummaryRow({
   record: OrchidGroupWorkHistory | null;
 }) {
   return (
-    <div className="rounded-md bg-[#f5f7f3] px-2 py-1">
+    <div className="rounded-md bg-muted px-2 py-1">
       <dt>{label}</dt>
       <dd className="mt-0.5 truncate font-semibold text-foreground">
         {record ? formatShortDate(record.workDate) : "없음"}

@@ -108,7 +108,7 @@ function SegmentedControl<T extends string>({
         className={`inline-flex rounded-md border ${
           options.some((option) => option.icon)
             ? "h-8 border-border bg-white"
-            : "border-[#d7ded5] bg-[#f5f7f4]"
+            : "border-[#d7ded5] bg-muted"
         }`}
       >
         {options.map((option) => {

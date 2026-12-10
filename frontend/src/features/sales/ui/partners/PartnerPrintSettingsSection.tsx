@@ -148,7 +148,7 @@ export function PartnerPrintSettingsSection({
           {/* TODO: 수납 비활성화 — 전표 등록 마무리 후 연결 예정. 정산 값은 기존 값 그대로 저장한다. */}
           {partner.partnerType === "AUCTION_HOUSE" ? (
             <>
-              <section className="rounded-md border border-[#d9e2d7] bg-[#f7faf6] p-3">
+              <section className="rounded-md border border-[#d9e2d7] bg-muted p-3">
                 <h4 className="text-sm font-bold text-[#26342b]">
                   출하 전표 인쇄
                 </h4>
@@ -234,7 +234,7 @@ export function PartnerPrintSettingsSection({
 }
 
 const controlClass =
-  "mt-1 h-9 w-full rounded-md border border-[#ccd5ca] bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-[#f5f7f4] disabled:text-[#748178]";
+  "mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-[#748178]";
 
 function FieldHint({
   children,

@@ -93,7 +93,7 @@ export function BusinessPartnerEditSection({
             {errorMessage}
           </p>
         ) : saved ? (
-          <p className="rounded-md bg-[#eef7ec] px-3 py-2 text-xs font-semibold text-[#246b38]">
+          <p className="rounded-md bg-secondary px-3 py-2 text-xs font-semibold text-[#246b38]">
             거래처 정보 저장 완료
           </p>
         ) : null}
@@ -193,7 +193,7 @@ export function BusinessPartnerEditSection({
 }
 
 const controlClass =
-  "mt-1 h-10 w-full rounded-md border border-[#cfd7cd] bg-white px-3 text-sm";
+  "mt-1 h-10 w-full rounded-md border border-input bg-white px-3 text-sm";
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="text-sm font-bold text-[#26342b]">{children}</h3>;

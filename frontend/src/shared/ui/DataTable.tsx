@@ -419,8 +419,8 @@ function DataTableRow<TData>({
 }) {
   return (
     <tr
-      className={`border-b border-border-subtle hover:bg-[#f0f8ef] ${
-        selected ? "bg-[#eaf7eb]" : ""
+      className={`border-b border-border-subtle hover:bg-secondary ${
+        selected ? "bg-success-soft" : ""
       } ${onClick ? "cursor-pointer" : ""}`}
       onClick={() => onClick?.(row.original)}
     >
@@ -431,7 +431,7 @@ function DataTableRow<TData>({
             key={cell.id}
             data-column-id={cell.column.id}
             className={[
-              "min-w-0 overflow-hidden border-r border-[#eef2ec] px-2.5 py-2.5 last:border-r-0",
+              "min-w-0 overflow-hidden border-r border-border-subtle px-2.5 py-2.5 last:border-r-0",
               alignClass(meta?.align),
               meta?.cellClassName,
             ]
@@ -619,7 +619,7 @@ function DataTableColumnMenu<TData>({
                 <div
                   key={column.id}
                   className={`relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded border border-border-subtle px-2 py-1.5 transition ${
-                    isDragging ? "bg-[#eef7ec] opacity-70" : ""
+                    isDragging ? "bg-secondary opacity-70" : ""
                   } ${showDropPreview ? "border-primary bg-[#f4fbf3]" : ""}`}
                   draggable={reorderable}
                   onDragStart={() => setDraggingColumnId(column.id)}

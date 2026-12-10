@@ -42,7 +42,7 @@ export default function PhysicalBedBlock({
       className={`flex h-full min-h-0 cursor-pointer flex-col rounded-md border p-2 transition ${
         selected
           ? "border-[#246df2] bg-[#f4f8ff] ring-2 ring-[#246df2]/20"
-          : "border-[#cfe0cc] bg-[#f7faf6] hover:border-primary"
+          : "border-[#cfe0cc] bg-muted hover:border-primary"
       }`}
       role="button"
       tabIndex={0}

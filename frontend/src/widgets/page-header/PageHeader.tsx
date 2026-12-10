@@ -57,7 +57,7 @@ export function PageHeader({
           >
             {compactSubNavigation ? (
               <>
-                <span className="shrink-0 font-bold text-[#68756d]">
+                <span className="shrink-0 font-bold text-muted-foreground">
                   {title}
                 </span>
                 <ChevronRight
@@ -79,7 +79,7 @@ export function PageHeader({
                         className={`inline-flex !h-[15px] !min-h-0 items-center truncate leading-[15px] hover:text-accent-foreground ${
                           item.active
                             ? "font-bold text-foreground"
-                            : "font-medium text-[#68756d]"
+                            : "font-medium text-muted-foreground"
                         }`}
                       >
                         {item.label}
@@ -102,7 +102,7 @@ export function PageHeader({
                     className={`truncate ${
                       index === breadcrumbs.length - 1
                         ? "font-bold text-foreground"
-                        : "font-medium text-[#68756d]"
+                        : "font-medium text-muted-foreground"
                     }`}
                   >
                     {item}

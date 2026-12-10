@@ -252,13 +252,13 @@ function InboundDetailView({ record }: { record: InboundRecord }) {
       <DetailRow label="메모" value={record.memo} />
       {record.createdOrchidGroups.length ? (
         <div className="mt-4 border-t border-[#e2e8e3] pt-4">
-          <dt className="mb-2 text-xs font-semibold text-[#6a766e]">
+          <dt className="mb-2 text-xs font-semibold text-muted-foreground">
             배치된 난 묶음
           </dt>
           <dd className="space-y-2">
             {record.createdOrchidGroups.map((group) => (
               <div
-                className="rounded-md border border-[#d7ddd8] bg-[#f8faf8] p-3 text-sm"
+                className="rounded-md border border-[#d7ddd8] bg-background p-3 text-sm"
                 key={group.id}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -273,7 +273,7 @@ function InboundDetailView({ record }: { record: InboundRecord }) {
                     ? "년생 미지정"
                     : `${group.ageYear}년생`}
                 </p>
-                <p className="mt-1 text-xs text-[#6a766e]">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {group.location}
                   {group.placementType ? ` · ${group.placementType}` : ""}
                 </p>

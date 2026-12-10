@@ -93,7 +93,7 @@ function VarietyTab({
       <Panel title="품종별 보유·판매 현황">
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[580px] text-xs">
-            <thead className="bg-[#f7f9f6]">
+            <thead className="bg-muted">
               <tr>
                 {[
                   "품종",
@@ -126,7 +126,7 @@ function VarietyTab({
                   </td>
                   <td className="px-3 py-2">
                     <Link
-                      className="text-[#16843d] underline"
+                      className="text-success underline"
                       href="/farm-status"
                     >
                       난 묶음 보기
@@ -157,13 +157,13 @@ function BusinessPartnerTab({
           {partnerStats.length ? (
             partnerStats.slice(0, 10).map((item) => (
               <Link
-                className="grid grid-cols-[minmax(0,1.1fr)_7rem_6rem_5rem_6rem] items-center rounded-md border border-[#e1e6e1] px-4 py-3 text-xs hover:bg-[#f3f9f3]"
+                className="grid grid-cols-[minmax(0,1.1fr)_7rem_6rem_5rem_6rem] items-center rounded-md border border-[#e1e6e1] px-4 py-3 text-xs hover:bg-secondary"
                 href="/sales/partners"
                 key={item.partnerId}
               >
                 <div className="min-w-0">
                   <strong className="block truncate">{item.partnerName}</strong>
-                  <span className="text-[10px] text-[#6b776f]">
+                  <span className="text-[10px] text-muted-foreground">
                     {partnerTypeLabel(item.partnerType)}
                     {item.latestSaleDate
                       ? ` · 최근 ${item.latestSaleDate}`
@@ -182,7 +182,7 @@ function BusinessPartnerTab({
             ))
           ) : (
             <Link
-              className="flex h-24 items-center justify-center rounded-md border border-dashed border-[#d7ded8] text-xs text-[#6b776f]"
+              className="flex h-24 items-center justify-center rounded-md border border-dashed border-[#d7ded8] text-xs text-muted-foreground"
               href="/sales/partners"
             >
               거래 데이터 없음
@@ -255,7 +255,7 @@ function SpaceTab({ props }: { props: AnalyticsPageProps }) {
           {houseSpaceStats.map((house) => {
             return (
               <Link
-                className="rounded-md border border-[#dce2dc] p-3 hover:border-primary"
+                className="rounded-md border border-border p-3 hover:border-primary"
                 href={`/farm-status?houseId=${house.houseId}`}
                 key={house.houseId}
               >
@@ -263,13 +263,13 @@ function SpaceTab({ props }: { props: AnalyticsPageProps }) {
                   <strong>{house.houseNumber}동</strong>
                   <span>{house.usageRate}%</span>
                 </div>
-                <div className="mt-3 h-2 overflow-hidden rounded bg-[#edf0ed]">
+                <div className="mt-3 h-2 overflow-hidden rounded bg-neutral-soft">
                   <div
                     className="h-full bg-[#49a760]"
                     style={{ width: `${house.usageRate}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[10px] text-[#68746d]">
+                <p className="mt-2 text-[10px] text-muted-foreground">
                   사용 {house.usedZones}/{house.totalZones} · 빈 구역{" "}
                   {house.emptyZones}
                 </p>
@@ -363,18 +363,18 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
                 {reviewHouses.length ? (
                   reviewHouses.slice(0, 5).map((house) => (
                     <Link
-                      className="flex items-center justify-between rounded-md bg-[#fbfcfa] px-3 py-2 text-xs hover:bg-[#f3f9f3]"
+                      className="flex items-center justify-between rounded-md bg-background px-3 py-2 text-xs hover:bg-secondary"
                       href={`/farm-status?houseId=${house.houseId}`}
                       key={house.houseId}
                     >
                       <span>{house.houseNumber}동</span>
-                      <span className="text-[#6b776f]">
+                      <span className="text-muted-foreground">
                         {house.latestWorkDate ?? "작업 기록 없음"}
                       </span>
                     </Link>
                   ))
                 ) : (
-                  <p className="rounded-md bg-[#fbfcfa] px-3 py-2 text-xs text-[#6b776f]">
+                  <p className="rounded-md bg-background px-3 py-2 text-xs text-muted-foreground">
                     최근 작업 누락 동 없음
                   </p>
                 )}
@@ -391,7 +391,7 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
                 {warningHouses.length ? (
                   warningHouses.map((house) => (
                     <Link
-                      className="flex items-center justify-between rounded-md bg-[#fbfcfa] px-3 py-2 text-xs hover:bg-[#fdf4f5]"
+                      className="flex items-center justify-between rounded-md bg-background px-3 py-2 text-xs hover:bg-[#fdf4f5]"
                       href={`/farm-status?houseId=${house.houseId}`}
                       key={house.houseId}
                     >
@@ -402,7 +402,7 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
                     </Link>
                   ))
                 ) : (
-                  <p className="rounded-md bg-[#fbfcfa] px-3 py-2 text-xs text-[#6b776f]">
+                  <p className="rounded-md bg-background px-3 py-2 text-xs text-muted-foreground">
                     상태 이상 동 없음
                   </p>
                 )}
@@ -414,7 +414,7 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
       <Panel title="최근 작업 기록">
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-xs">
-            <thead className="bg-[#f7f9f6]">
+            <thead className="bg-muted">
               <tr>
                 {[
                   "작업일",
@@ -461,7 +461,7 @@ function WorkTab({ props }: { props: AnalyticsPageProps }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between rounded-md bg-[#f7f9f6] px-3 py-2 text-xs">
+    <div className="flex items-center justify-between rounded-md bg-muted px-3 py-2 text-xs">
       <span>{label}</span>
       <strong>{value}</strong>
     </div>

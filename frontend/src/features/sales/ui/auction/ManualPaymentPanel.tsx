@@ -241,7 +241,7 @@ export function ManualPaymentPanel({
                 수납 이력을 불러오는 중입니다.
               </p>
             ) : events?.content.length ? (
-              <div className="divide-y divide-border-subtle rounded-md border border-[#e1e6df] text-xs">
+              <div className="divide-y divide-border-subtle rounded-md border border-border text-xs">
                 {events.content.map((event) => (
                   <div
                     key={event.id}
@@ -290,4 +290,4 @@ export function ManualPaymentPanel({
 }
 
 const controlClass =
-  "mt-1 h-9 w-full rounded-md border border-[#ccd5ca] bg-white px-3 text-sm";
+  "mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm";

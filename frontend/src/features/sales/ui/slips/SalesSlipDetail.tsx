@@ -26,7 +26,9 @@ const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
     cell: ({ row }) => (
       <>
         <strong className="block">{row.original.itemName}</strong>
-        <span className="text-[#6a766e]">{row.original.genus ?? "-"}</span>
+        <span className="text-muted-foreground">
+          {row.original.genus ?? "-"}
+        </span>
       </>
     ),
     size: 180,
@@ -81,14 +83,16 @@ const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
             <p className="font-semibold text-foreground">
               {allocation.varietyName} {allocation.allocatedQuantity}분
             </p>
-            <p className="text-xs text-[#6a766e]">
+            <p className="text-xs text-muted-foreground">
               {allocation.houseNumber}동 {allocation.physicalBedNumber}
               배드 {allocation.bedZoneName}
             </p>
           </div>
         ))}
         {row.original.allocations.length === 0 ? (
-          <span className="text-xs text-[#6a766e]">난 묶음 연결 없음</span>
+          <span className="text-xs text-muted-foreground">
+            난 묶음 연결 없음
+          </span>
         ) : null}
       </div>
     ),
@@ -388,7 +392,7 @@ function SalesSlipLoadedDetail({
           }
         />
 
-        <dl className="border-b border-[#e7ebe5] bg-[#fbfcfa] px-4 py-3">
+        <dl className="border-b border-[#e7ebe5] bg-background px-4 py-3">
           <dt className="text-xs font-semibold text-muted-foreground">
             전표 메모
           </dt>
@@ -526,7 +530,7 @@ function Description({
 }) {
   return (
     <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
-      <dt className="text-[#6a766e]">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="truncate font-medium text-foreground-subtle">
         {value ?? "-"}
       </dd>

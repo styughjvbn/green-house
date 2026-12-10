@@ -72,7 +72,7 @@ export function WorkOperationCalendarView({
               <div className="flex items-center gap-1">
                 <button
                   aria-label="이전 달"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-[#f3f6f2]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-muted"
                   type="button"
                   onClick={() => changeMonth(-1)}
                 >
@@ -87,7 +87,7 @@ export function WorkOperationCalendarView({
                 </h2>
                 <button
                   aria-label="다음 달"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-[#f3f6f2]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#d7ded5] bg-white text-[#435047] hover:bg-muted"
                   type="button"
                   onClick={() => changeMonth(1)}
                 >
@@ -160,7 +160,7 @@ export function WorkOperationCalendarView({
             <div className="grid min-w-[700px] grid-cols-7">
               {WEEKDAYS.map((day) => (
                 <div
-                  className="sticky top-0 z-10 border-r border-b border-[#e6ebe3] bg-[#f7f9f6] px-2 py-2.5 text-center text-xs font-semibold text-[#4b584f] last:border-r-0"
+                  className="sticky top-0 z-10 border-r border-b border-[#e6ebe3] bg-muted px-2 py-2.5 text-center text-xs font-semibold text-[#4b584f] last:border-r-0"
                   key={day}
                 >
                   {day}
@@ -178,7 +178,7 @@ export function WorkOperationCalendarView({
                     key={date ?? `blank-${index}`}
                   >
                     {date ? (
-                      <p className="text-xs font-semibold text-[#6a766e]">
+                      <p className="text-xs font-semibold text-muted-foreground">
                         {Number(date.slice(-2))}
                       </p>
                     ) : null}
@@ -195,7 +195,7 @@ export function WorkOperationCalendarView({
                         </button>
                       ))}
                       {dayOperations.length > 3 ? (
-                        <p className="text-[10px] text-[#6a766e]">
+                        <p className="text-[10px] text-muted-foreground">
                           +{dayOperations.length - 3}건
                         </p>
                       ) : null}
@@ -242,8 +242,8 @@ function includesDate(operation: WorkOperationSummary, date: string) {
 function statusClass(status: WorkOperationStatus) {
   if (status === "COMPLETED") return "bg-[#e7f6eb] text-[#10783a]";
   if (status === "IN_PROGRESS") return "bg-[#e6f0ff] text-[#246df2]";
-  if (status === "PAUSED") return "bg-[#fff3d8] text-[#8a5a12]";
+  if (status === "PAUSED") return "bg-warning-soft text-[#8a5a12]";
   if (status === "STOPPED" || status === "CANCELED")
     return "bg-[#f2eeee] text-[#765f5a]";
-  return "bg-[#eef2ed] text-[#435047]";
+  return "bg-border-subtle text-[#435047]";
 }

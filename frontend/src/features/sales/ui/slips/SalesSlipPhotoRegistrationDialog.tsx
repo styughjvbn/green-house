@@ -55,11 +55,11 @@ const photoStatuses = {
 } as const;
 
 const photoStatusTones = {
-  waiting: "border-[#dce3df] bg-[#f3f6f4] text-[#526158]",
-  processing: "border-[#c9dcf4] bg-[#edf4ff] text-[#245b94]",
+  waiting: "border-[#dce3df] bg-muted text-[#526158]",
+  processing: "border-[#c9dcf4] bg-info-soft text-[#245b94]",
   review: "border-[#efd7a8] bg-[#fff7e7] text-[#835719]",
-  complete: "border-[#bedfc7] bg-[#eaf6ed] text-[#176638]",
-  error: "border-[#efc8bf] bg-[#fff0eb] text-[#9b341e]",
+  complete: "border-[#bedfc7] bg-secondary text-[#176638]",
+  error: "border-[#efc8bf] bg-destructive-soft text-[#9b341e]",
 };
 
 const SalesSlipRegionEditor = dynamic(
@@ -180,7 +180,7 @@ export function SalesSlipPhotoRegistrationDialog({
       : [];
   const buttonBaseClass =
     "inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
-  const buttonClass = `${buttonBaseClass} border-input bg-white text-[#29422e] hover:bg-[#f7faf6]`;
+  const buttonClass = `${buttonBaseClass} border-input bg-white text-[#29422e] hover:bg-muted`;
   const primaryButtonClass = `${buttonBaseClass} border-primary bg-primary text-white hover:bg-[#10783a]`;
 
   function requestClose() {
@@ -441,7 +441,7 @@ export function SalesSlipPhotoRegistrationDialog({
                     type="button"
                     aria-current={entry.id === selected.id ? "true" : undefined}
                     disabled={blocking}
-                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-primary bg-[#e8f6eb]" : "border-[#d9e3db] bg-white"} disabled:opacity-60`}
+                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-primary bg-[#e8f6eb]" : "border-border bg-white"} disabled:opacity-60`}
                     onClick={() => photos.setSelectedId(entry.id)}
                   >
                     <span
@@ -643,7 +643,7 @@ export function SalesSlipPhotoRegistrationDialog({
                               }
                               width={900}
                               height={600}
-                              className="max-h-80 w-full rounded-md bg-[#f7faf6] object-contain"
+                              className="max-h-80 w-full rounded-md bg-muted object-contain"
                             />
                           )}
                         </figure>

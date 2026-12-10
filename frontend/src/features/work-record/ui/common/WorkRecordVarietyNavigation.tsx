@@ -73,8 +73,8 @@ export function WorkRecordVarietyNavigation({
           <button
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
               active
-                ? "border-primary bg-[#edf8ef] text-[#10783a]"
-                : "border-[#d4ddd3] bg-white text-foreground-subtle hover:bg-[#f5f8f4]"
+                ? "border-primary bg-secondary text-[#10783a]"
+                : "border-[#d4ddd3] bg-white text-foreground-subtle hover:bg-muted"
             }`}
             key={item.key}
             style={{ WebkitTapHighlightColor: "transparent" }}

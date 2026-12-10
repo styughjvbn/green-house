@@ -150,7 +150,7 @@ export function WorkOperationPlanForm({
           <div className="flex flex-wrap gap-2">
             {!targetLocked && !isDedicatedWorkflow ? (
               <button
-                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-secondary disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onSelectFarmTarget}
@@ -160,7 +160,7 @@ export function WorkOperationPlanForm({
             ) : null}
             {!targetLocked ? (
               <button
-                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-secondary disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onOpenTargetSelector}
@@ -195,7 +195,7 @@ export function WorkOperationPlanForm({
           </>
         ) : null}
         {autoSplitWorkCount > 1 ? (
-          <p className="mt-3 rounded-md border border-[#d8e7d7] bg-[#f4faf3] px-3 py-2 text-sm font-semibold text-[#2f6f3d]">
+          <p className="mt-3 rounded-md border border-[#d8e7d7] bg-secondary px-3 py-2 text-sm font-semibold text-[#2f6f3d]">
             품종별로 분리되어 {autoSplitWorkCount}개의 작업이 개별 생성됩니다.
           </p>
         ) : null}
@@ -205,7 +205,7 @@ export function WorkOperationPlanForm({
         <SectionTitle title="작업 정보" />
         <div className="grid gap-3 md:grid-cols-3">
           {isDedicatedWorkflow ? (
-            <div className="rounded-md border border-[#d8e7d7] bg-[#f4faf3] px-3 py-2 text-sm text-[#36533d]">
+            <div className="rounded-md border border-[#d8e7d7] bg-secondary px-3 py-2 text-sm text-[#36533d]">
               작업명은 품종명 · 이력 유형 형식으로 자동 생성됩니다. 저장 후
               상세에서 수정할 수 있습니다.
             </div>
@@ -291,7 +291,7 @@ export function WorkOperationPlanForm({
       </section>
 
       {isDedicatedWorkflow && !recordMode ? (
-        <section className="rounded-md border border-[#cfe0d2] bg-[#f7faf6] p-4">
+        <section className="rounded-md border border-[#cfe0d2] bg-muted p-4">
           <SectionTitle title="구조 변경 작업 안내" />
           <p className="text-sm text-[#526057]">
             {workPlanGuidance(selectedWorkType?.code)}
@@ -372,7 +372,9 @@ function WorkTypeGroup({
   if (items.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="mb-2 text-xs font-semibold text-[#6a766e]">{title}</p>
+      <p className="mb-2 text-xs font-semibold text-muted-foreground">
+        {title}
+      </p>
       <div className="flex flex-wrap gap-2">
         {items.map((workType) => {
           const selected = selectedWorkType?.id === workType.id;
@@ -421,7 +423,7 @@ function MethodButton({
       onClick={onClick}
     >
       <span className="block text-sm font-bold">{title}</span>
-      <span className="mt-1 block text-xs font-medium text-[#6a766e]">
+      <span className="mt-1 block text-xs font-medium text-muted-foreground">
         {description}
       </span>
     </button>

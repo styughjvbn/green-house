@@ -233,7 +233,7 @@ export function VarietyView({
               }
             />
             <div className="grid gap-4 p-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <div className="flex aspect-square items-center justify-center rounded-md border border-[#d9e0d9] bg-[#eff7ed] text-primary">
+              <div className="flex aspect-square items-center justify-center rounded-md border border-[#d9e0d9] bg-secondary text-primary">
                 <span className="text-5xl">✿</span>
               </div>
               {editing ? (
@@ -377,7 +377,7 @@ export function VarietyView({
                 </dl>
               )}
             </div>
-            <div className="border-t border-[#dce2dc] px-4 py-3">
+            <div className="border-t border-border px-4 py-3">
               <h3 className="text-xs font-bold">
                 연결된 난 묶음{" "}
                 <span className="text-primary">
@@ -386,7 +386,7 @@ export function VarietyView({
               </h3>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full min-w-[440px] text-xs">
-                  <thead className="bg-[#f7f9f6]">
+                  <thead className="bg-muted">
                     <tr>
                       {["위치", "수량(분)", "상태", "최근 작업"].map(
                         (label) => (

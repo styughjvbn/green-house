@@ -159,7 +159,7 @@ export default function ContinuousBedMap({
                 ) : (
                   <div
                     aria-hidden="true"
-                    className="flex h-full items-center justify-center rounded-md bg-[#f4f7f3] text-sm text-[#839087]"
+                    className="flex h-full items-center justify-center rounded-md bg-muted text-sm text-[#839087]"
                   >
                     {index >= renderStartIndex && index < renderEndIndex
                       ? `${bedOrderItem.houseNumber}동 ${bedOrderItem.number}다이 불러오는 중`

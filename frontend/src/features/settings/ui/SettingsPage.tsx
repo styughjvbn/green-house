@@ -23,7 +23,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
               변경 즉시 전체 화면에 적용되고 브라우저에 저장됩니다.
             </p>
           </div>
-          <div className="rounded-md bg-[#eef7ec] px-3 py-2 text-sm font-semibold text-[#246b38]">
+          <div className="rounded-md bg-secondary px-3 py-2 text-sm font-semibold text-[#246b38]">
             현재 {formatFontScale(fontScale)}
           </div>
         </div>
@@ -46,7 +46,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
                 key={option.value}
                 className={`rounded-md border px-4 py-2 text-sm font-semibold ${
                   Math.abs(fontScale - option.value) < 0.01
-                    ? "border-primary bg-[#eef7ec] text-[#246b38]"
+                    ? "border-primary bg-secondary text-[#246b38]"
                     : "border-[#d7ddd4] bg-white text-[#435047]"
                 }`}
                 type="button"
@@ -57,7 +57,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
             ))}
           </div>
 
-          <div className="rounded-md border border-[#d7ddd4] bg-[#f8faf7] p-4">
+          <div className="rounded-md border border-[#d7ddd4] bg-muted p-4">
             <p className="text-sm font-semibold text-[#435047]">미리보기</p>
             <p className="mt-2 text-base text-[#1f2a24]">
               난 묶음, 작업 이력, 판매 전표 화면의 글자 크기가 같은 비율로

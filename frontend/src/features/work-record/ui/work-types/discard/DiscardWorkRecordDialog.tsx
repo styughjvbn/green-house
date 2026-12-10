@@ -118,7 +118,7 @@ export function DiscardWorkRecordDialog({
         <header className="flex items-start justify-between border-b p-4">
           <div>
             <h3 className="font-bold text-foreground">폐기 작업 결과 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <p className="mt-1 text-xs text-muted-foreground">
               선택한 모든 난 묶음의 폐기 수량과 사유를 입력하세요. 여러 품종은
               품종별 작업으로 나뉘어 저장됩니다.
             </p>
@@ -152,14 +152,14 @@ export function DiscardWorkRecordDialog({
           <div className="space-y-2">
             {groups.map((group) => (
               <section
-                className="grid gap-3 rounded-md border bg-[#f8faf7] p-3 sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]"
+                className="grid gap-3 rounded-md border bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]"
                 key={group.id}
               >
                 <div className="text-sm">
                   <p className="font-bold text-[#26352b]">
                     {group.varietyName}
                   </p>
-                  <p className="mt-1 text-xs text-[#6a766e]">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {group.houseNumber}동 {group.physicalBedNumber}다이{" "}
                     {group.bedZoneName} · 현재 {group.quantity}분
                   </p>
@@ -196,7 +196,7 @@ export function DiscardWorkRecordDialog({
             변경합니다.
           </p>
           {error ? (
-            <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}

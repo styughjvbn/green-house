@@ -63,7 +63,7 @@ export default function OrchidGroupList({
       searchScope === "FARM" &&
       hasActiveSearch &&
       searchLoading ? (
-        <p className="rounded-md bg-[#f5f7f3] p-3 text-sm text-[#5c6a60]">
+        <p className="rounded-md bg-muted p-3 text-sm text-[#5c6a60]">
           전체 농장에서 검색 중입니다.
         </p>
       ) : null}
@@ -81,7 +81,7 @@ export default function OrchidGroupList({
                 className={`cursor-pointer rounded-md border p-3 transition hover:border-primary ${
                   selected
                     ? "border-[#b9d0ff] bg-[#f5f8ff] ring-1 ring-[#b9d0ff]/40"
-                    : "border-[#e1e6df] bg-white"
+                    : "border-border bg-white"
                 }`}
                 onClick={() =>
                   multiSelectEnabled
@@ -107,11 +107,11 @@ export default function OrchidGroupList({
                       <p className="mt-1 text-xs font-semibold text-foreground-subtle">
                         {orchidGroup.quantity}분
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#6a766e]">
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                         {formatOrchidMeta(orchidGroup) || "-"}
                       </p>
                       {displayingFarmResults && hasActiveSearch ? (
-                        <p className="mt-0.5 truncate text-[11px] text-[#6a766e]">
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                           {orchidGroup.houseNumber}동{" "}
                           {orchidGroup.physicalBedNumber}
                           다이 {orchidGroup.bedZoneName}
@@ -168,7 +168,7 @@ export default function OrchidGroupList({
         : null}
 
       {!hasActiveSearch && listOrchidGroupCount === 0 ? (
-        <p className="rounded-md bg-[#f5f7f3] p-3 text-sm text-[#5c6a60]">
+        <p className="rounded-md bg-muted p-3 text-sm text-[#5c6a60]">
           {listTargetLabel}에 등록된 난 묶음이 없습니다.
         </p>
       ) : hasActiveSearch &&

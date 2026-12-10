@@ -61,7 +61,7 @@ export function SalesSlipItemEditor({
   const quantity = Number(item.quantity || 0);
   const allocationMatched = quantity > 0 && quantity === allocatedQuantity;
   const actionClass =
-    "h-7 rounded-md border border-input bg-white px-3 text-xs font-semibold text-[#29422e] hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+    "h-7 rounded-md border border-input bg-white px-3 text-xs font-semibold text-[#29422e] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
   return (
     <div
@@ -121,7 +121,7 @@ export function SalesSlipItemEditor({
                 id={`${allocationId}-amount-review`}
                 review={reviewFor("AMOUNT")}
                 disabled={disabled}
-                className={`rounded-md px-3 py-2 ${reviewFor("AMOUNT") ? "border border-amber-500 bg-amber-50" : "bg-[#edf7ef]"}`}
+                className={`rounded-md px-3 py-2 ${reviewFor("AMOUNT") ? "border border-amber-500 bg-amber-50" : "bg-secondary"}`}
               >
                 <p className="text-sm font-semibold text-[#29422e]">
                   금액 {reviewFor("AMOUNT") ? <ReviewBadge /> : null}
@@ -149,7 +149,7 @@ export function SalesSlipItemEditor({
           </div>
         </div>
         {showAllocations ? (
-          <div className="rounded-md bg-[#f3f8f4] p-3">
+          <div className="rounded-md bg-muted p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -191,17 +191,17 @@ export function SalesSlipItemEditor({
               className="mt-2"
             >
               {item.allocations.length === 0 ? (
-                <p className="py-2 text-sm text-[#66736a]">
+                <p className="py-2 text-sm text-muted-foreground">
                   이 품종의 난 묶음을 먼저 선택하세요.
                 </p>
               ) : (
-                <div className="grid overflow-hidden rounded-md border border-[#d9e3db] bg-white lg:grid-cols-[minmax(0,1fr)_9rem]">
+                <div className="grid overflow-hidden rounded-md border border-border bg-white lg:grid-cols-[minmax(0,1fr)_9rem]">
                   <div className="min-w-0 overflow-x-auto">
                     <table className="w-full min-w-[580px] text-left text-sm">
                       <caption className="sr-only">
                         {item.itemName || "판매 품목"} 재고 배분 내역
                       </caption>
-                      <thead className="bg-[#f7faf6] text-[#435047]">
+                      <thead className="bg-muted text-[#435047]">
                         <tr>
                           <th scope="col" className="px-3 py-2 font-semibold">
                             난 묶음 정보
@@ -239,7 +239,7 @@ export function SalesSlipItemEditor({
                             <td className="px-3 py-3 text-[#526158]">
                               {allocation.locationLabel}
                             </td>
-                            <td className="px-3 py-3 text-[#66736a] tabular-nums">
+                            <td className="px-3 py-3 text-muted-foreground tabular-nums">
                               {allocation.availableQuantity.toLocaleString()}
                             </td>
                             <td className="px-3 py-3">
@@ -253,7 +253,7 @@ export function SalesSlipItemEditor({
                                   min={0}
                                   disabled={disabled}
                                   value={allocation.quantity}
-                                  className="min-h-10 w-full rounded-md border border-input bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:bg-[#f5f7f3]"
+                                  className="min-h-10 w-full rounded-md border border-input bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:bg-muted"
                                   onChange={(event) =>
                                     onAllocationChange(
                                       index,
@@ -270,7 +270,7 @@ export function SalesSlipItemEditor({
                       </tbody>
                     </table>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[#d9e3db] px-3 py-4 text-center lg:flex-col lg:border-t-0 lg:border-l">
+                  <div className="flex flex-wrap items-center justify-center gap-3 border-t border-border px-3 py-4 text-center lg:flex-col lg:border-t-0 lg:border-l">
                     <p className="text-sm text-[#526158]">배분 합계</p>
                     <p
                       className={`text-xl font-bold tabular-nums ${allocationMatched ? "text-[#10783a]" : "text-[#c65a11]"}`}
@@ -291,7 +291,7 @@ export function SalesSlipItemEditor({
           disabled={disabled}
           aria-label="제거"
           title="품목 제거"
-          className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-r-md border-l border-[#e5ebe6] bg-[#fafcf9] text-[#6a766e] hover:bg-[#fff1ec] hover:text-[#b43b24] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-r-md border-l border-[#e5ebe6] bg-muted text-muted-foreground hover:bg-destructive-soft hover:text-[#b43b24] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
           onClick={() => onRemove(index)}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />

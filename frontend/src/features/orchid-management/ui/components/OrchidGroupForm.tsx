@@ -348,7 +348,7 @@ export default function OrchidGroupForm({
             className={`mb-px h-[34px] rounded-md border px-3 text-xs font-semibold transition ${
               rangePickActive
                 ? "border-primary bg-primary text-white"
-                : "border-input bg-white text-[#36513d] hover:bg-[#f3f8f2]"
+                : "border-input bg-white text-[#36513d] hover:bg-secondary"
             }`}
             disabled={saving || (mode === "EDIT" && !activeZone)}
             type="button"

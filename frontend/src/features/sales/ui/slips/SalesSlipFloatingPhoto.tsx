@@ -204,7 +204,7 @@ export function SalesSlipFloatingPhoto({
         alt="잘라낸 전표 미리보기"
         width={600}
         height={800}
-        className="h-44 w-full rounded bg-[#f7faf6] object-contain"
+        className="h-44 w-full rounded bg-muted object-contain"
       />
       <p className="mt-1 text-center text-[11px] text-[#526158]">
         클릭하여 확대 · 드래그하여 이동

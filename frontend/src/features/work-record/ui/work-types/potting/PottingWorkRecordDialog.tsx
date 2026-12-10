@@ -106,7 +106,7 @@ export function PottingWorkRecordDialog({
         <header className="flex items-end justify-between border-b p-2">
           <div className="flex gap-2">
             <h3 className="font-bold text-foreground">포트 작업 결과 입력</h3>
-            <p className="mt-1 text-xs text-[#6a766e]">
+            <p className="mt-1 text-xs text-muted-foreground">
               모든 결과 입력을 완료한 뒤 작업 기록을 저장합니다.
             </p>
           </div>
@@ -124,7 +124,7 @@ export function PottingWorkRecordDialog({
                 <section
                   className={
                     group.candidates.length > 1
-                      ? "rounded-lg border border-[#dfe5df] p-4"
+                      ? "rounded-lg border border-border p-4"
                       : undefined
                   }
                   key={candidate.id}
@@ -181,7 +181,7 @@ export function PottingWorkRecordDialog({
         </div>
         <footer className="border-t bg-white p-2">
           {error ? (
-            <p className="mb-3 rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+            <p className="mb-3 rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
               {error}
             </p>
           ) : null}

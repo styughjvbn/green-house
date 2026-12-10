@@ -177,7 +177,7 @@ export function PottingExecutionForm({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-bold text-[#27332b]">결과 난 묶음</p>
-            <p className="text-xs font-normal text-[#6a766e]">
+            <p className="text-xs font-normal text-muted-foreground">
               생성 수량 합계 {resultQuantityTotal(rows).toLocaleString()}개
             </p>
           </div>
@@ -202,7 +202,7 @@ export function PottingExecutionForm({
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 난 묶음 추가
           </button>
         </div>
-        <div className="grid gap-3 rounded-md border border-[#dfe7dd] bg-white p-3 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
           <FormField label="전체 결과 화분 크기">
             <NativeSelect
               className="h-9"
@@ -243,7 +243,7 @@ export function PottingExecutionForm({
           </FormField>
         </div>
         {rows.map((row, index) => (
-          <section key={row.key} className="rounded-md border bg-[#f8faf7] p-3">
+          <section key={row.key} className="rounded-md border bg-muted p-3">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-xs font-bold">결과 {index + 1}</p>
               {rows.length > 1 ? (
@@ -330,7 +330,7 @@ export function PottingExecutionForm({
         />
       </label>
       {error ? (
-        <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e] md:col-span-2">
+        <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e] md:col-span-2">
           {error}
         </p>
       ) : null}

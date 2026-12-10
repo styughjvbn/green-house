@@ -20,7 +20,7 @@ export function SalesSlipSourceRegions({
   const [ratio, setRatio] = useState(1);
   return (
     <div
-      className="relative mx-auto max-w-full overflow-hidden rounded border border-[#d5e1d8] bg-[#f4f7f3]"
+      className="relative mx-auto max-w-full overflow-hidden rounded border border-[#d5e1d8] bg-muted"
       style={{ width: `min(100%, ${400 * ratio}px)`, aspectRatio: ratio }}
     >
       <SalesSlipPhotoViewer

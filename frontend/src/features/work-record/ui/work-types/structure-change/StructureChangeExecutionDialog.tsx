@@ -116,7 +116,7 @@ export function StructureChangeExecutionDialog({
               ? `${operation.workType} 작업 결과 입력`
               : `${operation.workType} 실행 회차 등록`}
           </h3>
-          <p className="text-xs text-[#6a766e]">
+          <p className="text-xs text-muted-foreground">
             {movement
               ? "이동하지 않을 수량을 먼저 선별 폐기한 뒤, 남은 수량을 지정한 위치로 이동합니다."
               : recordMode
@@ -172,7 +172,7 @@ export function StructureChangeExecutionDialog({
             value={form.completedDate}
             onChange={form.setCompletedDate}
           />
-          <div className="rounded-md bg-[#f4f7f3] px-3 py-2 text-sm text-[#526057]">
+          <div className="rounded-md bg-muted px-3 py-2 text-sm text-[#526057]">
             {movement ? "선별 대상" : "투입"} {form.totalInput}분 ·{` `}
             {quantityDifferenceLabel} {quantityDifferenceValue}분 ·{` `}
             {movement ? "실제 이동" : "결과"} {form.totalResult}분 (자동 계산)
@@ -212,7 +212,7 @@ export function StructureChangeExecutionDialog({
           </section>
         ) : null}
         {form.error ? (
-          <p className="rounded-md bg-[#fff1ec] p-3 text-sm text-[#9b341e]">
+          <p className="rounded-md bg-destructive-soft p-3 text-sm text-[#9b341e]">
             {form.error}
           </p>
         ) : null}

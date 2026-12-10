@@ -73,7 +73,7 @@ export function StructureChangeResultFields({
           <p className="text-sm font-bold">
             {movement ? "이동 대상과 위치" : "결과 난 묶음"}
           </p>
-          <p className="mt-0.5 text-xs text-[#6a766e]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {movement
               ? "이동할 수량과 위치를 지정하세요. 선별 대상과 이동 수량의 차이는 이동 후 잔여 난 폐기 작업으로 기록됩니다."
               : "원본별 속성·수량·현재 배치를 기본값으로 추론했습니다."}
@@ -89,7 +89,7 @@ export function StructureChangeResultFields({
         </button>
       </div>
       {!movement ? (
-        <div className="grid gap-2 rounded-md border border-[#dfe7dd] bg-white p-3 sm:grid-cols-2">
+        <div className="grid gap-2 rounded-md border border-border bg-white p-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-[#435047]">
             전체 결과 화분 크기
             <select
@@ -161,7 +161,7 @@ function ResultRowFields({
   onRemove: () => void;
 }) {
   return (
-    <section className="rounded-md border bg-[#f8faf7] p-3">
+    <section className="rounded-md border bg-muted p-3">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-bold">
           {operation.workTypeCode === "MOVEMENT"

@@ -35,7 +35,7 @@ const labels: Record<DirectChangeInput["operation"], string> = {
   ARRIVAL_CANCEL: "도착 취소 정정",
 };
 const buttonClass =
-  "rounded-md border border-[#d9e0d8] bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
+  "rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50";
 type Action =
   | { type: "PRICE_ADJUSTMENT" | "RETURN" }
   | { type: "CANCEL"; change: DirectChangeHistory };
@@ -627,7 +627,7 @@ function DirectSaleChangeForm({
         <label className="block text-sm font-semibold">
           사유
           <textarea
-            className="mt-1 min-h-20 w-full rounded-md border border-[#d9e0d8] p-2 text-sm"
+            className="mt-1 min-h-20 w-full rounded-md border border-border p-2 text-sm"
             required
             maxLength={500}
             value={reason}

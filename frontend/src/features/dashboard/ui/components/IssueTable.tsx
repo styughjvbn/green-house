@@ -18,7 +18,7 @@ export function IssueTable({ houses }: { houses: HouseStatusSummary[] }) {
       }
     >
       <table className="w-full text-sm">
-        <thead className="border-y border-border-subtle text-left text-[#6a766e]">
+        <thead className="border-y border-border-subtle text-left text-muted-foreground">
           <tr>
             <th className="py-2 font-semibold">위치</th>
             <th className="py-2 font-semibold">내용</th>
@@ -33,7 +33,7 @@ export function IssueTable({ houses }: { houses: HouseStatusSummary[] }) {
               </td>
               <td className="py-2">확인 필요 {house.warningCount}건</td>
               <td className="py-2">
-                <span className="rounded-md bg-[#fff1d6] px-2 py-1 text-xs font-bold text-[#d88400]">
+                <span className="rounded-md bg-warning-soft px-2 py-1 text-xs font-bold text-[#d88400]">
                   주의
                 </span>
               </td>

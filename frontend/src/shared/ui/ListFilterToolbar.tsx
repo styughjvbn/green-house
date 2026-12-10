@@ -108,7 +108,7 @@ export function ListFilterToolbar({
               (keyword.length > 0 || appliedKeyword.length > 0) ? (
                 <button
                   aria-label="검색어 조건 해제"
-                  className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#657168] hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
+                  className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-neutral hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
                   type="button"
                   onClick={() => {
                     onClearKeyword();

@@ -34,13 +34,15 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f8f5] px-4">
+    <main className="flex min-h-screen items-center justify-center bg-muted px-4">
       <section className="w-full max-w-sm rounded-lg border border-[#d7ddd4] bg-white p-6 shadow-sm">
         <div className="flex items-center gap-3">
           <Image src="/flower.png" alt="Logo" width={44} height={44} />
           <div>
             <h1 className="text-xl font-semibold text-[#123524]">농장</h1>
-            <p className="mt-1 text-sm text-[#68746b]">관리 시스템 로그인</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              관리 시스템 로그인
+            </p>
           </div>
         </div>
 
@@ -48,7 +50,7 @@ export function LoginPage() {
           <label className="block text-sm font-medium text-[#26352c]">
             계정
             <input
-              className="mt-2 w-full rounded-md border border-[#cfd8cf] px-3 py-2 text-base outline-none focus:border-[#0f8f45] focus:ring-2 focus:ring-[#dcefe1]"
+              className="mt-2 w-full rounded-md border border-input px-3 py-2 text-base outline-none focus:border-[#0f8f45] focus:ring-2 focus:ring-[#dcefe1]"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
@@ -58,7 +60,7 @@ export function LoginPage() {
           <label className="block text-sm font-medium text-[#26352c]">
             비밀번호
             <input
-              className="mt-2 w-full rounded-md border border-[#cfd8cf] px-3 py-2 text-base outline-none focus:border-[#0f8f45] focus:ring-2 focus:ring-[#dcefe1]"
+              className="mt-2 w-full rounded-md border border-input px-3 py-2 text-base outline-none focus:border-[#0f8f45] focus:ring-2 focus:ring-[#dcefe1]"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -67,7 +69,7 @@ export function LoginPage() {
           </label>
 
           {errorMessage ? (
-            <p className="rounded-md bg-[#fff1f1] px-3 py-2 text-sm text-[#b42318]">
+            <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-[#b42318]">
               {errorMessage}
             </p>
           ) : null}

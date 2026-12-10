@@ -20,7 +20,7 @@ export default function VisibleBedCountSelector({
           className={`border-r px-2.5 text-xs font-semibold last:border-r-0 ${
             value === count
               ? "bg-[#246df2] text-white"
-              : "bg-white text-[#435047] hover:bg-[#f0f5ee]"
+              : "bg-white text-[#435047] hover:bg-secondary"
           }`}
           type="button"
           onClick={() => onChange(count)}

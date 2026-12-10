@@ -32,7 +32,7 @@ export default function SelectedOrchidGroupsInfo({
 
   return (
     <section
-      className="flex h-[70px] items-center gap-3 rounded-md border border-[#b8d8bf] bg-[#f7fbf7] px-2.5 py-2 shadow-sm"
+      className="flex h-[70px] items-center gap-3 rounded-md border border-[#b8d8bf] bg-muted px-2.5 py-2 shadow-sm"
       data-testid="multi-selection-info"
     >
       <div className="flex shrink-0 items-center gap-2">
@@ -57,14 +57,14 @@ export default function SelectedOrchidGroupsInfo({
                 <p className="text-xs font-bold text-[#26352b]">
                   {orchidGroup.varietyName} · {orchidGroup.quantity}분
                 </p>
-                <p className="text-[10px] text-[#6a766e]">
+                <p className="text-[10px] text-muted-foreground">
                   {orchidGroup.houseNumber}동 {orchidGroup.physicalBedNumber}
                   다이 {orchidGroup.bedZoneName}
                 </p>
               </div>
               <button
                 aria-label={`${orchidGroup.varietyName} 선택 해제`}
-                className="rounded p-0.5 text-[#77857c] hover:bg-[#eef3ed] hover:text-[#26352b]"
+                className="rounded p-0.5 text-[#77857c] hover:bg-secondary hover:text-[#26352b]"
                 onClick={() => onRemove(orchidGroup.id)}
                 type="button"
               >
@@ -74,7 +74,7 @@ export default function SelectedOrchidGroupsInfo({
           ))}
         </div>
       ) : (
-        <p className="min-w-0 flex-1 truncate text-xs text-[#667169]">
+        <p className="min-w-0 flex-1 truncate text-xs text-neutral">
           목록이나 지도에서 난 묶음을 선택하세요.
         </p>
       )}
@@ -82,7 +82,7 @@ export default function SelectedOrchidGroupsInfo({
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           aria-label="작업 추가"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-[#f5f7f3] disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
           disabled={orchidGroups.length === 0}
           onClick={onCreateWork}
           title="작업 추가"
@@ -102,7 +102,7 @@ export default function SelectedOrchidGroupsInfo({
             aria-label="더보기"
             aria-expanded={moreMenuOpen}
             aria-haspopup="menu"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-[#f5f7f3]"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-muted"
             onClick={() => setMoreMenuOpen((current) => !current)}
             title="더보기"
             type="button"
@@ -166,7 +166,7 @@ function BulkActionMenuItem({
     <button
       className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
         destructive ? "text-[#b42318]" : "text-foreground-subtle"
-      } ${disabled ? "" : "cursor-pointer hover:bg-[#f5f7f3]"}`}
+      } ${disabled ? "" : "cursor-pointer hover:bg-muted"}`}
       disabled={disabled}
       onClick={onClick}
       role="menuitem"

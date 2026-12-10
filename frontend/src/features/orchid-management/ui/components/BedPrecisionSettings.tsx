@@ -96,9 +96,9 @@ export default function BedPrecisionSettings({
           type="button"
           onClick={() => setExpanded((value) => !value)}
         >
-          <Settings2 className="h-4 w-4 shrink-0 text-[#16843d]" />
+          <Settings2 className="h-4 w-4 shrink-0 text-success" />
           <span className="text-sm font-bold">다이 정밀 설정</span>
-          <span className="truncate text-xs text-[#6a766e]">
+          <span className="truncate text-xs text-muted-foreground">
             {zone.name} / 규칙 {profile?.capacities.length ?? 0}개
           </span>
           {expanded ? (
@@ -145,7 +145,7 @@ export default function BedPrecisionSettings({
       {expanded ? (
         <div className="border-t border-[#e3e8e3] p-3">
           {loading ? (
-            <p className="text-xs text-[#6a766e]">불러오는 중...</p>
+            <p className="text-xs text-muted-foreground">불러오는 중...</p>
           ) : null}
           <div className="space-y-2">
             {current?.capacities.map((capacity, index) => (
@@ -183,7 +183,7 @@ export default function BedPrecisionSettings({
           </div>
           {editing ? (
             <button
-              className="mt-3 flex items-center gap-1 rounded-md border border-dashed border-[#9fc9a8] px-3 py-2 text-xs font-semibold text-[#16843d]"
+              className="mt-3 flex items-center gap-1 rounded-md border border-dashed border-[#9fc9a8] px-3 py-2 text-xs font-semibold text-success"
               type="button"
               onClick={() =>
                 setDraft((currentDraft) =>
@@ -204,7 +204,7 @@ export default function BedPrecisionSettings({
             </button>
           ) : null}
           {error ? (
-            <p className="mt-3 rounded bg-[#fff1ec] p-2 text-xs text-[#9b341e]">
+            <p className="mt-3 rounded bg-destructive-soft p-2 text-xs text-[#9b341e]">
               {error}
             </p>
           ) : null}

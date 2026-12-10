@@ -152,11 +152,13 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-md border border-[#dce2dc] bg-white p-4 shadow-sm">
+    <section className="min-w-0 rounded-md border border-border bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold">{title}</h2>
         {action ? (
-          <span className="shrink-0 text-[10px] text-[#68746d]">{action}</span>
+          <span className="shrink-0 text-[10px] text-muted-foreground">
+            {action}
+          </span>
         ) : null}
       </div>
       {children}
