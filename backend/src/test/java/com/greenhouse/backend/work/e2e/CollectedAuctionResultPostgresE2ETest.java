@@ -356,11 +356,11 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
                             rule.market(),
                             rule.inheritMemo(),
                             rule.readMemoVariety(),
-                            rule.maxRounds(),
                             rule.gradeOrder(),
                             rule.ignoredPrintedGrades()))
                 .toList(),
-            old.printedNamesAllowMemo());
+            old.printedNamesAllowMemo(),
+            old.maxRounds());
     var updated = matchingRules.update(command);
     assertThatThrownBy(() -> matchingRules.update(command)).isInstanceOf(ConflictException.class);
     assertThatThrownBy(() -> autoMatch.autoMatch("tester", old.version()))

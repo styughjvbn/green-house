@@ -53,8 +53,8 @@ final class AuctionMatchEvidence {
     }
   }
 
-  int maxRounds(String market) {
-    return rules.forMarket(market).maxRounds();
+  int maxRounds() {
+    return rules.maxRounds();
   }
 
   String variety(String value) {

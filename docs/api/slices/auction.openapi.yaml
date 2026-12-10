@@ -1571,6 +1571,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MarketRule'
+        maxRounds:
+          type: integer
+          format: int32
         memoAliases:
           type: array
           items:
@@ -2320,9 +2323,6 @@ components:
           type: boolean
         market:
           type: string
-        maxRounds:
-          type: integer
-          format: int32
         readMemoVariety:
           type: boolean
     MarketSettings:
@@ -2353,11 +2353,6 @@ components:
         market:
           type: string
           minLength: 1
-        maxRounds:
-          type: integer
-          format: int32
-          maximum: 30
-          minimum: 1
         readMemoVariety:
           type: boolean
       required:
@@ -2774,6 +2769,11 @@ components:
             $ref: '#/components/schemas/MarketSettings'
           maxItems: 2
           minItems: 2
+        maxRounds:
+          type: integer
+          format: int32
+          maximum: 30
+          minimum: 1
         memoAliases:
           type: array
           items:

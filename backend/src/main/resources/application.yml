@@ -105,7 +105,6 @@ sales:
     round-failure:
       enabled: ${SALES_AUCTION_ROUND_FAILURE_ENABLED:false}
       cron: ${SALES_AUCTION_ROUND_FAILURE_CRON:0 0 7 * * *}
-      max-rounds: ${SALES_AUCTION_ROUND_FAILURE_MAX_ROUNDS:6}
     fax:
       jdbc-url: ${SALES_AUCTION_FAX_JDBC_URL:}
       username: ${SALES_AUCTION_FAX_USERNAME:}

@@ -3125,8 +3125,6 @@ export interface components {
             ignoredPrintedGrades: string[];
             inheritMemo?: boolean;
             market: string;
-            /** Format: int32 */
-            maxRounds?: number;
             readMemoVariety?: boolean;
         };
         MemoRule: {
@@ -3140,6 +3138,8 @@ export interface components {
                 [key: string]: string;
             };
             markets: components["schemas"]["MarketSettings"][];
+            /** Format: int32 */
+            maxRounds?: number;
             memoAliases: components["schemas"]["MemoRule"][];
             printedNamesAllowMemo: string[];
             varietyAliases: {
@@ -3157,6 +3157,8 @@ export interface components {
                 [key: string]: string;
             };
             markets?: components["schemas"]["MarketRule"][];
+            /** Format: int32 */
+            maxRounds?: number;
             memoAliases?: components["schemas"]["MemoAlias"][];
             printedNamesAllowMemo?: string[];
             varietyAliases?: {
@@ -3170,8 +3172,6 @@ export interface components {
             ignoredPrintedGrades?: string[];
             inheritMemo?: boolean;
             market?: string;
-            /** Format: int32 */
-            maxRounds?: number;
             readMemoVariety?: boolean;
         };
         MemoAlias: {

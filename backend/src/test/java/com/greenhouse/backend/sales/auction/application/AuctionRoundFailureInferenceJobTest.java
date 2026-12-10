@@ -10,6 +10,7 @@ import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi;
 import com.greenhouse.backend.sales.api.partner.BusinessPartnerQueryApi.Identity;
 import com.greenhouse.backend.sales.api.partner.PartnerType;
 import com.greenhouse.backend.sales.auction.application.AuctionRoundFailureInferenceService.Round;
+import com.greenhouse.backend.sales.auction.domain.matching.AuctionMatchingRules;
 import com.greenhouse.backend.sales.auction.repository.AtAuctionObservationRepository;
 import com.greenhouse.backend.sales.auction.repository.AtAuctionObservationRepository.AuctionDay;
 import com.greenhouse.backend.sales.auction.repository.AuctionAttemptRepository;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -72,10 +74,15 @@ class AuctionRoundFailureInferenceJobTest {
     var service = mock(AuctionRoundFailureInferenceService.class);
     var failing = new Round(1L, TODAY.minusDays(4), TODAY.minusDays(10));
     var next = new Round(1L, TODAY.minusDays(1), TODAY.minusDays(7));
-    when(service.pendingRounds(6)).thenReturn(List.of(failing, next));
+    var rules = mock(AuctionMatchingRulesService.class);
+    // The job takes the round limit from the active matching rules shared with matching.
+    when(rules.current())
+        .thenReturn(
+            new AuctionMatchingRules(1, Map.of(), Map.of(), List.of(), List.of(), Set.of(), 4));
+    when(service.pendingRounds(4)).thenReturn(List.of(failing, next));
     when(service.infer(failing)).thenThrow(new IllegalStateException("lock timeout"));
 
-    new AuctionRoundFailureInferenceJob(service, 6).infer();
+    new AuctionRoundFailureInferenceJob(service, rules).infer();
 
     verify(service).infer(next);
   }
@@ -87,7 +94,9 @@ class AuctionRoundFailureInferenceJobTest {
             .withUserConfiguration(AuctionRoundFailureInferenceConfiguration.class)
             .withBean(
                 AuctionRoundFailureInferenceService.class,
-                () -> mock(AuctionRoundFailureInferenceService.class));
+                () -> mock(AuctionRoundFailureInferenceService.class))
+            .withBean(
+                AuctionMatchingRulesService.class, () -> mock(AuctionMatchingRulesService.class));
     runner.run(
         context -> assertThat(context).doesNotHaveBean(AuctionRoundFailureInferenceJob.class));
     runner
@@ -96,9 +105,5 @@ class AuctionRoundFailureInferenceJobTest {
     runner
         .withPropertyValues("sales.auction.round-failure.enabled=true")
         .run(context -> assertThat(context).hasSingleBean(AuctionRoundFailureInferenceJob.class));
-    runner
-        .withPropertyValues(
-            "sales.auction.round-failure.enabled=true", "sales.auction.round-failure.max-rounds=0")
-        .run(context -> assertThat(context).hasFailed());
   }
 }

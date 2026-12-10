@@ -103,7 +103,6 @@ function RulesForm({ rules }: { rules: Rules }) {
           market: market.market ?? "",
           inheritMemo: fields.has(`inherit-${index}`),
           readMemoVariety: fields.has(`read-${index}`),
-          maxRounds: Number(fields.get(`rounds-${index}`)),
           gradeOrder,
           ignoredPrintedGrades: String(fields.get(`ignore-${index}`))
             .split(",")
@@ -119,6 +118,7 @@ function RulesForm({ rules }: { rules: Rules }) {
         memoAliases: memoAliases(String(fields.get("memos"))),
         markets,
         printedNamesAllowMemo: lines(String(fields.get("printed"))),
+        maxRounds: Number(fields.get("rounds")),
       });
     } catch (error) {
       setMessage(
@@ -183,6 +183,21 @@ function RulesForm({ rules }: { rules: Rules }) {
             defaultValue={(rules.printedNamesAllowMemo ?? []).join("\n")}
           />
         </label>
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">경매 회차 상한</span>
+          <span className="block text-[#5c6a60]">
+            모든 경매장의 매칭 후보와 유찰 추정에 함께 적용합니다.
+          </span>
+          <input
+            className={inputClass}
+            type="number"
+            min={1}
+            max={30}
+            name="rounds"
+            defaultValue={rules.maxRounds}
+            required
+          />
+        </label>
         <div className="grid gap-4 lg:grid-cols-2">
           {rules.markets?.map((market, index) => (
             <fieldset
@@ -205,18 +220,6 @@ function RulesForm({ rules }: { rules: Rules }) {
                   defaultChecked={market.readMemoVariety}
                 />{" "}
                 메모에서 품종 찾기
-              </label>
-              <label className="block">
-                경매 회차 상한
-                <input
-                  className={inputClass}
-                  type="number"
-                  min={1}
-                  max={30}
-                  name={`rounds-${index}`}
-                  defaultValue={market.maxRounds}
-                  required
-                />
               </label>
               <label className="block">
                 규격 열 우선순위

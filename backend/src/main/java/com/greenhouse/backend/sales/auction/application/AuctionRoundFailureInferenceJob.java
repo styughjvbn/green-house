@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 class AuctionRoundFailureInferenceJob {
 
   private final AuctionRoundFailureInferenceService inference;
-  private final int maxRounds;
+  private final AuctionMatchingRulesService rules;
 
   @Scheduled(
       cron = "${sales.auction.round-failure.cron:0 0 7 * * *}",
@@ -17,7 +17,8 @@ class AuctionRoundFailureInferenceJob {
       scheduler = "auctionRoundFailureScheduler")
   public void infer() {
     int inferred = 0;
-    for (var round : inference.pendingRounds(maxRounds)) {
+    // Matching and inference share the round limit, so a lot leaves both at the same round.
+    for (var round : inference.pendingRounds(rules.current().maxRounds())) {
       if (Thread.currentThread().isInterrupted()) return;
       try {
         inferred += inference.infer(round);

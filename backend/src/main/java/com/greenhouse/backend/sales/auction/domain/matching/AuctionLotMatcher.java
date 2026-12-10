@@ -342,7 +342,7 @@ public final class AuctionLotMatcher {
       AuctionMatchEvidence evidence) {
     if (row.dispatch() != null && row.dispatch().isAfter(row.date())) return List.of();
     var result = new ArrayList<Candidate>();
-    int maxRounds = evidence.maxRounds(row.venue());
+    int maxRounds = evidence.maxRounds();
     for (Lot lot : lots) {
       long auctionGap = ChronoUnit.DAYS.between(lot.shipmentDate(), row.date());
       if (auctionGap < 1 || auctionGap > MAX_SHIPMENT_AGE_DAYS) continue;

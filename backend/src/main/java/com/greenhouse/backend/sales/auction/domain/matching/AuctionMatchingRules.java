@@ -12,7 +12,8 @@ public record AuctionMatchingRules(
     Map<String, String> genusAliases,
     List<MemoAlias> memoAliases,
     List<MarketRule> markets,
-    Set<String> printedNamesAllowMemo) {
+    Set<String> printedNamesAllowMemo,
+    int maxRounds) {
 
   public enum GradeField {
     VARIETY_SUFFIX,
@@ -25,7 +26,6 @@ public record AuctionMatchingRules(
       String market,
       boolean inheritMemo,
       boolean readMemoVariety,
-      int maxRounds,
       List<GradeField> gradeOrder,
       Set<String> ignoredPrintedGrades) {}
 
@@ -48,6 +48,7 @@ public record AuctionMatchingRules(
   }
 
   public AuctionMatchingRules {
+    if (maxRounds < 1) throw new IllegalArgumentException("maxRounds must be positive");
     varietyAliases = Map.copyOf(varietyAliases);
     genusAliases = Map.copyOf(genusAliases);
     memoAliases = List.copyOf(memoAliases);

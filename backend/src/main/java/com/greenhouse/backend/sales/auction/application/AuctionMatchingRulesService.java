@@ -37,13 +37,13 @@ public class AuctionMatchingRulesService {
           Map<@NotBlank @Size(max = 150) String, @NotBlank @Size(max = 150) String> genusAliases,
       @NotNull @Size(max = 200) List<@NotNull @Valid MemoRule> memoAliases,
       @NotNull @Size(min = 2, max = 2) List<@NotNull @Valid MarketSettings> markets,
-      @NotNull @Size(max = 300) Set<@NotBlank @Size(max = 150) String> printedNamesAllowMemo) {}
+      @NotNull @Size(max = 300) Set<@NotBlank @Size(max = 150) String> printedNamesAllowMemo,
+      @Min(1) @Max(30) int maxRounds) {}
 
   public record MarketSettings(
       @NotBlank String market,
       boolean inheritMemo,
       boolean readMemoVariety,
-      @Min(1) @Max(30) int maxRounds,
       @NotNull @Size(min = 1, max = 4) List<@NotNull GradeField> gradeOrder,
       @NotNull @Size(max = 5) Set<@NotBlank @Size(max = 10) String> ignoredPrintedGrades) {}
 
@@ -96,7 +96,6 @@ public class AuctionMatchingRulesService {
                       name,
                       market.inheritMemo(),
                       market.readMemoVariety(),
-                      market.maxRounds(),
                       List.copyOf(market.gradeOrder()),
                       Set.copyOf(market.ignoredPrintedGrades()));
                 })
@@ -108,7 +107,8 @@ public class AuctionMatchingRulesService {
             request.genusAliases(),
             memoAliases,
             markets,
-            request.printedNamesAllowMemo());
+            request.printedNamesAllowMemo(),
+            request.maxRounds());
     if (!repository.append(updated))
       throw new ConflictException(
           "AUCTION_MATCHING_RULES_CHANGED", "매칭 규칙이 변경됐습니다. 최신 규칙을 다시 확인해주세요.");
