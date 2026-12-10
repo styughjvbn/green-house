@@ -16,8 +16,11 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -27,6 +30,21 @@ import org.springframework.data.domain.Pageable;
 public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepositoryCustom {
 
   private final JPAQueryFactory queryFactory;
+  private final EntityManager entityManager;
+
+  @Override
+  public Optional<AuctionShipmentLot> findRefreshedForUpdateById(Long id) {
+    // Lock only the lot root; a shipment fetch graph would also introduce parent row locks.
+    var lot =
+        queryFactory
+            .selectFrom(auctionShipmentLot)
+            .where(auctionShipmentLot.id.eq(id))
+            .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+            .fetchOne();
+    if (lot == null) return Optional.empty();
+    entityManager.refresh(lot, LockModeType.PESSIMISTIC_WRITE);
+    return Optional.of(lot);
+  }
 
   @Override
   public List<AuctionShipmentLot> findMatchingLots(
