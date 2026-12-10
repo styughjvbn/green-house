@@ -8,6 +8,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/primitives/dialog";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
 
 type ResultLineForm = {
   key: string;
@@ -151,7 +153,7 @@ export function AuctionResultDialog({
           }
         }}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
               출하 품목 #{lot.id}
@@ -343,7 +345,7 @@ export function AuctionResultDialog({
                 취소
               </button>
               <button
-                className="h-9 rounded-md bg-[#159447] px-4 text-sm font-bold text-white disabled:opacity-50"
+                className="h-9 rounded-md bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
                 type="submit"
                 disabled={loading || !resultDate}
               >
@@ -381,15 +383,14 @@ function InputField({
   min?: number;
 }) {
   return (
-    <label className="text-xs font-semibold text-[#5b675f]">
-      {label}
-      <input
-        className="mt-1 h-9 w-full rounded-md border border-[#d9e0d8] bg-white px-3 text-sm"
+    <FormField label={label}>
+      <Input
+        className="h-9"
         type={type}
         min={min}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </FormField>
   );
 }

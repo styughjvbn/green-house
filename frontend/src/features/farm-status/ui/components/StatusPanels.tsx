@@ -8,6 +8,7 @@ import type {
 } from "@/entities/farm/types";
 import { hasHouseWarning, selectionTitle } from "../../lib/farmStatusView";
 import type { SelectedFarmStatusOrchidGroup } from "../../model/types";
+import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 export function SelectionSummaryPanel({
   selection,
@@ -60,7 +61,7 @@ export function SelectionSummaryPanel({
           type="button"
         >
           <p className="text-[10px] font-semibold text-[#7a877e]">최근 작업</p>
-          <p className="mt-0.5 text-xs font-semibold text-[#17251b]">
+          <p className="mt-0.5 text-xs font-semibold text-foreground">
             {selectedHouse?.latestWorkDate ?? "없음"}
           </p>
         </button>
@@ -92,7 +93,7 @@ function SelectedOrchidDetail({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-[#718078]">선택한 난 묶음</p>
-          <h3 className="mt-1 text-lg font-bold text-[#17251b]">
+          <h3 className="mt-1 text-lg font-bold text-foreground">
             {selectedOrchidGroup.varietyName}
           </h3>
           {selectedOrchidGroup.genus ? (
@@ -101,7 +102,7 @@ function SelectedOrchidDetail({
             </p>
           ) : null}
         </div>
-        <StatusBadge status={selectedOrchidGroup.status} />
+        <HouseStatusBadge status={selectedOrchidGroup.status} />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
@@ -182,7 +183,7 @@ function OrchidGroupList({
                   #{index + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#17251b]">
+                  <p className="truncate text-sm font-semibold text-foreground">
                     {item.varietyName}
                   </p>
                   <p className="mt-1 text-xs text-[#5e6a61]">
@@ -293,8 +294,8 @@ export function RecentWorkSummary({ compact = false }: { compact?: boolean }) {
       <h2
         className={
           compact
-            ? "text-sm font-semibold text-[#17251b]"
-            : "text-lg font-semibold text-[#17251b]"
+            ? "text-sm font-semibold text-foreground"
+            : "text-lg font-semibold text-foreground"
         }
       >
         최근 작업 요약
@@ -337,7 +338,7 @@ function PanelMetric({
     <div className="border-r border-[#edf1ea] px-2 py-2 last:border-r-0">
       <p className="text-[10px] font-semibold text-[#7a877e]">{label}</p>
       <p
-        className={`mt-0.5 font-semibold text-[#17251b] ${compact ? "text-xs" : "text-base"}`}
+        className={`mt-0.5 font-semibold text-foreground ${compact ? "text-xs" : "text-base"}`}
       >
         {value}
       </p>
@@ -345,13 +346,14 @@ function PanelMetric({
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const isNormal = status === "정상";
+function HouseStatusBadge({ status }: { status: string }) {
   return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isNormal ? "bg-[#e8f7e8] text-[#16853b]" : "bg-[#fff0df] text-[#c15b10]"}`}
+    <StatusBadge
+      shape="pill"
+      size="compact"
+      tone={status === "정상" ? "green" : "orange"}
     >
       {status}
-    </span>
+    </StatusBadge>
   );
 }

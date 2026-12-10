@@ -1,5 +1,9 @@
 import { useId, type ReactNode } from "react";
 import { ReviewBadge, ReviewField, type InputReview } from "./InputReview";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Label } from "@/shared/ui/primitives/label";
+import { cn } from "@/shared/lib/cn";
 
 export function TextField({
   disabled = false,
@@ -30,15 +34,15 @@ export function TextField({
       disabled={disabled}
       className="block w-full"
     >
-      <label htmlFor={id} className="text-sm font-semibold text-[#435047]">
+      <Label htmlFor={id} className="text-sm">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
         {review ? <ReviewBadge /> : null}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         aria-describedby={`${id}-review`}
-        className={`mt-1 min-h-10 w-full min-w-0 rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#159447] disabled:bg-[#f5f7f3] ${review ? "border-amber-500 bg-amber-50" : "border-[#cfd8cc] bg-white"}`}
+        className={cn("mt-1", review && "border-amber-500 bg-amber-50")}
         disabled={disabled}
         maxLength={maxLength}
         min={type === "number" ? (min ?? 0) : undefined}
@@ -76,22 +80,22 @@ export function SelectField({
       disabled={disabled}
       className="block"
     >
-      <label htmlFor={id} className="text-sm font-semibold text-[#435047]">
+      <Label htmlFor={id} className="text-sm">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
         {review ? <ReviewBadge /> : null}
-      </label>
-      <select
+      </Label>
+      <NativeSelect
         id={id}
         aria-describedby={`${id}-review`}
         required={required}
-        className={`mt-1 min-h-10 w-full min-w-0 rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#159447] disabled:bg-[#f5f7f3] ${review ? "border-amber-500 bg-amber-50" : "border-[#cfd8cc] bg-white"}`}
+        className={cn("mt-1", review && "border-amber-500 bg-amber-50")}
         disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
         {children}
-      </select>
+      </NativeSelect>
     </ReviewField>
   );
 }

@@ -6,6 +6,11 @@ import { transitionWorkOperationTarget } from "../../../api/workRecordApi";
 import { useRuntimeContext } from "@/shared/runtime/RuntimeContext";
 import type { WorkExecutionDialogProps } from "../../../model/operation/workExecution";
 import { TextField } from "../../common/FormFields";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function DiscardExecutionDialog({
   operation,
@@ -73,22 +78,23 @@ export function DiscardExecutionDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="w-full max-w-lg rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="폐기 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] max-w-lg rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">폐기 결과 입력</DialogTitle>
         <header className="flex items-start justify-between border-b p-4">
           <div>
             <p className="text-sm font-semibold text-[#9b341e]">폐기 결과</p>
-            <h2 className="mt-1 text-xl font-semibold text-[#17251b]">
+            <h2 className="mt-1 text-xl font-semibold text-foreground">
               {source?.varietyName ?? target.varietyName}
             </h2>
             <p className="mt-1 text-sm text-[#5c6a60]">
@@ -137,7 +143,7 @@ export function DiscardExecutionDialog({
               폐기 사유
             </span>
             <textarea
-              className="mt-1 min-h-24 w-full rounded-md border border-[#cfd8cc] px-3 py-2 text-sm"
+              className="mt-1 min-h-24 w-full rounded-md border border-input px-3 py-2 text-sm"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
@@ -155,7 +161,7 @@ export function DiscardExecutionDialog({
 
         <footer className="flex justify-end gap-2 border-t p-4">
           <button
-            className="rounded-md border border-[#cfd8cc] px-4 py-2 text-sm font-semibold"
+            className="rounded-md border border-input px-4 py-2 text-sm font-semibold"
             type="button"
             onClick={onClose}
           >
@@ -170,7 +176,7 @@ export function DiscardExecutionDialog({
             {saving ? "처리 중" : "폐기 결과 저장"}
           </button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
+
 type TextFieldProps = {
   disabled?: boolean;
   label: string;
@@ -22,10 +25,8 @@ export function TextField({
   value,
 }: TextFieldProps) {
   return (
-    <label className="block">
-      <span className="text-sm font-semibold text-[#435047]">{label}</span>
-      <input
-        className="mt-1 w-full rounded-md border border-[#cfd8cc] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-[#f1f4f0] disabled:text-[#6a766e]"
+    <FormField className="text-sm" label={label}>
+      <Input
         disabled={disabled}
         max={max}
         required={required}
@@ -36,6 +37,6 @@ export function TextField({
           if (selectOnFocus) event.currentTarget.select();
         }}
       />
-    </label>
+    </FormField>
   );
 }

@@ -4,6 +4,7 @@ import { AlertTriangle, Info, TrendingUp } from "lucide-react";
 import type { AnalyticsSlipSummary, SalesInsight } from "../../model/types";
 import { Panel } from "./AnalyticsCharts";
 import { formatWon } from "./AnalyticsSummary";
+import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 export function SlipTable({
   title,
@@ -120,7 +121,7 @@ export function InsightsPanel({ items }: { items: SalesInsight[] }) {
 function insightTone(tone: SalesInsight["tone"]) {
   return (
     {
-      green: "bg-[#eaf7ed] text-[#159447]",
+      green: "bg-[#eaf7ed] text-primary",
       red: "bg-[#fff0f1] text-[#e04251]",
       orange: "bg-[#fff6e5] text-[#d48a16]",
       blue: "bg-[#edf5ff] text-[#347fd4]",
@@ -143,10 +144,11 @@ function PaymentBadge({ status }: { status: string }) {
   const paid = ["PAID", "입금완료", "입금 완료"].includes(status);
   const partial = status.includes("부분");
   return (
-    <span
-      className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${paid ? "border-[#bce2c5] bg-[#edf8ef] text-[#18833d]" : partial ? "border-[#f1d799] bg-[#fff8e6] text-[#ae7412]" : "border-[#f1c0c5] bg-[#fff0f1] text-[#d93e4d]"}`}
+    <StatusBadge
+      size="compact"
+      tone={paid ? "green" : partial ? "orange" : "red"}
     >
       {status}
-    </span>
+    </StatusBadge>
   );
 }

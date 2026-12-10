@@ -1,6 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
 
 export default function TextField({
   disabled = false,
@@ -26,10 +29,9 @@ export default function TextField({
   value: string;
 }) {
   return (
-    <label className="block">
-      <span className="text-sm font-semibold text-[#435047]">{label}</span>
-      <input
-        className="w-full rounded-md border border-[#cfd8cc] px-2 py-1 text-sm disabled:bg-[#f2f4f1] disabled:text-[#879087]"
+    <FormField className="text-sm" label={label}>
+      <Input
+        className="h-9 px-2"
         disabled={disabled}
         max={type === "number" ? max : undefined}
         min={type === "number" ? (min ?? 0) : undefined}
@@ -40,7 +42,7 @@ export default function TextField({
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </FormField>
   );
 }
 
@@ -56,15 +58,14 @@ export function SelectField({
   value: string;
 }) {
   return (
-    <label className="block">
-      <span className="text-sm font-semibold text-[#435047]">{label}</span>
-      <select
-        className="w-full rounded-md border border-[#cfd8cc] px-2 py-1 text-sm"
+    <FormField className="text-sm" label={label}>
+      <NativeSelect
+        className="h-9 px-2"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
         {children}
-      </select>
-    </label>
+      </NativeSelect>
+    </FormField>
   );
 }

@@ -1,6 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 import type {
   House,
   OrchidGroup,
@@ -141,85 +146,101 @@ export function StructureChangeWorkRecordDialog({
   }));
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] bg-black/45"
-      role="presentation"
-      onMouseDown={() => {
-        if (!isDirty) onClose();
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      {groups.map((group) => (
-        <StructureChangeExecutionDialog
-          active={group.key === activeKey}
-          closeAfterSubmit={false}
-          embedded
-          houses={houses}
-          orchidGroups={orchidGroups}
-          key={group.key}
-          operation={{
-            id: 0,
-            plannedStartDate: baseOperation.plannedStartDate,
-            targets: group.targets,
-            title: baseOperation.title,
-            worker: baseOperation.worker,
-            workType: `${workType.name} · ${group.varietyName}`,
-            workTypeCode: workType.code,
-          }}
-          recordMode
-          hiddenOtherVarietySourceIds={groups.flatMap((relatedGroup) => {
-            if (relatedGroup.key === group.key) return [];
-            return configuredSourceIds(
-              relatedGroup,
-              resultRowsByGroup.get(relatedGroup.key) ?? [],
-            );
-          })}
-          otherVarietyReferences={groups.flatMap(
-            (relatedGroup): FarmPlacementReference[] => {
+      <DialogContent
+        aria-describedby={undefined}
+        className="inset-0 z-[1301] h-full w-full max-w-none translate-x-0 translate-y-0 bg-transparent shadow-none"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault();
+        }}
+        onMouseDown={() => {
+          // Panes stop propagation, so this only fires for the backdrop area.
+          if (!isDirty) onClose();
+        }}
+      >
+        <DialogTitle className="sr-only">
+          {workType.name} 작업 결과 입력
+        </DialogTitle>
+        {groups.map((group) => (
+          <StructureChangeExecutionDialog
+            active={group.key === activeKey}
+            closeAfterSubmit={false}
+            embedded
+            houses={houses}
+            orchidGroups={orchidGroups}
+            key={group.key}
+            operation={{
+              id: 0,
+              plannedStartDate: baseOperation.plannedStartDate,
+              targets: group.targets,
+              title: baseOperation.title,
+              worker: baseOperation.worker,
+              workType: `${workType.name} · ${group.varietyName}`,
+              workTypeCode: workType.code,
+            }}
+            recordMode
+            hiddenOtherVarietySourceIds={groups.flatMap((relatedGroup) => {
               if (relatedGroup.key === group.key) return [];
-              return otherVarietyPlacementReferences(
+              return configuredSourceIds(
                 relatedGroup,
                 resultRowsByGroup.get(relatedGroup.key) ?? [],
-                orchidGroups,
               );
-            },
-          )}
-          recordNavigation={{
-            activeKey,
-            allCompleted: records.size === groups.length,
-            items: navigationItems,
-            saving,
-            onSave: saveAll,
-            onSelect: setActiveKey,
-          }}
-          onClose={requestClose}
-          onRecordDirty={() => {
-            setIsDirty(true);
-            setRecords((current) => {
-              if (!current.has(group.key)) return current;
-              const next = new Map(current);
-              next.delete(group.key);
-              return next;
-            });
-          }}
-          onResultRowsChange={(rows) => {
-            setResultRowsByGroup((current) => {
-              if (current.get(group.key) === rows) return current;
-              const next = new Map(current);
-              next.set(group.key, rows);
-              return next;
-            });
-          }}
-          onSubmitRecord={async (execution) => {
-            setIsDirty(true);
-            setRecords((current) => {
-              const next = new Map(current);
-              next.set(group.key, buildRecord(group, execution));
-              return next;
-            });
-          }}
-        />
-      ))}
-    </div>
+            })}
+            otherVarietyReferences={groups.flatMap(
+              (relatedGroup): FarmPlacementReference[] => {
+                if (relatedGroup.key === group.key) return [];
+                return otherVarietyPlacementReferences(
+                  relatedGroup,
+                  resultRowsByGroup.get(relatedGroup.key) ?? [],
+                  orchidGroups,
+                );
+              },
+            )}
+            recordNavigation={{
+              activeKey,
+              allCompleted: records.size === groups.length,
+              items: navigationItems,
+              saving,
+              onSave: saveAll,
+              onSelect: setActiveKey,
+            }}
+            onClose={requestClose}
+            onRecordDirty={() => {
+              setIsDirty(true);
+              setRecords((current) => {
+                if (!current.has(group.key)) return current;
+                const next = new Map(current);
+                next.delete(group.key);
+                return next;
+              });
+            }}
+            onResultRowsChange={(rows) => {
+              setResultRowsByGroup((current) => {
+                if (current.get(group.key) === rows) return current;
+                const next = new Map(current);
+                next.set(group.key, rows);
+                return next;
+              });
+            }}
+            onSubmitRecord={async (execution) => {
+              setIsDirty(true);
+              setRecords((current) => {
+                const next = new Map(current);
+                next.set(group.key, buildRecord(group, execution));
+                return next;
+              });
+            }}
+          />
+        ))}
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { FarmPlacementSelection } from "@/entities/farm/model/placement";
 import { FarmPlacementField } from "@/entities/farm/ui/FarmPlacementPicker";
@@ -14,8 +14,9 @@ import {
 } from "../api/salesApi";
 import { buildAuctionArrivalInput } from "../lib/auctionArrivalPayload";
 import type { DirectReturnArrivalPayload } from "../api/directChangeTypes";
-const inputClass =
-  "mt-1 h-10 w-full rounded-md border border-[#d7ddd8] bg-white px-3 text-sm";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { FormField } from "@/shared/ui/FormField";
 export function SalesReturnArrivalForm({
   pendingQuantity,
   saving,
@@ -116,7 +117,7 @@ export function SalesReturnArrivalForm({
           />
           이미 재고에 반영됨 · 기록만 등록
         </label>
-        <p className="text-xs text-[#68756c]">
+        <p className="text-xs text-muted-foreground">
           {recordOnly
             ? "도착 이력만 남기며 농장 재고를 변경하지 않습니다."
             : "선택한 구역에 새 난 묶음을 생성합니다."}
@@ -128,18 +129,16 @@ export function SalesReturnArrivalForm({
           기록합니다.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="실제 도착일">
-            <input
-              className={inputClass}
+          <FormField label="실제 도착일">
+            <Input
               type="date"
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
-          </Field>
-          <Field label="도착 수량">
-            <input
-              className={inputClass}
+          </FormField>
+          <FormField label="도착 수량">
+            <Input
               type="number"
               required
               min={1}
@@ -148,12 +147,11 @@ export function SalesReturnArrivalForm({
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
             />
-          </Field>
+          </FormField>
           {!recordOnly ? (
             <>
-              <Field label="반환품 품종">
-                <select
-                  className={inputClass}
+              <FormField label="반환품 품종">
+                <NativeSelect
                   required
                   value={varietyId}
                   onChange={(e) => setVarietyId(e.target.value)}
@@ -164,44 +162,41 @@ export function SalesReturnArrivalForm({
                       {variety.genus} · {variety.name}
                     </option>
                   ))}
-                </select>
-              </Field>
-              <Field label="반환품 상태">
-                <select
-                  className={inputClass}
+                </NativeSelect>
+              </FormField>
+              <FormField label="반환품 상태">
+                <NativeSelect
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                 >
                   {["정상", "주의", "이상"].map((value) => (
                     <option key={value}>{value}</option>
                   ))}
-                </select>
-              </Field>
+                </NativeSelect>
+              </FormField>
               <PotSizeField value={potSize} onChange={setPotSize} />
-              <Field label="년생">
-                <input
-                  className={inputClass}
+              <FormField label="년생">
+                <Input
                   type="number"
                   min={0}
                   step={1}
                   value={ageYear}
                   onChange={(e) => setAgeYear(e.target.value)}
                 />
-              </Field>
+              </FormField>
               <PlacementTypeField
                 value={placementType}
                 onChange={setPlacementType}
               />
-              <Field label="트레이 수 (선택)">
-                <input
-                  className={inputClass}
+              <FormField label="트레이 수 (선택)">
+                <Input
                   type="number"
                   min={0}
                   step={1}
                   value={trayCount}
                   onChange={(e) => setTrayCount(e.target.value)}
                 />
-              </Field>
+              </FormField>
             </>
           ) : null}
         </div>
@@ -215,24 +210,19 @@ export function SalesReturnArrivalForm({
                 dialogTitle="반환품 배치 칸 선택"
               />
             ) : null}
-            <Field label="반환품 메모 (선택)">
-              <input
-                className={inputClass}
-                value={memo}
-                onChange={(e) => setMemo(e.target.value)}
-              />
-            </Field>
+            <FormField label="반환품 메모 (선택)">
+              <Input value={memo} onChange={(e) => setMemo(e.target.value)} />
+            </FormField>
           </>
         ) : null}
 
-        <Field label="담당자 (선택)">
-          <input
-            className={inputClass}
+        <FormField label="담당자 (선택)">
+          <Input
             maxLength={100}
             value={worker}
             onChange={(e) => setWorker(e.target.value)}
           />
-        </Field>
+        </FormField>
       </fieldset>
       {!recordOnly && (houses.isPending || varieties.isPending) ? (
         <p role="status">품종과 농장 배치를 불러오는 중입니다.</p>
@@ -268,19 +258,11 @@ export function SalesReturnArrivalForm({
         <button
           type="submit"
           disabled={disabled}
-          className="rounded bg-[#159447] px-4 py-2 font-bold text-white disabled:opacity-50"
+          className="rounded bg-primary px-4 py-2 font-bold text-white disabled:opacity-50"
         >
           {saving ? "저장 중…" : "실제 도착 저장"}
         </button>
       </div>
     </form>
-  );
-}
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-xs font-semibold text-[#425047]">
-      {label}
-      {children}
-    </label>
   );
 }

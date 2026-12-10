@@ -11,6 +11,11 @@ import { WorkRecordVarietyNavigation } from "@/shared/ui/WorkRecordVarietyNaviga
 import { createUuid } from "@/shared/lib/id";
 import type { InboundPottingExecutionPayload } from "../../../api/workRecordApi";
 import type { InboundPottingCandidate } from "../../../model/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function PottingWorkRecordDialog({
   candidates,
@@ -82,23 +87,25 @@ export function PottingWorkRecordDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={() => {
-        if (!isDirty) onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="포트 작업 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault();
+        }}
       >
+        <DialogTitle className="sr-only">포트 작업 결과 입력</DialogTitle>
         <header className="flex items-end justify-between border-b p-2">
           <div className="flex gap-2">
-            <h3 className="font-bold text-[#17251b]">포트 작업 결과 입력</h3>
+            <h3 className="font-bold text-foreground">포트 작업 결과 입력</h3>
             <p className="mt-1 text-xs text-[#6a766e]">
               모든 결과 입력을 완료한 뒤 작업 기록을 저장합니다.
             </p>
@@ -186,7 +193,7 @@ export function PottingWorkRecordDialog({
             />
             {activeGroup?.candidates.map((candidate, index) => (
               <button
-                className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 disabled={saving}
                 form={`potting-record-${candidate.id}`}
                 key={candidate.id}
@@ -215,8 +222,8 @@ export function PottingWorkRecordDialog({
             </button>
           </div>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

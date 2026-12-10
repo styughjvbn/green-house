@@ -195,7 +195,6 @@ button:disabled {
   }
 
   .sales-slip-print-dialog,
-  .sales-slip-print-dialog > section,
   .sales-slip-print-preview {
     max-height: none !important;
     overflow: visible !important;
@@ -205,6 +204,7 @@ button:disabled {
     display: block !important;
     position: static !important;
     padding: 0 !important;
+    transform: none !important;
   }
 
   .sales-slip-print-preview {

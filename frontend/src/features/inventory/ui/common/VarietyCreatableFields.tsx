@@ -3,7 +3,7 @@
 import type { CSSObjectWithLabel, SingleValue } from "react-select";
 import CreatableSelect from "react-select/creatable";
 import type { Variety } from "../../model/types";
-import { Field } from "./InventoryPrimitives";
+import { FormField } from "@/shared/ui/FormField";
 
 type SelectOption = {
   label: string;
@@ -36,7 +36,7 @@ export function VarietyCreatableFields({
 
   return (
     <>
-      <Field label={genusLabel}>
+      <FormField label={genusLabel}>
         <CreatableSelect<SelectOption, false>
           formatCreateLabel={(value) => `"${value}" 추가`}
           isClearable
@@ -48,8 +48,8 @@ export function VarietyCreatableFields({
           onChange={(option) => onGenusChange(readOptionValue(option))}
           onCreateOption={(value) => onGenusChange(value.trim())}
         />
-      </Field>
-      <Field label={nameLabel}>
+      </FormField>
+      <FormField label={nameLabel}>
         <CreatableSelect<SelectOption, false>
           formatCreateLabel={(value) => `"${value}" 추가`}
           isClearable
@@ -61,7 +61,7 @@ export function VarietyCreatableFields({
           onChange={(option) => onNameChange(readOptionValue(option))}
           onCreateOption={(value) => onNameChange(value.trim())}
         />
-      </Field>
+      </FormField>
     </>
   );
 }

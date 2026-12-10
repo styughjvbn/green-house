@@ -14,6 +14,11 @@ import type {
   SalesSlip,
   SalesSlipItem,
 } from "@/entities/farm/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function SalesSlipPrintDialog({
   salesSlip,
@@ -38,24 +43,6 @@ export function SalesSlipPrintDialog({
   const [settingsLoading, setSettingsLoading] = useState(
     salesSlip.salesType === "AUCTION",
   );
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
 
   useEffect(() => {
     if (salesSlip.salesType !== "AUCTION") return;
@@ -85,18 +72,19 @@ export function SalesSlipPrintDialog({
   }, [salesSlip.partner.id, salesSlip.salesType]);
 
   return (
-    <div
-      className="sales-slip-print-dialog fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col rounded-md bg-[#f4f6f3] shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="판매 전표 인쇄 미리보기"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="sales-slip-print-dialog z-[1001] flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col rounded-md bg-[#f4f6f3] shadow-xl"
+        overlayClassName="z-[1000] bg-black/35"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">판매 전표 인쇄 미리보기</DialogTitle>
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#d7ddd4] bg-white p-4">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">A5 출력</p>
@@ -108,7 +96,7 @@ export function SalesSlipPrintDialog({
           </div>
           <div className="flex items-center gap-2">
             <button
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-[#159447] px-4 text-sm font-semibold text-white hover:bg-[#117c3b] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-[#117c3b] disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               disabled={
                 settingsLoading || commercialLoading || !!commercialError
@@ -191,7 +179,7 @@ export function SalesSlipPrintDialog({
               현재 거래금액을 불러오는 중입니다.
             </div>
           ) : settingsLoading ? (
-            <div className="mx-auto flex min-h-[210mm] w-[148mm] items-center justify-center bg-white text-sm font-semibold text-[#68756c] shadow-sm">
+            <div className="mx-auto flex min-h-[210mm] w-[148mm] items-center justify-center bg-white text-sm font-semibold text-muted-foreground shadow-sm">
               경매장 인쇄 기본값을 불러오는 중입니다.
             </div>
           ) : salesSlip.salesType === "AUCTION" &&
@@ -208,8 +196,8 @@ export function SalesSlipPrintDialog({
             />
           )}
         </div>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -326,7 +314,7 @@ function StandardSalesSlipPrintSheet({
       ) : null}
 
       <section className="mt-5 grid grid-cols-[1fr_190px] gap-4">
-        <div className="rounded-md border border-[#cfd8cc] p-3 text-sm">
+        <div className="rounded-md border border-input p-3 text-sm">
           <p className="font-bold">메모</p>
           <p className="mt-2 min-h-[46px] whitespace-pre-wrap text-[#405148]">
             {salesSlip.memo ?? "-"}
@@ -347,7 +335,7 @@ function StandardSalesSlipPrintSheet({
           label="출고·출하"
           value={salesDispatchLabel(salesSlip.salesStatus, salesSlip.salesType)}
         />
-        <div className="rounded-md border border-[#cfd8cc] p-3 text-center">
+        <div className="rounded-md border border-input p-3 text-center">
           <p className="font-bold">확인</p>
           <p className="mt-8 border-t border-[#1f2a24] pt-2">서명</p>
         </div>
@@ -558,7 +546,7 @@ function PrintInfoBox({
   value: string;
 }) {
   return (
-    <div className={`rounded-md border border-[#cfd8cc] p-3 ${className}`}>
+    <div className={`rounded-md border border-input p-3 ${className}`}>
       <p className="text-xs font-bold text-[#4d6755]">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>

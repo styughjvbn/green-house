@@ -14,6 +14,11 @@ import { WorkRecordResultDialog } from "./WorkRecordResultDialog";
 import { InboundPottingTargetDialog } from "./InboundPottingTargetDialog";
 import { WorkOperationPlanForm } from "./WorkOperationPlanForm";
 import { WorkTargetSelectionDialog } from "./WorkTargetSelectionDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function WorkOperationRegistrationDialog({
   presetOrchidGroupIds = [],
@@ -115,23 +120,25 @@ function WorkOperationRegistrationContent({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={() => {
-        if (!registration.isDirty) onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-md bg-[#f5fbf5] shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="작업 등록"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1001] flex max-h-[calc(100dvh-2rem)] max-w-6xl flex-col overflow-hidden rounded-md bg-[#f5fbf5] shadow-xl"
+        overlayClassName="z-[1000] bg-black/35"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (registration.isDirty) event.preventDefault();
+        }}
       >
+        <DialogTitle className="sr-only">작업 등록</DialogTitle>
         <header className="flex shrink-0 items-start justify-between border-b border-[#dbe8dc] bg-white px-5 py-3">
           <div className="flex items-end gap-3">
-            <h2 className="text-xl font-semibold text-[#17251b]">작업 등록</h2>
+            <h2 className="text-xl font-semibold text-foreground">작업 등록</h2>
             <p className="text-sm text-[#5c6a60]">
               완료된 작업을 기록하거나 기간을 정해 작업을 계획합니다.
             </p>
@@ -185,7 +192,7 @@ function WorkOperationRegistrationContent({
             onUpdateForm={registration.updateForm}
           />
         </div>
-      </section>
+      </DialogContent>
 
       {registration.targetSelectorOpen ? (
         registration.isInboundPotting ? (
@@ -223,7 +230,7 @@ function WorkOperationRegistrationContent({
           onSaved={registration.recordSaved}
         />
       ) : null}
-    </div>
+    </Dialog>
   );
 }
 
@@ -237,18 +244,19 @@ function WorkOperationRegistrationStatusDialog({
   onRetry: () => void;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        aria-label="작업 등록 정보"
-        aria-modal="true"
-        className="w-full max-w-sm rounded-md bg-white p-5 shadow-xl"
-        role="dialog"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1001] max-w-sm rounded-md bg-white p-5 shadow-xl"
+        overlayClassName="z-[1000] bg-black/35"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">작업 등록 정보</DialogTitle>
         <p className="text-sm font-semibold text-[#26352b]">
           {error
             ? "작업 등록 정보를 불러오지 못했습니다."
@@ -259,7 +267,7 @@ function WorkOperationRegistrationStatusDialog({
         ) : null}
         <div className="mt-4 flex justify-end gap-2">
           <button
-            className="rounded-md border border-[#cfd8cc] px-3 py-2 text-sm font-semibold text-[#435047]"
+            className="rounded-md border border-input px-3 py-2 text-sm font-semibold text-[#435047]"
             type="button"
             onClick={onClose}
           >
@@ -267,7 +275,7 @@ function WorkOperationRegistrationStatusDialog({
           </button>
           {error ? (
             <button
-              className="rounded-md bg-[#159447] px-3 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white"
               type="button"
               onClick={onRetry}
             >
@@ -275,7 +283,7 @@ function WorkOperationRegistrationStatusDialog({
             </button>
           ) : null}
         </div>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

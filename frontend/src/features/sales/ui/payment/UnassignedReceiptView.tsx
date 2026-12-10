@@ -36,8 +36,8 @@ import { salesQueryKeys } from "../../model/salesQueryKeys";
 import { type ReceiptRequest } from "../../lib/receiptRequest";
 
 import { paymentRequests as requests } from "../../model/paymentRequests";
-const inputClass =
-  "mt-1 h-10 w-full rounded border border-[#cfd8cc] bg-white px-3";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
 
 export function UnassignedReceiptView({
   dedicated = false,
@@ -212,19 +212,19 @@ function ReceiptPanel({
       >
         <label>
           수납 방법
-          <select
-            className={inputClass}
+          <NativeSelect
+            className="mt-1"
             value={method}
             onChange={(event) => setMethod(event.target.value)}
           >
             <option value="계좌이체">계좌이체</option>
             <option value="현금">현금</option>
-          </select>
+          </NativeSelect>
         </label>
         <label>
           수납액
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             type="number"
             min="1"
             max={Number.MAX_SAFE_INTEGER}
@@ -236,8 +236,8 @@ function ReceiptPanel({
         </label>
         <label>
           수납일
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             type="date"
             required
             value={date}
@@ -246,8 +246,8 @@ function ReceiptPanel({
         </label>
         <label>
           납부자
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             maxLength={100}
             value={depositor}
             onChange={(e) => setDepositor(e.target.value)}
@@ -255,8 +255,8 @@ function ReceiptPanel({
         </label>
         <label>
           메모
-          <input
-            className={inputClass}
+          <Input
+            className="mt-1"
             maxLength={1000}
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
@@ -507,7 +507,7 @@ function ReceiptPanel({
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[90vh] overflow-auto rounded-md border border-[#dfe5dc] p-5"
+          className="max-h-[90vh] overflow-auto rounded-md border border-border p-5"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const target = returnFocus.current;
@@ -543,8 +543,8 @@ function ReceiptPanel({
             <fieldset disabled={saving || !!pending} className="space-y-3">
               <label className="block">
                 정정일
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1"
                   type="date"
                   required
                   value={correctionDate}
@@ -553,8 +553,8 @@ function ReceiptPanel({
               </label>
               <label className="block">
                 정정 사유
-                <input
-                  className={inputClass}
+                <Input
+                  className="mt-1"
                   required
                   maxLength={1000}
                   value={reason}

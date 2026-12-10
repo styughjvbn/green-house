@@ -19,9 +19,8 @@ import {
   getBedZonePlacementProfile,
   saveBedZonePlacementProfile,
 } from "../../api/orchidManagementApi";
-
-const inputClass =
-  "h-8 min-w-0 rounded-md border border-[#d5ddd5] bg-white px-2 text-xs outline-none focus:border-[#159447]";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
 
 export default function BedPrecisionSettings({
   zone,
@@ -122,7 +121,7 @@ export default function BedPrecisionSettings({
                 취소
               </button>
               <button
-                className="flex items-center gap-1 rounded bg-[#159447] px-3 py-1.5 text-xs font-semibold text-white"
+                className="flex items-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-semibold text-white"
                 disabled={saving}
                 type="button"
                 onClick={() => void save()}
@@ -241,8 +240,8 @@ function CapacityEditor({
 
   return (
     <div className="grid gap-1 rounded border border-[#e5e9e5] bg-white p-2 md:grid-cols-[1.1fr_0.7fr_0.7fr_0.55fr_0.75fr_auto_auto]">
-      <select
-        className={`${inputClass} w-full`}
+      <NativeSelect
+        className="h-8 w-auto w-full px-2 text-xs"
         value={capacity.placementType}
         onChange={(event) =>
           onChange({ ...capacity, placementType: event.target.value })
@@ -255,9 +254,9 @@ function CapacityEditor({
         <option value="SINGLE_POT">단독 화분</option>
         <option value="HANGING">행잉</option>
         <option value="CUSTOM:기타">기타</option>
-      </select>
-      <select
-        className={inputClass}
+      </NativeSelect>
+      <NativeSelect
+        className="h-8 w-auto px-2 text-xs"
         value={capacity.potSize ?? ""}
         onChange={(event) =>
           onChange({ ...capacity, potSize: event.target.value || null })
@@ -268,9 +267,9 @@ function CapacityEditor({
             {option.label}
           </option>
         ))}
-      </select>
-      <select
-        className={inputClass}
+      </NativeSelect>
+      <NativeSelect
+        className="h-8 w-auto px-2 text-xs"
         value={capacity.capacityMode}
         onChange={(event) =>
           onChange({
@@ -284,9 +283,9 @@ function CapacityEditor({
         <option value="EXPANDED">확장</option>
         <option value="COMPRESSED">압축</option>
         <option value="TEMPORARY">임시</option>
-      </select>
-      <input
-        className={inputClass}
+      </NativeSelect>
+      <Input
+        className="h-8 w-auto px-2 text-xs"
         min={0}
         type="number"
         value={capacity.capacityValue}
@@ -294,8 +293,8 @@ function CapacityEditor({
           onChange({ ...capacity, capacityValue: Number(event.target.value) })
         }
       />
-      <input
-        className={inputClass}
+      <Input
+        className="h-8 w-auto px-2 text-xs"
         min={0}
         step="0.01"
         type="number"

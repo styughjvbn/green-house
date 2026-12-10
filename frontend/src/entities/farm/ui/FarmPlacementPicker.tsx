@@ -14,6 +14,13 @@ import { useFarmBedViewportCache } from "@/entities/farm/model/useFarmBedViewpor
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 type ResolvedZone = {
   house: House;
@@ -55,14 +62,14 @@ export function FarmPlacementField({
       <label className="space-y-1 text-xs font-semibold text-[#425047]">
         <span>{fieldLabel}</span>
         <button
-          className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[#d7ddd8] bg-white px-3 text-left text-sm font-semibold text-[#17251b] transition outline-none hover:border-[#159447] focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+          className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[#d7ddd8] bg-white px-3 text-left text-sm font-semibold text-foreground transition outline-none hover:border-primary focus:border-primary focus:ring-1 focus:ring-primary"
           type="button"
           onClick={() => setOpen(true)}
         >
           <span className={value ? "" : "text-[#7d887f]"}>
             {value?.label ?? buttonPlaceholder}
           </span>
-          <MapPin className="h-4 w-4 shrink-0 text-[#159447]" />
+          <MapPin className="h-4 w-4 shrink-0 text-primary" />
         </button>
       </label>
 
@@ -186,21 +193,22 @@ export function FarmPlacementPickerDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-md bg-white shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label={dialogTitle}
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[90vh] max-w-7xl flex-col overflow-hidden rounded-md bg-white shadow-xl"
+        overlayClassName="z-[1300] bg-black/35"
+        showCloseButton={false}
       >
+        <DialogTitle className="sr-only">{dialogTitle}</DialogTitle>
         <header className="flex items-center justify-between border-b border-[#e1e7df] px-4 py-2">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-[#17251b]">
+            <h2 className="text-base font-bold text-foreground">
               {dialogTitle}
             </h2>
             <p className="text-xs text-[#66736a]">{dialogDescription}</p>
@@ -288,7 +296,7 @@ export function FarmPlacementPickerDialog({
             취소
           </button>
           <button
-            className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!selected || hasOverlap || submitDisabled}
             type="button"
             onClick={() => {
@@ -306,8 +314,8 @@ export function FarmPlacementPickerDialog({
             {submitLabel}
           </button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -393,7 +401,7 @@ function FarmPlacementBedCarousel({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#66736a]">
-          <Legend color="bg-[#159447]" label="선택" />
+          <Legend color="bg-primary" label="선택" />
           {excludeOrchidGroupId != null ||
           excludeOrchidGroupIds.length > 0 ||
           referencePlacements.some((item) => item.kind === "SOURCE") ? (
@@ -421,7 +429,7 @@ function FarmPlacementBedCarousel({
         <div className="flex items-center gap-2">
           <select
             aria-label="동 이동"
-            className="h-8 rounded-md border border-[#d7ddd4] bg-white px-2 text-xs font-semibold text-[#344138]"
+            className="h-8 rounded-md border border-[#d7ddd4] bg-white px-2 text-xs font-semibold text-foreground-subtle"
             value={bedOrder[activeBedIndex]?.houseId ?? ""}
             onChange={(event) => {
               const nextHouseId = Number(event.target.value);
@@ -565,13 +573,13 @@ function ZonePreview({
   return (
     <div
       className={`overflow-hidden rounded-md border bg-white ${
-        selected
-          ? "border-[#159447] ring-2 ring-[#159447]/20"
-          : "border-[#dbe3d9]"
+        selected ? "border-primary ring-2 ring-primary/20" : "border-[#dbe3d9]"
       }`}
     >
       <div className="flex items-center justify-between border-b border-[#e7ece5] px-2 py-1.5">
-        <p className="truncate text-xs font-bold text-[#17251b]">{zone.name}</p>
+        <p className="truncate text-xs font-bold text-foreground">
+          {zone.name}
+        </p>
         <span className="text-[10px] font-semibold text-[#7b867f]">
           {zone.orchidGroups.length}묶음
         </span>
@@ -657,7 +665,7 @@ function ZonePreview({
                   referenceBorderClass || orchidGroupBorderClass
                 } ${
                   cellSelected
-                    ? "bg-[#159447] text-white"
+                    ? "bg-primary text-white"
                     : reference
                       ? reference.kind === "RESULT"
                         ? "bg-[#dcecff] text-[#20518f] hover:bg-[#c7e0ff]"
@@ -771,19 +779,15 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-semibold text-[#425047]">{label}</span>
-      <input
-        className={
-          "h-10 w-full rounded-md border border-[#d7ddd8] bg-white px-3 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
-        }
+    <FormField label={label}>
+      <Input
         max={max}
         min={min}
         type="number"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-    </label>
+    </FormField>
   );
 }
 

@@ -4,6 +4,11 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import type { OrchidGroup } from "@/entities/farm/types";
 import { TextField } from "../../common/FormFields";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 type DiscardResult = {
   orchidGroupId: number;
@@ -94,23 +99,25 @@ export function DiscardWorkRecordDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4"
-      role="presentation"
-      onMouseDown={() => {
-        if (!isDirty) onClose();
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose();
       }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="폐기 작업 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1301] flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+        overlayClassName="z-[1300] bg-black/45"
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault();
+        }}
       >
+        <DialogTitle className="sr-only">폐기 작업 결과 입력</DialogTitle>
         <header className="flex items-start justify-between border-b p-4">
           <div>
-            <h3 className="font-bold text-[#17251b]">폐기 작업 결과 입력</h3>
+            <h3 className="font-bold text-foreground">폐기 작업 결과 입력</h3>
             <p className="mt-1 text-xs text-[#6a766e]">
               선택한 모든 난 묶음의 폐기 수량과 사유를 입력하세요. 여러 품종은
               품종별 작업으로 나뉘어 저장됩니다.
@@ -213,7 +220,7 @@ export function DiscardWorkRecordDialog({
             {saving ? "처리 중" : "폐기 작업 기록 저장"}
           </button>
         </footer>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

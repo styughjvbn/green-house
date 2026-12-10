@@ -15,7 +15,11 @@ import {
 import { TabSplit, TabStack } from "@/shared/ui/TabLayout";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 import type { Material, MaterialPayload } from "../../model/types";
-import { DetailRow, Field, inputClass } from "../common/InventoryPrimitives";
+import { DetailRow } from "../common/InventoryPrimitives";
+import { Input } from "@/shared/ui/primitives/input";
+import { NativeSelect } from "@/shared/ui/primitives/native-select";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { FormField } from "@/shared/ui/FormField";
 
 export function MaterialView({
   toolbar,
@@ -201,9 +205,9 @@ export function MaterialView({
                 }}
               >
                 <DetailRow label="자재코드" value={selected.code} />
-                <Field label="종류">
-                  <select
-                    className={inputClass}
+                <FormField label="종류">
+                  <NativeSelect
+                    className="h-9"
                     value={form.category}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -216,11 +220,11 @@ export function MaterialView({
                     <option value="자재">자재</option>
                     <option value="농약">농약</option>
                     <option value="비료">비료</option>
-                  </select>
-                </Field>
-                <Field label="자재명">
-                  <input
-                    className={inputClass}
+                  </NativeSelect>
+                </FormField>
+                <FormField label="자재명">
+                  <Input
+                    className="h-9"
                     required
                     value={form.name}
                     onChange={(event) =>
@@ -230,10 +234,10 @@ export function MaterialView({
                       }))
                     }
                   />
-                </Field>
-                <Field label="제조사">
-                  <input
-                    className={inputClass}
+                </FormField>
+                <FormField label="제조사">
+                  <Input
+                    className="h-9"
                     value={form.manufacturer}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -242,10 +246,10 @@ export function MaterialView({
                       }))
                     }
                   />
-                </Field>
-                <Field label="규격/용량">
-                  <input
-                    className={inputClass}
+                </FormField>
+                <FormField label="규격/용량">
+                  <Input
+                    className="h-9"
                     value={form.specification}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -254,10 +258,10 @@ export function MaterialView({
                       }))
                     }
                   />
-                </Field>
-                <Field label="현재 수량">
-                  <input
-                    className={inputClass}
+                </FormField>
+                <FormField label="현재 수량">
+                  <Input
+                    className="h-9"
                     value={form.stockQuantity}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -266,10 +270,10 @@ export function MaterialView({
                       }))
                     }
                   />
-                </Field>
-                <Field label="보관 위치">
-                  <input
-                    className={inputClass}
+                </FormField>
+                <FormField label="보관 위치">
+                  <Input
+                    className="h-9"
                     value={form.storageLocation}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -278,11 +282,10 @@ export function MaterialView({
                       }))
                     }
                   />
-                </Field>
+                </FormField>
                 <label className="space-y-1 text-xs font-semibold text-[#425047]">
                   <span>사용 방법</span>
-                  <textarea
-                    className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+                  <Textarea
                     value={form.usage}
                     onChange={(event) =>
                       setForm((current) => ({
@@ -294,7 +297,7 @@ export function MaterialView({
                 </label>
                 <div className="flex justify-end">
                   <button
-                    className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
+                    className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
                     type="submit"
                   >
                     저장

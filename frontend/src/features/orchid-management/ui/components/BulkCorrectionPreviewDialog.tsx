@@ -1,6 +1,11 @@
 "use client";
 
-import { createPortal } from "react-dom";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 import type { OrchidGroup, VarietyOption } from "@/entities/farm/types";
 import type { OrchidGroupBatchUpdateItem } from "../../model/types";
 
@@ -23,25 +28,28 @@ export default function BulkCorrectionPreviewDialog({
 }) {
   const originals = new Map(orchidGroups.map((group) => [group.id, group]));
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
+  return (
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !saving) onCancel();
+      }}
     >
-      <section
-        aria-modal="true"
-        className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-lg bg-white p-4 shadow-xl"
-        role="dialog"
+      <DialogContent
+        className="flex max-h-[85vh] max-w-4xl flex-col rounded-lg p-4"
+        overlayClassName="bg-black/35"
+        showCloseButton={false}
+        onInteractOutside={(event) => event.preventDefault()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#17251b]">
+            <DialogTitle className="text-lg font-bold text-foreground">
               일괄 보정 대상 확인
-            </h2>
-            <p className="mt-1 text-sm text-[#5c6a60]">
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-sm text-[#5c6a60]">
               아래 {items.length}개 난 묶음의 변경값을 확인하고 다시 보정 저장을
               눌러주세요.
-            </p>
+            </DialogDescription>
             <p className="mt-1.5 text-xs font-bold text-[#a65d00]">
               주황색으로 표시된 값만 실제로 변경됩니다.
             </p>
@@ -124,16 +132,15 @@ export default function BulkCorrectionPreviewDialog({
           </p>
         ) : null}
         <button
-          className="mt-3 w-full rounded-md bg-[#159447] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className="mt-3 w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
           disabled={saving}
           onClick={() => void onConfirm()}
           type="button"
         >
           {saving ? "저장 중..." : "보정 저장"}
         </button>
-      </section>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
 

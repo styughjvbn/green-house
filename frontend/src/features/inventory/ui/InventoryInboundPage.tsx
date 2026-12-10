@@ -16,6 +16,11 @@ import {
 } from "./inbound/InboundDialogs";
 import { InboundFilters } from "./inbound/InboundFilters";
 import { InboundList } from "./inbound/InboundList";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 export function InventoryInboundPage() {
   const routeState = readInboundRouteState(useSearchParams());
@@ -196,19 +201,20 @@ function PlacementDataDialog({
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/30 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open={true}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <section
-        className="w-full max-w-sm rounded-md bg-white p-5 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="농장 배치 정보"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        aria-describedby={undefined}
+        className="z-[1201] max-w-sm rounded-md bg-white p-5 shadow-xl"
+        overlayClassName="z-[1200] bg-black/30"
+        showCloseButton={false}
       >
-        <h2 className="text-base font-bold text-[#17251b]">농장 배치 정보</h2>
+        <DialogTitle className="sr-only">농장 배치 정보</DialogTitle>
+        <h2 className="text-base font-bold text-foreground">농장 배치 정보</h2>
         <p className="mt-2 text-sm text-[#526057]">
           {error
             ? error
@@ -226,7 +232,7 @@ function PlacementDataDialog({
           </button>
           {error ? (
             <button
-              className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
               type="button"
               onClick={onRetry}
             >
@@ -234,7 +240,7 @@ function PlacementDataDialog({
             </button>
           ) : null}
         </div>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

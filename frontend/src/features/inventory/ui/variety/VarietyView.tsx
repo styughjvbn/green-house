@@ -16,9 +16,12 @@ import {
 import { TabSplit, TabStack } from "@/shared/ui/TabLayout";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 import type { Variety, VarietyPayload } from "../../model/types";
-import { DetailRow, Field, inputClass } from "../common/InventoryPrimitives";
+import { DetailRow } from "../common/InventoryPrimitives";
 import { ColorField } from "../common/ColorField";
 import { PotSizeInput } from "../common/PotSizeInput";
+import { Input } from "@/shared/ui/primitives/input";
+import { Textarea } from "@/shared/ui/primitives/textarea";
+import { FormField } from "@/shared/ui/FormField";
 
 export function VarietyView({
   toolbar,
@@ -230,7 +233,7 @@ export function VarietyView({
               }
             />
             <div className="grid gap-4 p-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <div className="flex aspect-square items-center justify-center rounded-md border border-[#d9e0d9] bg-[#eff7ed] text-[#159447]">
+              <div className="flex aspect-square items-center justify-center rounded-md border border-[#d9e0d9] bg-[#eff7ed] text-primary">
                 <span className="text-5xl">✿</span>
               </div>
               {editing ? (
@@ -246,9 +249,9 @@ export function VarietyView({
                   }}
                 >
                   <DetailRow label="품종코드" value={selected.code} />
-                  <Field label="속">
-                    <input
-                      className={inputClass}
+                  <FormField label="속">
+                    <Input
+                      className="h-9"
                       required
                       value={form.genus}
                       onChange={(event) =>
@@ -258,10 +261,10 @@ export function VarietyView({
                         }))
                       }
                     />
-                  </Field>
-                  <Field label="품종명">
-                    <input
-                      className={inputClass}
+                  </FormField>
+                  <FormField label="품종명">
+                    <Input
+                      className="h-9"
                       required
                       value={form.name}
                       onChange={(event) =>
@@ -271,10 +274,10 @@ export function VarietyView({
                         }))
                       }
                     />
-                  </Field>
-                  <Field label="별칭">
-                    <input
-                      className={inputClass}
+                  </FormField>
+                  <FormField label="별칭">
+                    <Input
+                      className="h-9"
                       value={form.alias}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -283,7 +286,7 @@ export function VarietyView({
                         }))
                       }
                     />
-                  </Field>
+                  </FormField>
                   <PotSizeInput
                     label="기본 화분 크기"
                     value={form.defaultPotSize}
@@ -302,8 +305,7 @@ export function VarietyView({
                   />
                   <label className="space-y-1 text-xs font-semibold text-[#425047]">
                     <span>특징/설명</span>
-                    <textarea
-                      className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+                    <Textarea
                       value={form.description}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -315,8 +317,7 @@ export function VarietyView({
                   </label>
                   <label className="space-y-1 text-xs font-semibold text-[#425047]">
                     <span>메모</span>
-                    <textarea
-                      className="min-h-20 w-full rounded-md border border-[#d7ddd8] bg-white px-3 py-2 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]"
+                    <Textarea
                       value={form.memo}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -328,7 +329,7 @@ export function VarietyView({
                   </label>
                   <div className="flex justify-end">
                     <button
-                      className="rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white"
+                      className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
                       type="submit"
                     >
                       저장
@@ -379,7 +380,7 @@ export function VarietyView({
             <div className="border-t border-[#dce2dc] px-4 py-3">
               <h3 className="text-xs font-bold">
                 연결된 난 묶음{" "}
-                <span className="text-[#159447]">
+                <span className="text-primary">
                   ({connectedGroupCountLabel ?? 0}개)
                 </span>
               </h3>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { OrchidGroup } from "@/entities/farm/types";
 import { Copy, Edit2, Trash2 } from "lucide-react";
+import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 export default function OrchidGroupList({
   compact,
@@ -77,7 +78,7 @@ export default function OrchidGroupList({
               <div
                 key={orchidGroup.id}
                 data-orchid-group-id={orchidGroup.id}
-                className={`cursor-pointer rounded-md border p-3 transition hover:border-[#159447] ${
+                className={`cursor-pointer rounded-md border p-3 transition hover:border-primary ${
                   selected
                     ? "border-[#b9d0ff] bg-[#f5f8ff] ring-1 ring-[#b9d0ff]/40"
                     : "border-[#e1e6df] bg-white"
@@ -99,11 +100,11 @@ export default function OrchidGroupList({
                             orchidGroup.status,
                           )}`}
                         />
-                        <p className="truncate text-sm font-bold text-[#17251b]">
+                        <p className="truncate text-sm font-bold text-foreground">
                           {orchidGroup.varietyName}
                         </p>
                       </div>
-                      <p className="mt-1 text-xs font-semibold text-[#344138]">
+                      <p className="mt-1 text-xs font-semibold text-foreground-subtle">
                         {orchidGroup.quantity}분
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-[#6a766e]">
@@ -121,7 +122,7 @@ export default function OrchidGroupList({
 
                   <div className="flex shrink-0 flex-col items-end gap-2.5">
                     <div className="flex items-center gap-1.5">
-                      <StatusBadge value={orchidGroup.status} />
+                      <OrchidStatusBadge value={orchidGroup.status} />
                       <IconAction
                         label="복사"
                         disabled={multiSelectEnabled}
@@ -173,7 +174,7 @@ export default function OrchidGroupList({
       ) : hasActiveSearch &&
         resultVisible &&
         displayedOrchidGroups.length === 0 ? (
-        <p className="rounded-md border border-[#e4e8e2] bg-[#f6f8f5] p-3 text-sm text-[#5c6a60]">
+        <p className="rounded-md border border-[#e4e8e2] bg-muted p-3 text-sm text-[#5c6a60]">
           {selectedSearchGroup
             ? "선택한 그룹에 포함된 난 묶음이 없습니다."
             : searchScope === "CURRENT_LIST"
@@ -199,7 +200,7 @@ function IconAction({
   return (
     <button
       aria-label={label}
-      className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dfe5dc] text-[#435047] disabled:opacity-40"
+      className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-[#435047] disabled:opacity-40"
       disabled={disabled}
       type="button"
       onClick={(event) => {
@@ -212,19 +213,15 @@ function IconAction({
   );
 }
 
-function StatusBadge({ value }: { value: string }) {
-  const className =
+function OrchidStatusBadge({ value }: { value: string }) {
+  const tone =
     value === "정상" || value === "판매 가능"
-      ? "bg-[#e6f7e8] text-[#159447]"
+      ? "green"
       : value.includes("주의")
-        ? "bg-[#fff1d6] text-[#d88400]"
-        : "bg-[#ffe7e7] text-[#d72d2d]";
+        ? "orange"
+        : "red";
 
-  return (
-    <span className={`rounded-md px-2 py-1 text-[11px] font-bold ${className}`}>
-      {value}
-    </span>
-  );
+  return <StatusBadge tone={tone}>{value}</StatusBadge>;
 }
 
 function formatOrchidMeta(orchidGroup: OrchidGroup) {
@@ -237,7 +234,7 @@ function formatOrchidMeta(orchidGroup: OrchidGroup) {
 }
 
 function getStatusDotClass(status: string) {
-  if (status === "정상" || status === "판매 가능") return "bg-[#159447]";
+  if (status === "정상" || status === "판매 가능") return "bg-primary";
   if (status.includes("주의")) return "bg-[#f59e0b]";
   return "bg-[#e52d2d]";
 }

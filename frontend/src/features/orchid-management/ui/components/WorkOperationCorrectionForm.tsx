@@ -10,6 +10,8 @@ import {
   createWorkOperationCorrection,
   getWorkOperationCorrections,
 } from "../../api/orchidManagementApi";
+import { FormField } from "@/shared/ui/FormField";
+import { Input } from "@/shared/ui/primitives/input";
 
 export default function WorkOperationCorrectionForm({
   originalWorkOperationId,
@@ -189,7 +191,7 @@ export default function WorkOperationCorrectionForm({
       </div>
 
       <div className="mt-3 rounded-md border border-[#ead9b9] bg-[#fffaf0] p-3 text-sm">
-        <p className="font-bold text-[#17251b]">{orchidGroup.varietyName}</p>
+        <p className="font-bold text-foreground">{orchidGroup.varietyName}</p>
         <p className="mt-1 text-xs text-[#5c6a60]">
           현재 {orchidGroup.quantity}분 · 상태 {orchidGroup.status} · 작업일{" "}
           {corrections?.originalOperation.plannedStartDate ?? "확인 중"} · 원본
@@ -357,7 +359,9 @@ export default function WorkOperationCorrectionForm({
 
       {showHistory ? (
         <div className="mt-4 border-t border-[#e1e6df] pt-3">
-          <p className="text-xs font-bold text-[#344138]">기존 보정 이력</p>
+          <p className="text-xs font-bold text-foreground-subtle">
+            기존 보정 이력
+          </p>
           {loading ? (
             <p className="mt-2 text-xs text-[#5c6a60]">확인 중</p>
           ) : corrections?.corrections.length ? (
@@ -365,9 +369,9 @@ export default function WorkOperationCorrectionForm({
               {corrections.corrections.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-md border border-[#dfe5dc] bg-[#fbfcfa] p-2 text-xs"
+                  className="rounded-md border border-border bg-[#fbfcfa] p-2 text-xs"
                 >
-                  <p className="font-bold text-[#17251b]">
+                  <p className="font-bold text-foreground">
                     보정 · {item.createdAt}
                     {item.worker ? ` · ${item.worker}` : ""}
                   </p>
@@ -416,15 +420,14 @@ function Field({
   required?: boolean;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   return (
-    <label className="block text-xs font-semibold text-[#435047]">
-      {label}
-      <input
+    <FormField label={label}>
+      <Input
         {...inputProps}
-        className="mt-1 w-full rounded-md border border-[#cbd5c9] bg-white px-2 py-1.5 text-sm"
+        className="h-9 px-2"
         required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </FormField>
   );
 }
