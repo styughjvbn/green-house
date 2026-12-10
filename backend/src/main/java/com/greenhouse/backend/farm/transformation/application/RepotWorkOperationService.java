@@ -7,8 +7,8 @@ import com.greenhouse.backend.farm.orchid.web.dto.OrchidGroupResponse;
 import com.greenhouse.backend.farm.transformation.web.dto.RepotWorkOperationRequest;
 import com.greenhouse.backend.farm.transformation.web.dto.RepotWorkOperationResponse;
 import com.greenhouse.backend.work.api.operation.ImmediateWorkExecutionApi;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import com.greenhouse.backend.work.api.operation.WorkOperationQueryApi;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +63,7 @@ public class RepotWorkOperationService {
     var operation =
         immediateWorkExecutionService.executeVarietyHistoryForTarget(
             normalizeRequired(request.idempotencyKey()),
-            WorkTypeDefinition.REPOT.name(),
+            SystemWorkTypeCode.REPOT.code(),
             sourceGroup.getVarietyName(),
             request.workDate(),
             normalize(request.worker()),
@@ -84,7 +84,7 @@ public class RepotWorkOperationService {
     var operation = queryService.get(operationId);
     var resultIds =
         immediateWorkExecutionService.getStructureChangeResultOrchidGroupIds(
-            operationId, WorkTypeDefinition.REPOT.name());
+            operationId, SystemWorkTypeCode.REPOT.code());
     var source =
         orchidGroupRepository
             .findDetailById(operation.sourceScopeId())
