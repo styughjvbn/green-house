@@ -43,5 +43,10 @@ public interface SalesMetricsApi {
       Long paidAmount,
       Long remainingAmount,
       String paymentStatus,
-      String salesStatus) {}
+      String salesStatus) {
+
+    public SalesPaymentCategory paymentCategory() {
+      return paymentStatus == null ? null : SalesPaymentCategory.fromStoredStatus(paymentStatus);
+    }
+  }
 }

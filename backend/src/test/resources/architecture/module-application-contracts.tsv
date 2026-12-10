@@ -128,6 +128,7 @@ METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$PartnerSales.un
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.id()
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.paidAmount()
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.partnerId()
+METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.paymentCategory()
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.paymentStatus()
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.remainingAmount()
 METHOD	com.greenhouse.backend.sales.api.document.SalesMetricsApi$SlipSummary.saleDate()
