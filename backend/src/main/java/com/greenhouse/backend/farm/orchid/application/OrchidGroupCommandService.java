@@ -143,14 +143,16 @@ public class OrchidGroupCommandService {
             .orElseThrow(() -> new NotFoundException("난 묶음을 찾을 수 없습니다."));
     OrchidGroupAuditSnapshot before = auditSupport.snapshot(orchidGroup);
     if (workUsageInspector.hasUncanceledReference(orchidGroupId)) {
-      throw new ConflictException("취소되지 않은 작업과 연결된 난 묶음은 생성 취소할 수 없습니다. 연결 작업을 먼저 취소해주세요.");
+      throw new ConflictException(
+          "ORCHID_GROUP_LINKED_TO_ACTIVE_WORK",
+          "취소되지 않은 작업과 연결된 난 묶음은 생성 취소할 수 없습니다. 연결 작업을 먼저 취소해주세요.");
     }
     usageInspectors.stream()
         .flatMap(inspector -> inspector.inspect(Set.of(orchidGroupId), null).stream())
         .findFirst()
         .ifPresent(
             usage -> {
-              throw new ConflictException(usage.message());
+              throw new ConflictException("ORCHID_GROUP_IN_USE_" + usage.code(), usage.message());
             });
     var command =
         new CancelOrchidGroupCreationMutationCommand(

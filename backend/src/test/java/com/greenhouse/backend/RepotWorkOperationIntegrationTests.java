@@ -297,7 +297,7 @@ class RepotWorkOperationIntegrationTests extends AbstractBackendIntegrationTest 
     mockMvc
         .perform(delete("/api/orchid-groups/{orchidGroupId}", resultId))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.error.code").value("CONFLICT"))
+        .andExpect(jsonPath("$.error.code").value("ORCHID_GROUP_LINKED_TO_ACTIVE_WORK"))
         .andExpect(
             jsonPath("$.error.message")
                 .value("취소되지 않은 작업과 연결된 난 묶음은 생성 취소할 수 없습니다. 연결 작업을 먼저 취소해주세요."));
