@@ -53,16 +53,20 @@ export function ShipmentLotPane({
 }) {
   const [search, setSearch] = useState("");
   const [waitingOnly, setWaitingOnly] = useState(false);
+  const [revealedSelection, setRevealedSelection] = useState<number | null>(
+    null,
+  );
   const { closed, toggleGroup } = navigation;
   const requestedScroll = useRef(selectedId);
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
     const lots = (group.lots ?? []).filter(
       (lot) =>
-        (!waitingOnly || (lot.waiting ?? 0) > 0) &&
-        searchKey(
-          `${group.slipId ?? group.shipmentId} ${lot.lotId} ${lot.variety} ${lot.genus} ${lot.grade ?? ""}`,
-        ).includes(query),
+        (lot.lotId === selectedId && lot.lotId === revealedSelection) ||
+        ((!waitingOnly || (lot.waiting ?? 0) > 0) &&
+          searchKey(
+            `${group.slipId ?? group.shipmentId} ${lot.lotId} ${lot.variety} ${lot.genus} ${lot.grade ?? ""}`,
+          ).includes(query)),
     );
     return lots.length ? [{ ...group, lots }] : [];
   });
@@ -70,7 +74,7 @@ export function ShipmentLotPane({
   const slipCount = shown.filter((group) => group.slipId != null).length;
   const withoutSlipCount = shown.length - slipCount;
   const visibleLots = shown.flatMap((group) =>
-    closed.has(String(group.shipmentId ?? 0))
+    closed.has(shipmentKey(group.shipmentDate ?? "", group.shipmentId ?? 0))
       ? []
       : group.lots.map((lot) => ({
           ...lot,
@@ -121,7 +125,10 @@ export function ShipmentLotPane({
               type="checkbox"
               className="accent-[#159447]"
               checked={waitingOnly}
-              onChange={(event) => setWaitingOnly(event.target.checked)}
+              onChange={(event) => {
+                setRevealedSelection(null);
+                setWaitingOnly(event.target.checked);
+              }}
             />
             대기만
           </label>
@@ -130,7 +137,10 @@ export function ShipmentLotPane({
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setRevealedSelection(null);
+              setSearch(event.target.value);
+            }}
             className={input}
             aria-label="출하 품목 검색"
             placeholder="품목 번호, 전표, 품종 검색"
@@ -174,19 +184,14 @@ export function ShipmentLotPane({
           </thead>
           {shown.map((group) => {
             const groupId = group.shipmentId ?? 0;
-            const expanded = !closed.has(String(groupId));
+            const key = shipmentKey(group.shipmentDate ?? "", groupId);
+            const expanded = !closed.has(key);
             const Icon = expanded ? ChevronDown : ChevronRight;
             const selectedGroup = group.lots.some(
               (lot) => lot.lotId === selectedId,
             );
             return (
-              <tbody
-                key={groupId}
-                data-match-group-key={shipmentKey(
-                  group.shipmentDate ?? "",
-                  groupId,
-                )}
-              >
+              <tbody key={groupId} data-match-group-key={key}>
                 <tr
                   data-match-anchor={`group-${groupId}`}
                   className={selectedGroup ? "bg-[#eaf7eb]" : "bg-muted"}
@@ -195,7 +200,7 @@ export function ShipmentLotPane({
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      onClick={() => toggleGroup(String(groupId))}
+                      onClick={() => toggleGroup(key)}
                       className="flex w-full items-center gap-1.5 px-2 py-2 text-left text-xs"
                     >
                       <Icon size={14} aria-hidden="true" />
@@ -231,7 +236,6 @@ export function ShipmentLotPane({
                       : candidate
                         ? lotCandidateColors[candidate].background
                         : "hover:bg-[#f0f8ef]";
-                  const key = shipmentKey(group.shipmentDate ?? "", groupId);
                   return (
                     <tr
                       key={id}
@@ -295,7 +299,14 @@ export function ShipmentLotPane({
         </table>
       </div>
       <BatchControls navigation={navigation} />
-      <ConnectionBoundaryOverlay boundaries={boundaries} onJump={onJump} />
+      <ConnectionBoundaryOverlay
+        boundaries={boundaries}
+        onJump={(boundary) => {
+          if (boundary.source === "selection")
+            setRevealedSelection(boundary.targetId);
+          onJump(boundary);
+        }}
+      />
     </section>
   );
 }

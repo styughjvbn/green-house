@@ -9,6 +9,7 @@ type ConnectionVisibility = "VISIBLE" | Direction | "HIDDEN";
 type Bounds = { top: number; bottom: number };
 
 export type ConnectionBoundary = {
+  source: "connection" | "selection";
   side: Side;
   direction: Direction;
   count: number;
@@ -17,6 +18,13 @@ export type ConnectionBoundary = {
   top: number;
   height: number;
   scrollbarWidth: number;
+};
+
+export type MeasuredSelection = {
+  side: Side;
+  id: number;
+  row: DOMRect | undefined;
+  outside?: OutsideRow;
 };
 
 export type VisibleConnection = {
@@ -84,6 +92,54 @@ function getVisibility(
 
 function rowAnchor(row: DOMRect, clip: Bounds) {
   return (Math.max(row.top, clip.top) + Math.min(row.bottom, clip.bottom)) / 2;
+}
+
+function boundaryPlacement(area: Viewport, direction: Direction) {
+  const height = area.boundaryHeight;
+  return {
+    top:
+      (direction === "ABOVE" ? area.top : area.bottom - height) - area.offset,
+    height,
+    scrollbarWidth: area.scrollbarWidth,
+  };
+}
+
+export function selectionBoundaries(
+  selections: MeasuredSelection[],
+  viewports: Record<Side, Viewport>,
+): ConnectionBoundary[] {
+  const groups = new Map<
+    string,
+    { boundary: ConnectionBoundary; distance: number }
+  >();
+  for (const { side, id, row, outside } of selections) {
+    const area = viewports[side];
+    if (area.boundaryHeight === 0) continue;
+    const direction = outside?.direction ?? getVisibility(row, area);
+    if (direction !== "ABOVE" && direction !== "BELOW") continue;
+    const distance =
+      outside?.distance ??
+      (direction === "ABOVE" ? area.top - row!.bottom : row!.top - area.bottom);
+    const key = `${side}-${direction}`;
+    const group = groups.get(key);
+    if (group && distance >= group.distance) {
+      group.boundary.count++;
+    } else {
+      groups.set(key, {
+        distance,
+        boundary: {
+          source: "selection",
+          side,
+          direction,
+          count: (group?.boundary.count ?? 0) + 1,
+          kind: outside?.kind ?? "scroll",
+          targetId: id,
+          ...boundaryPlacement(area, direction),
+        },
+      });
+    }
+  }
+  return Array.from(groups.values(), ({ boundary }) => boundary);
 }
 
 export function connectionLayout(
@@ -174,18 +230,16 @@ export function connectionLayout(
     for (const [key, group] of groups) {
       const { side, direction, targets, targetId, visibleAnchor } = group;
       const area = viewports[side];
-      const height = area.boundaryHeight;
-      const edgeTop = direction === "ABOVE" ? area.top : area.bottom - height;
-      const boundaryAnchor = edgeTop + height / 2;
+      const placement = boundaryPlacement(area, direction);
+      const boundaryAnchor = placement.top + area.offset + placement.height / 2;
       boundaries.push({
+        source: "connection",
         side,
         direction,
         count: targets.size,
         kind: group.kind,
         targetId,
-        top: edgeTop - area.offset,
-        height,
-        scrollbarWidth: area.scrollbarWidth,
+        ...placement,
       });
       positions.push({
         key,

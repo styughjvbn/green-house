@@ -173,7 +173,7 @@ export function AuctionMatchingDialog({
 }
 
 type DatedFocus = FocusedItem & { key: string };
-type PickedResult = { row: MatchingResult; date: string };
+type PickedResult = { row: MatchingResult; date: string; key: string };
 
 function MatchingWorkspace({
   marketId,
@@ -278,7 +278,13 @@ function MatchingWorkspace({
     if (row && date) {
       setInitialResultId(undefined);
       if (canPick(row))
-        setPicked(new Map(picked).set(initialResultId, { row, date }));
+        setPicked(
+          new Map(picked).set(initialResultId, {
+            row,
+            date,
+            key: resultKey(date, initialGroup?.round),
+          }),
+        );
     }
   }
   const targetInWindow = cachedShipmentGroups.some(({ lots }) =>
@@ -365,7 +371,7 @@ function MatchingWorkspace({
           resultId == null ? [] : [resultId],
         ),
   );
-  const lines = useConnectionPositions(connections, lotId, pickedIds, focus, {
+  const lines = useConnectionPositions(connections, target, picked, focus, {
     lot: {
       viewport: lotViewport,
       from: shipmentWindow.groupKeys[0],
@@ -379,6 +385,15 @@ function MatchingWorkspace({
   });
 
   function jump(boundary: ConnectionBoundary) {
+    if (boundary.source === "selection") {
+      if (boundary.side === "lot" && target?.id === boundary.targetId) {
+        shipmentWindow.jump(target.key, target.id);
+      } else if (boundary.side === "result") {
+        const result = picked.get(boundary.targetId);
+        if (result) resultWindow.jump(result.key, boundary.targetId);
+      }
+      return;
+    }
     const edge = (boundary.side === "lot" ? byLot : links).get(
       boundary.targetId,
     )?.[0];
@@ -387,13 +402,11 @@ function MatchingWorkspace({
       shipmentWindow.jump(
         shipmentKey(edge.shipmentDate, edge.shipmentId),
         boundary.targetId,
-        String(edge.shipmentId),
       );
     if (boundary.side === "result" && edge.auctionDate)
       resultWindow.jump(
         resultKey(edge.auctionDate, edge.auctionRound),
         boundary.targetId,
-        `${edge.auctionDate}/${edge.auctionRound ?? ""}`,
       );
   }
 
@@ -581,7 +594,7 @@ function MatchingWorkspace({
             (picked.has(row.resultId) ||
               (picked.size < maxSelections && canPick(row)))
           }
-          onToggle={(row, date) => {
+          onToggle={(row, date, key) => {
             const id = row.resultId;
             if (id == null) return;
             resultConfirmation.reset();
@@ -589,7 +602,7 @@ function MatchingWorkspace({
             setNotice("");
             setPicked((current) => {
               const next = new Map(current);
-              if (!next.delete(id)) next.set(id, { row, date });
+              if (!next.delete(id)) next.set(id, { row, date, key });
               return next;
             });
           }}

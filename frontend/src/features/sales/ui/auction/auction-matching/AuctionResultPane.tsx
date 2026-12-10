@@ -61,14 +61,23 @@ export function AuctionResultPane({
   onScroll: () => void;
   register: RegisterMatchingRow;
   canSelect: (result: MatchingResult, date: string) => boolean;
-  onToggle: (row: MatchingResult, date: string) => void;
+  onToggle: (row: MatchingResult, date: string, key: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
+  const [revealedSelection, setRevealedSelection] = useState<number | null>(
+    null,
+  );
   const { closed, toggleGroup } = navigation;
   const query = searchKey(search);
   const shown = groups.flatMap((group) => {
     const results = (group.results ?? []).filter((row) => {
+      if (
+        row.resultId != null &&
+        row.resultId === revealedSelection &&
+        selected.has(row.resultId)
+      )
+        return true;
       const linked = links.get(row.resultId ?? 0) ?? [];
       return (
         (!unlinkedOnly || linked.length === 0) &&
@@ -105,7 +114,10 @@ export function AuctionResultPane({
               type="checkbox"
               className="accent-[#159447]"
               checked={unlinkedOnly}
-              onChange={(event) => setUnlinkedOnly(event.target.checked)}
+              onChange={(event) => {
+                setRevealedSelection(null);
+                setUnlinkedOnly(event.target.checked);
+              }}
             />
             미연결만
           </label>
@@ -113,7 +125,10 @@ export function AuctionResultPane({
         <input
           type="search"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setRevealedSelection(null);
+            setSearch(event.target.value);
+          }}
           className={`${input} w-full`}
           aria-label="경매 결과 검색"
           placeholder="경매번호, 품목, 메모 검색"
@@ -214,7 +229,7 @@ export function AuctionResultPane({
                           disabled={!enabled}
                           onClick={(event) => event.stopPropagation()}
                           onChange={() =>
-                            onToggle(row, group.auctionDate ?? "")
+                            onToggle(row, group.auctionDate ?? "", groupId)
                           }
                         />
                       </td>
@@ -281,7 +296,14 @@ export function AuctionResultPane({
         </table>
       </div>
       <BatchControls navigation={navigation} />
-      <ConnectionBoundaryOverlay boundaries={boundaries} onJump={onJump} />
+      <ConnectionBoundaryOverlay
+        boundaries={boundaries}
+        onJump={(boundary) => {
+          if (boundary.source === "selection")
+            setRevealedSelection(boundary.targetId);
+          onJump(boundary);
+        }}
+      />
     </section>
   );
 }

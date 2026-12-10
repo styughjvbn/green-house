@@ -14,8 +14,10 @@ import {
 
 import {
   connectionLayout,
+  selectionBoundaries,
   viewportBounds,
   type MeasuredConnection,
+  type MeasuredSelection,
   type Side,
 } from "./connectionGeometry";
 export type RegisterMatchingRow = (
@@ -32,8 +34,8 @@ type WindowBounds = {
 
 export function useConnectionPositions(
   saved: MatchingConnection[],
-  lotId: number | null,
-  selectedResults: ReadonlySet<number>,
+  selectedLot: { id: number; key: string } | null,
+  selectedResults: ReadonlyMap<number, { key: string }>,
   focus: FocusedItem,
   { lot, result }: Record<Side, WindowBounds>,
 ) {
@@ -75,6 +77,10 @@ export function useConnectionPositions(
     if (!layer || !left || !right) return;
 
     measure.current = () => {
+      const viewports = {
+        lot: viewportBounds(left),
+        result: viewportBounds(right),
+      };
       const rects = {
         lot: new Map<number, DOMRect | undefined>(),
         result: new Map<number, DOMRect | undefined>(),
@@ -110,7 +116,7 @@ export function useConnectionPositions(
         if (!node?.hidden) return;
         const group = node.closest("tbody")?.querySelector("tr");
         if (!group) return;
-        const view = viewportBounds(side === "lot" ? left! : right!);
+        const view = viewports[side];
         const bounds = group.getBoundingClientRect();
         const center = (bounds.top + bounds.bottom) / 2;
         const midpoint = (view.top + view.bottom) / 2;
@@ -148,14 +154,27 @@ export function useConnectionPositions(
         if (edge.lotId != null && edge.resultId != null)
           add(edge.lotId, edge.resultId, edge);
       }
-      if (lotId !== null)
-        for (const resultId of selectedResults) add(lotId, resultId);
+      const selections: MeasuredSelection[] = [];
+      function selected(side: Side, id: number, key: string) {
+        selections.push({
+          side,
+          id,
+          row: rect(side, id),
+          outside: outside(side, id, key),
+        });
+      }
+      if (selectedLot) selected("lot", selectedLot.id, selectedLot.key);
+      for (const [id, { key }] of selectedResults) {
+        selected("result", id, key);
+        if (selectedLot) add(selectedLot.id, id);
+      }
 
       const next = connectionLayout(
         connections,
-        { lot: viewportBounds(left), result: viewportBounds(right) },
+        viewports,
         layer.getBoundingClientRect(),
       );
+      next.boundaries.push(...selectionBoundaries(selections, viewports));
       setLayout((previous) => {
         const samePositions =
           previous.positions.length === next.positions.length &&
@@ -174,6 +193,7 @@ export function useConnectionPositions(
           previous.boundaries.every((old, index) => {
             const edge = next.boundaries[index];
             return (
+              old.source === edge.source &&
               old.side === edge.side &&
               old.direction === edge.direction &&
               old.count === edge.count &&
@@ -201,7 +221,6 @@ export function useConnectionPositions(
     };
   }, [
     focus,
-    lotId,
     lotFrom,
     lotTo,
     lotViewport,
@@ -210,6 +229,7 @@ export function useConnectionPositions(
     resultViewport,
     saved,
     schedule,
+    selectedLot,
     selectedResults,
   ]);
 

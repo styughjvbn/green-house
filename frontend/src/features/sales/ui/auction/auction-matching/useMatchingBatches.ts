@@ -247,13 +247,13 @@ export function useMatchingBatches<Side extends MatchingSide>(
     return true;
   }
 
-  function jump(key: string, id: number, group: string) {
+  function jump(key: string, id: number) {
     anchor.current = null;
     reveal.current = { id, focus: true };
     setClosed((current) => {
-      if (!current.has(group)) return current;
+      if (!current.has(key)) return current;
       const next = new Set(current);
-      next.delete(group);
+      next.delete(key);
       return next;
     });
     if (!groupKeys.includes(key)) {
