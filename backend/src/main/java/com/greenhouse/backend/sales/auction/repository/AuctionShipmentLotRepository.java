@@ -103,6 +103,28 @@ public interface AuctionShipmentLotRepository
       """)
   List<AuctionShipmentLot> findWorkspaceLotsByShipments(List<Long> shipmentIds, Pageable page);
 
+  @Query(
+      """
+      select lot.id from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.auctionHouseId = :partnerId
+        and shipment.shipmentDate >= :from and shipment.shipmentDate < :before
+        and lot.currentStatus <> com.greenhouse.backend.sales.auction.domain.AuctionLotStatus.CANCELLED
+      order by lot.id
+      """)
+  List<Long> findRoundLotIds(long partnerId, LocalDate from, LocalDate before, Pageable page);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select lot from AuctionShipmentLot lot where lot.id in :ids order by lot.id")
+  List<AuctionShipmentLot> lockRoundLots(Collection<Long> ids);
+
+  @Query(
+      """
+      select distinct lot from AuctionShipmentLot lot
+        join fetch lot.shipment left join fetch lot.attempts
+      where lot.id in :ids order by lot.id
+      """)
+  List<AuctionShipmentLot> findRoundLotsWithAttempts(Collection<Long> ids);
+
   @EntityGraph(attributePaths = {"shipment"})
   List<AuctionShipmentLot> findAllByOrderByIdDesc();
 

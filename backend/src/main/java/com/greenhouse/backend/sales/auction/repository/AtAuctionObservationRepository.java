@@ -20,6 +20,25 @@ public class AtAuctionObservationRepository {
   private final NamedParameterJdbcTemplate jdbc;
   private final JdbcClient query;
 
+  public record AuctionDay(long partnerId, LocalDate auctionDate) {}
+
+  public List<AuctionDay> confirmedDays(LocalDate from, LocalDate through) {
+    return query
+        .sql(
+            """
+            SELECT DISTINCT partner_id, auction_date FROM auction_at_orchid_observations
+             WHERE auction_date BETWEEN :from AND :through AND last_confirmed_at IS NOT NULL
+             ORDER BY partner_id, auction_date
+            """)
+        .param("from", from)
+        .param("through", through)
+        .query(
+            (rs, row) ->
+                new AuctionDay(
+                    rs.getLong("partner_id"), rs.getObject("auction_date", LocalDate.class)))
+        .list();
+  }
+
   public List<LocalDate> confirmedDates(long partnerId, LocalDate from, LocalDate through) {
     return query
         .sql(

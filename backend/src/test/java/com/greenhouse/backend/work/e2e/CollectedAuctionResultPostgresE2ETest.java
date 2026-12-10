@@ -15,6 +15,8 @@ import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesServ
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.MemoRule;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingRulesService.UpdateRules;
 import com.greenhouse.backend.sales.auction.application.AuctionMatchingWorkspaceService;
+import com.greenhouse.backend.sales.auction.application.AuctionRoundFailureInferenceService;
+import com.greenhouse.backend.sales.auction.application.AuctionRoundFailureInferenceService.Round;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionAutoMatchService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionImportService;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService;
@@ -24,6 +26,7 @@ import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewSe
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.CorrectCollectedAuctionResult;
 import com.greenhouse.backend.sales.auction.application.CollectedAuctionReviewService.MatchingResultSelection;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource.Document;
+import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipment;
 import com.greenhouse.backend.sales.auction.domain.AuctionShipmentLot;
 import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
@@ -62,6 +65,7 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @Autowired AuctionMatchingRulesService matchingRules;
   @Autowired CollectedAuctionReviewService review;
   @Autowired AuctionMatchingWorkspaceService workspace;
+  @Autowired AuctionRoundFailureInferenceService roundFailures;
   @Autowired CollectedAuctionResultRepository results;
   @Autowired AuctionShipmentRepository shipments;
   @Autowired AuctionShipmentLotRepository lots;
@@ -75,6 +79,31 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   @BeforeEach
   void clearFixture() {
     reset.reset();
+  }
+
+  @Test
+  void infersOnlyUnknownQuantitiesWithoutChangingLotStatus() throws Exception {
+    long eumseong = auctionHouse("음성");
+    long soldLot = shipment(eumseong, 10).lot();
+    long noSale = shipment(eumseong, 7, "2송이", "핑크러브").lot();
+    long otherHouse = shipment(auctionHouse("유통(양재)"), 10).lot();
+    confirmRoundSale(importRoundSale(AUCTION, "241-10", 6), soldLot, 6);
+    var round = new Round(eumseong, AUCTION, SHIPMENT);
+
+    assertThat(roundFailures.infer(round)).isEqualTo(2);
+    assertThat(roundFailures.infer(round)).isZero();
+    assertThat(roundLines(soldLot)).containsExactly(4, 6);
+    assertThat(roundLines(noSale)).containsExactly(7);
+    assertThat(roundLines(otherHouse)).isEmpty();
+    var unsold = lots.findById(noSale).orElseThrow();
+    assertThat(unsold.getCurrentStatus()).isEqualTo(AuctionLotStatus.WAITING);
+    assertThat(unsold.getWaitingQuantity()).isEqualTo(7);
+    assertThat(lots.findById(soldLot).orElseThrow().getCurrentStatus())
+        .isEqualTo(AuctionLotStatus.PARTIALLY_SOLD);
+
+    confirmRoundSale(importRoundSale(AUCTION, "241-11", 4), soldLot, 4);
+    assertThat(roundLines(soldLot)).containsExactly(0, 6, 4);
+    assertThat(roundFailures.infer(round)).isZero();
   }
 
   @Test

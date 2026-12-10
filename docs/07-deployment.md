@@ -87,7 +87,11 @@ fax-backup의 OCR 워커 배포와 `fax_ingest` 스키마 설치를 먼저 완�
 
 운영 DB의 활성 경매장 거래처 ID를 확인해 `SALES_AUCTION_AT_GOYANG_PARTNER_ID`, `SALES_AUCTION_AT_BUSAN_PARTNER_ID`, `SALES_AUCTION_AT_YANGJAE_PARTNER_ID`, `SALES_AUCTION_AT_EUMSEONG_PARTNER_ID`에 매핑한 뒤 `SALES_AUCTION_AT_ENABLED=true`를 설정한다. ID가 0인 경매장은 수집 대상에서 제외한다. 기본값은 비활성이며 데모에서는 설정값과 관계없이 수집하지 않는다.
 
-기본 일정은 한국시간 매일 06:30·14:30이다. `SALES_AUCTION_AT_CRON`으로 변경할 수 있다. 백엔드에서 `flower.at.or.kr`로 HTTPS 연결이 필요하다. 각 실행은 경매장별 최근 7일 통계를 조회하며, 당일 실적이 없거나 통계 조회가 실패한 양재·부산(엄궁)·음성은 당일 실시간 실적도 조회한다. 작업 로그에서 조회 실패의 경매장과 날짜를 확인한다. Python 스크립트 `scripts/check_orchid_auction.py`는 수동 확인용이다.
+기본 일정은 한국시간 매일 06:30·14:30이다. `SALES_AUCTION_AT_CRON`으로 변경할 수 있다. 백엔드에서 `flower.at.or.kr`로 HTTPS 연결이 필요하다. 각 실행은 경매장별 최근 7일 통계를 조회하며, 당일 실적이 없거나 통계 조회가 실패한 양재·부산(엄궁)·음성은 당일 실시간 실적도 조회한다. 고양은 aT가 실시간 경매 정보를 제공하지 않아 통계만 조회한다. 작업 로그에서 조회 실패의 경매장과 날짜를 확인한다. Python 스크립트 `scripts/check_orchid_auction.py`는 수동 확인용이다.
+
+### 경매 유찰 추정
+
+`SALES_AUCTION_ROUND_FAILURE_ENABLED=true`로 켠다. 기본값은 비활성이며 데모에서는 실행하지 않는다. aT 실적 수집 결과를 개최 근거로 사용하므로 실적 수집을 함께 켠다. 기본 일정은 한국시간 매일 07:00(`SALES_AUCTION_ROUND_FAILURE_CRON`)이며, 개최가 확인된 전날까지 최근 7일의 회차를 매번 다시 확인한다. 이미 추정한 LOT·회차는 건너뛰므로 재실행해도 중복 등록하지 않는다. 회차 상한은 모든 경매장 공통 `SALES_AUCTION_ROUND_FAILURE_MAX_ROUNDS`(기본 6)이다. 회차별 실패와 대상 상한 초과는 작업 로그에 남기고 다음 실행에서 다시 처리한다.
 
 ### 운영 AI 설정
 

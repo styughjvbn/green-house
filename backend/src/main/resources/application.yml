@@ -102,6 +102,10 @@ sales:
         busan: ${SALES_AUCTION_AT_BUSAN_PARTNER_ID:0}
         yangjae: ${SALES_AUCTION_AT_YANGJAE_PARTNER_ID:0}
         eumseong: ${SALES_AUCTION_AT_EUMSEONG_PARTNER_ID:0}
+    round-failure:
+      enabled: ${SALES_AUCTION_ROUND_FAILURE_ENABLED:false}
+      cron: ${SALES_AUCTION_ROUND_FAILURE_CRON:0 0 7 * * *}
+      max-rounds: ${SALES_AUCTION_ROUND_FAILURE_MAX_ROUNDS:6}
     fax:
       jdbc-url: ${SALES_AUCTION_FAX_JDBC_URL:}
       username: ${SALES_AUCTION_FAX_USERNAME:}

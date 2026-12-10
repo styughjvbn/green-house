@@ -92,6 +92,14 @@ public class AuctionResultLine extends BaseEntity {
     auctionAttempt = attempt;
   }
 
+  static AuctionResultLine inferredFailure(LocalDate date, int quantity) {
+    var line =
+        new AuctionResultLine(
+            date, null, quantity, 0, 0, "결과 미확인 유찰 추정", AuctionInspectionStatus.NORMAL);
+    line.inferredFailureInitialQuantity = quantity;
+    return line;
+  }
+
   public boolean isInferredFailure() {
     return inferredFailureInitialQuantity != null;
   }
