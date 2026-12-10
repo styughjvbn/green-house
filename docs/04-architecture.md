@@ -277,6 +277,10 @@ Persistence 조회 규칙:
 - 동적 검색·정렬·집계 조건은 QueryDSL을 사용한다.
 - 고정된 관계 일괄 로딩과 projection은 JPQL을 사용할 수 있다.
 - Native SQL은 PostgreSQL 원자 연산이나 DB 고유 분석 기능처럼 이유가 명확한 경우에만 저장소 내부에서 사용한다.
+- raw SQL 접근 방식은 대상 테이블의 JPA 매핑 여부로 고른다.
+  - JPA Entity가 매핑된 테이블: `@Query(nativeQuery = true)`, SQL을 동적으로 조립해야 하면 `EntityManager.createNativeQuery`. Hibernate auto flush로 같은 트랜잭션의 미반영 변경을 읽어야 하므로 JDBC로 바꾸지 않는다.
+  - Entity가 없는 JDBC 전용 테이블(경매 수집 결과·관측처럼 JSONB·CTE 중심 원장): `JdbcClient`. batch 쓰기와 connection 단위 설정만 `JdbcTemplate`·`NamedParameterJdbcTemplate`을 사용한다. 같은 테이블을 JPA Entity로 다시 매핑하지 않는다.
+- `EntityManager`·JDBC 접근은 소유 모듈의 `repository`, 외부 DB 연동은 `integration` 패키지에만 둔다. 잠금 후 재적재처럼 영속성 컨텍스트 조작이 필요하면 Repository 메서드로 노출한다. `PersistenceAccessArchitectureTest`가 검사한다.
 - 페이지 조회에 collection fetch join을 적용하지 않는다. 먼저 root를 페이지 조회한 뒤 연관 collection을 ID `IN` 조회로 조립한다.
 - 목록 응답 조립 중 반복문 안에서 Repository를 호출하지 않고 필요한 ID를 모아 일괄 조회한다.
 - 그래프의 출력 노드 상한과 내부 참조 상한은 별도로 적용한다. Work는 자식 작업과 대상·효과·정정 참조를 DB에서 제한하고, 그래프 출처에는 receipt/관계 집계 대신 필요한 입고 scalar 참조만 읽는다. Farm은 표시할 Mutation/Entry를 정한 뒤 위치·Work 참조를 조립하며, 양 끝이 표시되는 Mutation 관계만 제한 조회한다. 결과 계보 라벨은 표시되는 Entry의 Mutation/결과 쌍마다 최초 계보 타입 하나만 scalar로 읽는다. 내부 참조·관계 생략도 `truncated`에 전파하며 부분 그래프를 전체 이력으로 취급하지 않는다. DB 반환 행/Entity 상한은 scan·sort·JSON byte 크기나 단일 DB snapshot 보장과 구분한다.
@@ -482,6 +486,7 @@ Farm 원장 대사는 Work 공개 조회 API와 결과 값을 직접 사용한�
 | 동적 조건·정렬·일반 집계 | QueryDSL |
 | 고정 projection·연관 일괄 조회 | JPQL |
 | CTE·Window Function·PostgreSQL 원자 연산 | 근거를 남긴 Native SQL |
+| Entity가 없는 JDBC 전용 테이블 | `JdbcClient` (batch 쓰기만 `NamedParameterJdbcTemplate`) |
 
 - root 목록과 collection을 한 쿼리에 억지로 합치지 않는다. 페이지 또는 제한된 root ID를 먼저 조회하고 연관 데이터를 `IN` 쿼리로 읽어 application 계층에서 조립한다.
 - index 변경은 실제 Repository SQL과 다른 건수·선택도의 PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)`로 근거를 남긴다. query count·Entity 적재 상한과 DB scan·상관 subquery의 반복 횟수는 별도로 검증한다. 작은 fixture의 순차 scan을 실패로 취급하거나 planner의 특정 node·index 이름·실행 시간을 정답으로 고정하지 않는다. 조회 개선과 함께 쓰기/WAL·저장 공간·migration 잠금 비용을 확인한다.
