@@ -4077,7 +4077,7 @@ export interface components {
             trayCount?: number;
         };
         InboundRecordResponse: {
-            availableActions?: ("CANCEL" | "VOID_POTTING")[];
+            availableActions?: ("EXECUTE_POTTING" | "CANCEL" | "VOID_POTTING")[];
             /** Format: date-time */
             createdAt?: string;
             createdOrchidGroups?: components["schemas"]["InboundOrchidGroupResponse"][];

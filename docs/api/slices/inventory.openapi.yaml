@@ -779,6 +779,7 @@ components:
           items:
             type: string
             enum:
+            - EXECUTE_POTTING
             - CANCEL
             - VOID_POTTING
         createdAt:
