@@ -1058,6 +1058,7 @@ test("reconciles multiple results while retaining the reference and independent 
   const dialog = page.getByRole("dialog", { name: "경매 결과 대사" });
   const left = dialog.getByRole("region", { name: "출하 품목 목록" });
   const footer = dialog.locator('footer[aria-label="연결할 항목"]');
+  // TODO: 직접 입력은 이번 버전에서 의도적으로 막아 두었다. 진입 버튼을 복구하면 아래 검증을 다시 맞춘다.
   const manualTrigger = footer.getByRole("button", { name: "직접 입력" });
   await expect(left.getByRole("button", { name: "직접 입력" })).toHaveCount(0);
   await manualTrigger.click();

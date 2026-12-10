@@ -140,6 +140,8 @@ export function CollectedAuctionDetailPanel({
   } | null>(null);
   const [filterDraft, setFilterDraft] = useState({ status, value: status });
   if (filterDraft.status !== status) setFilterDraft({ status, value: status });
+  // 직접 입력은 이번 버전에서 의도적으로 막아 두었다(AuctionMatchingDialog manualAction TODO).
+  // 진입 버튼을 복구할 때 그대로 쓰도록 제출 경로는 유지한다.
   const resultEntry = useAuctionResultEntry();
   const selectedRowId = selected && rowKey(selected);
   const columns = useMemo(() => resultColumns(selectedRowId), [selectedRowId]);

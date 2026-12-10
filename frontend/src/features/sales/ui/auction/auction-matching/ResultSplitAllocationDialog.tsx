@@ -12,6 +12,10 @@ import type {
 } from "../collectedAuctionReviewQueries";
 import { formatAmount } from "./matchingPaneStyles";
 
+/**
+ * 의도적으로 미연결 상태다. 분할 배분 UX를 재검토할 때까지 어디에서도 렌더링하지 않는다.
+ * 진입 버튼과 연결 코드는 AuctionMatchingDialog의 분할 배분 TODO 주석에 보관한다.
+ */
 export function ResultSplitAllocationDialog({
   review,
   resultNumber,

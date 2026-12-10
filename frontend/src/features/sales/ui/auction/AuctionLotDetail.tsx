@@ -432,6 +432,7 @@ export function AuctionLotDetail({
           entry={{ type: "lot", id: currentLot.id }}
           onClose={() => setShowMatching(false)}
           onRestoreFocus={() => matchingTrigger.current?.focus()}
+          // 직접 입력은 이번 버전에서 의도적으로 막아 두었다. 복구 시 사용할 제출 경로만 연결해 둔다.
           onManualResult={onAddResult}
           loading={loading}
         />
