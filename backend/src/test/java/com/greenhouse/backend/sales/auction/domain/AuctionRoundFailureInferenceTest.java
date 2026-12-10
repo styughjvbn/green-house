@@ -78,6 +78,29 @@ class AuctionRoundFailureInferenceTest {
   }
 
   @Test
+  void dismissedInferenceStaysOutOfLaterReconciliationAndInference() {
+    var lot = lot(10);
+    lot.inferRoundFailure(DATE, 10);
+    var line = lot.getAttempts().getFirst().getResultLines().getFirst();
+
+    assertThatThrownBy(() -> line.dismissInferredFailure(9, AT, "operator"))
+        .isInstanceOf(ConflictException.class);
+    line.dismissInferredFailure(10, AT, "operator");
+    line.dismissInferredFailure(10, AT, "operator");
+
+    assertThat(line.getQuantity()).isZero();
+    assertThat(line.getInferredFailureInitialQuantity()).isEqualTo(10);
+    assertThat(line.isFailureConfirmationAllowed()).isFalse();
+    assertThat(line.isFailureDismissalAllowed()).isFalse();
+    assertThat(lot.getAttempts().getFirst().isCancelledInference()).isTrue();
+    assertThat(lot.unknownRoundQuantity(DATE)).isZero();
+    assertThat(lot.getCurrentStatus()).isEqualTo(AuctionLotStatus.WAITING);
+
+    lot.recordCollectedResult(DATE, 4, 1000, null, null, AT);
+    assertThat(line.getQuantity()).isZero();
+  }
+
+  @Test
   void keepsManualResultsBlockedByARecordedCollectedResult() {
     var lot = lot(10);
     lot.recordCollectedResult(DATE, 4, 1000, null, null, AT);

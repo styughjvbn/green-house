@@ -14,11 +14,15 @@ public record AuctionAttemptResponse(
     String failedReason,
     String memo,
     List<AuctionResultLineResponse> resultLines) {
-  public static AuctionAttemptResponse from(AuctionAttempt attempt) {
+  /**
+   * @param displayNo the round number among the rounds the lot shows; hidden inferred rounds do not
+   *     take a number.
+   */
+  public static AuctionAttemptResponse from(AuctionAttempt attempt, int displayNo) {
     return new AuctionAttemptResponse(
         attempt.getId(),
         attempt.getAuctionDate(),
-        attempt.getAttemptNo(),
+        displayNo,
         attempt.getAttemptStatus(),
         attempt.getFailedReason(),
         attempt.getMemo(),

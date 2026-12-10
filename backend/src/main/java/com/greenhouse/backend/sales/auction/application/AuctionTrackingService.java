@@ -223,6 +223,17 @@ public class AuctionTrackingService {
         lot, partnerReader.getInfo(lot.getShipment().getAuctionHouseId()).name());
   }
 
+  @Transactional
+  public AuctionLotResponse dismissInferredFailure(
+      Long id, long lineId, int quantity, String actor) {
+    var lot = findLotForUpdate(id);
+    loadWriteResponseDetails(lot);
+    lot.dismissInferredRoundFailure(
+        lineId, quantity, TimeConfig.utcNow(clock), requestActorProvider.resolve(actor));
+    return AuctionLotResponse.from(
+        lot, partnerReader.getInfo(lot.getShipment().getAuctionHouseId()).name());
+  }
+
   // The lot root is locked before every receipt read/write. Receipts and all lot facts share its
   // Tx.
   private Optional<AuctionLotResponse> replay(

@@ -16,7 +16,8 @@ public record AuctionResultLineResponse(
     AuctionInspectionStatus inspectionStatus,
     boolean inferredFailure,
     LocalDateTime inferredFailureConfirmedAt,
-    boolean failureConfirmationAllowed) {
+    boolean failureConfirmationAllowed,
+    boolean failureDismissalAllowed) {
   public static AuctionResultLineResponse from(AuctionResultLine line) {
     return new AuctionResultLineResponse(
         line.getId(),
@@ -29,6 +30,7 @@ public record AuctionResultLineResponse(
         line.getInspectionStatus(),
         line.isInferredFailure(),
         line.getInferredFailureConfirmedAt(),
-        line.isFailureConfirmationAllowed());
+        line.isFailureConfirmationAllowed(),
+        line.isFailureDismissalAllowed());
   }
 }

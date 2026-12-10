@@ -3,7 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import type { AuctionLot } from "@/entities/farm/types";
 import type { AuctionResultFormPayload } from "../../api/types";
-import { confirmAuctionFailure } from "../../api/salesApi";
+import {
+  confirmAuctionFailure,
+  dismissAuctionFailure,
+} from "../../api/salesApi";
 import { formatShortDate } from "@/shared/lib/dateFormat";
 import { salesQueryKeys } from "../../model/salesQueryKeys";
 import {
@@ -29,11 +32,18 @@ import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
 import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
 
-type FailureToConfirm = {
+type InferredFailure = {
   lotId: number;
   lineId: number;
   auctionDate: string;
   quantity: number;
+  confirmAllowed: boolean;
+  cancelAllowed: boolean;
+};
+
+type FailureDecision = {
+  failure: InferredFailure;
+  action: "confirm" | "cancel";
 };
 
 export function AuctionLotDetail({
@@ -55,13 +65,18 @@ export function AuctionLotDetail({
   const [showMatching, setShowMatching] = useState(false);
   const matchingTrigger = useRef<HTMLButtonElement>(null);
   const [showQuantityAdjustment, setShowQuantityAdjustment] = useState(false);
-  const [failure, setFailure] = useState<FailureToConfirm | null>(null);
+  const [failure, setFailure] = useState<InferredFailure | null>(null);
   const failureTrigger = useRef<HTMLButtonElement>(null);
   const timelineHeading = useRef<HTMLHeadingElement>(null);
   const client = useQueryClient();
   const confirmation = useMutation({
-    mutationFn: ({ lotId, lineId, quantity }: FailureToConfirm) =>
-      confirmAuctionFailure(lotId, lineId, { quantity }),
+    mutationFn: ({
+      action,
+      failure: { lotId, lineId, quantity },
+    }: FailureDecision) =>
+      action === "confirm"
+        ? confirmAuctionFailure(lotId, lineId, { quantity })
+        : dismissAuctionFailure(lotId, lineId, { quantity }),
     onSuccess: (updated) => {
       setFailure(null);
       client.setQueryData(salesQueryKeys.auction.lot(updated.id), updated);
@@ -75,7 +90,7 @@ export function AuctionLotDetail({
     },
     onError: (_, request) => {
       void client.invalidateQueries({
-        queryKey: salesQueryKeys.auction.lot(request.lotId),
+        queryKey: salesQueryKeys.auction.lot(request.failure.lotId),
       });
     },
   });
@@ -255,8 +270,8 @@ export function AuctionLotDetail({
                                         "유찰"
                                       )}
                                     </span>
-                                    {line.failureConfirmationAllowed ===
-                                      true && (
+                                    {(line.failureConfirmationAllowed ||
+                                      line.failureDismissalAllowed) && (
                                       <button
                                         type="button"
                                         className="rounded-md border border-[#b8d8be] bg-white px-2 py-1 text-xs font-semibold text-[#246b38]"
@@ -269,6 +284,12 @@ export function AuctionLotDetail({
                                             lineId: line.id,
                                             auctionDate: attempt.auctionDate,
                                             quantity: line.quantity,
+                                            confirmAllowed:
+                                              line.failureConfirmationAllowed ===
+                                              true,
+                                            cancelAllowed:
+                                              line.failureDismissalAllowed ===
+                                              true,
                                           });
                                         }}
                                       >
@@ -319,16 +340,28 @@ export function AuctionLotDetail({
           >
             <DialogTitle className="text-lg font-bold">유찰 확인</DialogTitle>
             <DialogDescription className="text-sm text-[#435047]">
-              {formatShortDate(failure.auctionDate)} 경매에서{" "}
-              {failure.quantity.toLocaleString()}분이 실제로 유찰됐는지 확인해
-              주세요.
+              {formatShortDate(failure.auctionDate)} 경매의 유찰 추정{" "}
+              {failure.quantity.toLocaleString()}분을 확인해 주세요.
             </DialogDescription>
+            <ul className="space-y-2 text-sm text-[#435047]">
+              <li>
+                <span className="font-semibold text-[#1f2a22]">
+                  실제 유찰로 확인
+                </span>{" "}
+                · 이 수량이 실제로 유찰된 것으로 고정합니다.
+              </li>
+              <li>
+                <span className="font-semibold text-[#1f2a22]">유찰 취소</span>{" "}
+                · 이 경매에 내지 않았거나 유찰이 아니었다면 추정을 지웁니다.
+                회차는 경매 이력에서 빠지고 이후 회차 번호가 당겨집니다.
+              </li>
+            </ul>
             {confirmation.error && (
               <p role="alert" className="text-sm text-red-700">
                 {confirmation.error.message}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
                 <button
                   type="button"
@@ -338,14 +371,36 @@ export function AuctionLotDetail({
                   닫기
                 </button>
               </DialogClose>
-              <button
-                type="button"
-                disabled={confirmation.isPending}
-                className="rounded-md bg-[#246b38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                onClick={() => confirmation.mutate(failure)}
-              >
-                {confirmation.isPending ? "확인 중…" : "실제 유찰로 확인"}
-              </button>
+              {failure.cancelAllowed && (
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md border border-[#d9b8b8] bg-white px-3 py-2 text-sm font-semibold text-[#9b2c2c] disabled:opacity-50"
+                  onClick={() =>
+                    confirmation.mutate({ failure, action: "cancel" })
+                  }
+                >
+                  {confirmation.isPending &&
+                  confirmation.variables?.action === "cancel"
+                    ? "취소 중…"
+                    : "유찰 취소"}
+                </button>
+              )}
+              {failure.confirmAllowed && (
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md bg-[#246b38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  onClick={() =>
+                    confirmation.mutate({ failure, action: "confirm" })
+                  }
+                >
+                  {confirmation.isPending &&
+                  confirmation.variables?.action === "confirm"
+                    ? "확인 중…"
+                    : "실제 유찰로 확인"}
+                </button>
+              )}
             </div>
           </DialogContent>
         )}

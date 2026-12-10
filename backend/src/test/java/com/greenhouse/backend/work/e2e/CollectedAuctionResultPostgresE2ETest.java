@@ -168,6 +168,48 @@ class CollectedAuctionResultPostgresE2ETest extends WorkE2ETestBase {
   }
 
   @Test
+  void dismissesARoundTheLotWasNotOfferedAndRenumbersLaterRounds() throws Exception {
+    long partner = auctionHouse("음성");
+    long lot = shipment(partner, 10).lot();
+    var second = AUCTION.plusDays(3);
+    var third = AUCTION.plusDays(6);
+    seedInferredFailures(lot, 10, AUCTION, second, third);
+    var line =
+        get("/api/auction-lots/" + lot).data().path("attempts").get(1).path("resultLines").get(0);
+    assertThat(line.path("failureDismissalAllowed").asBoolean()).isTrue();
+    var base = "/api/auction-lots/" + lot + "/results/" + line.path("id").asLong();
+
+    assertThat(post(base + "/dismiss-failure", "{\"quantity\":9}").status()).isEqualTo(409);
+    var dismissed = post(base + "/dismiss-failure", "{\"quantity\":10}");
+    assertThat(dismissed.status()).isEqualTo(200);
+    assertThat(post(base + "/dismiss-failure", "{\"quantity\":10}").status()).isEqualTo(200);
+    assertThat(post(base + "/confirm-failure", "{\"quantity\":10}").status()).isEqualTo(409);
+
+    var attempts = dismissed.data().path("attempts");
+    assertThat(attempts.size()).isEqualTo(2);
+    assertThat(attempts.get(0).path("auctionDate").asText()).isEqualTo(AUCTION.toString());
+    assertThat(attempts.get(0).path("attemptNo").asInt()).isEqualTo(1);
+    assertThat(attempts.get(1).path("auctionDate").asText()).isEqualTo(third.toString());
+    assertThat(attempts.get(1).path("attemptNo").asInt()).isEqualTo(2);
+    assertThat(dismissed.data().path("currentStatus").asText()).isEqualTo("WAITING");
+    assertThat(
+            jdbc.queryForMap(
+                """
+                SELECT quantity, inferred_failure_initial_quantity AS initial,
+                       inferred_failure_dismissed_at IS NOT NULL AS dismissed
+                FROM auction_result_lines WHERE id = ?
+                """,
+                line.path("id").asLong()))
+        .containsEntry("quantity", 0)
+        .containsEntry("initial", 10)
+        .containsEntry("dismissed", true);
+
+    // A later sale reconciles the other inferences but never revives the dismissed round.
+    confirmRoundSale(importRoundSale(AUCTION, "241-50", 4), lot, 4);
+    assertThat(roundLines(lot)).containsExactly(6, 4, 0, 6);
+  }
+
+  @Test
   void keepsOnlyTheUnsoldBalanceInLaterInferredFailures() throws Exception {
     long partner = auctionHouse("음성");
     long lot = shipment(partner, 10).lot();

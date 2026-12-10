@@ -633,6 +633,7 @@ export type AuctionResultLine = {
   | "inferredFailure"
   | "inferredFailureConfirmedAt"
   | "failureConfirmationAllowed"
+  | "failureDismissalAllowed"
 >;
 
 export type AuctionAttemptStatus =

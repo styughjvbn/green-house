@@ -173,6 +173,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseAuctionLotResponse'
+  /api/auction-lots/{id}/results/{lineId}/dismiss-failure:
+    post:
+      tags:
+      - auction-tracking-controller
+      description: 유찰 추정을 취소합니다. 그 회차에 출하 품목을 내지 않았거나 유찰이 아니었던 경우에 사용합니다. 추정 수량은 0이 되고 최초 추정량과 처리자는 보존합니다. 처리한 회차는 경매 이력에서
+        제외되며 이후 결과 대사나 유찰 추정으로 다시 생기지 않습니다.
+      operationId: dismissInferredFailure
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuctionFailureDismissalRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuctionLotResponse'
   /api/auction-lots/{id}/results/{lineId}/confirm-failure:
     post:
       tags:
@@ -1189,6 +1222,14 @@ components:
           format: int32
       required:
       - quantity
+    AuctionFailureDismissalRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+      required:
+      - quantity
     AuctionFollowUpCommand:
       type: object
       properties:
@@ -1648,6 +1689,8 @@ components:
         auctionGrade:
           type: string
         failureConfirmationAllowed:
+          type: boolean
+        failureDismissalAllowed:
           type: boolean
         id:
           type: integer

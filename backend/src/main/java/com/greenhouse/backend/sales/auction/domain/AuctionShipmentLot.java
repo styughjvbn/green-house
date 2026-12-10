@@ -403,6 +403,21 @@ public class AuctionShipmentLot extends BaseEntity {
     line.confirmInferredFailure(quantity, at, actor);
   }
 
+  /** Cancels an unconfirmed failure inference; the round leaves the lot's history. */
+  public void dismissInferredRoundFailure(
+      long resultLineId, int quantity, LocalDateTime at, String actor) {
+    for (var attempt : attempts) {
+      for (var line : attempt.getResultLines()) {
+        if (Objects.equals(line.getId(), resultLineId)) {
+          line.dismissInferredFailure(quantity, at, actor);
+          attempt.recalculateStatus();
+          return;
+        }
+      }
+    }
+    throw new NotFoundException("경매 결과 행을 찾을 수 없습니다.");
+  }
+
   private int roundFailureBalance(LocalDate date) {
     long accounted =
         attempts.stream()

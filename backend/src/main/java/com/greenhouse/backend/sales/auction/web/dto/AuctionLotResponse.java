@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 public record AuctionLotResponse(
     Long id,
@@ -79,7 +80,7 @@ public record AuctionLotResponse(
         lines.stream().mapToInt(line -> line.getAmount()).sum(),
         inspection,
         lot.getMemo(),
-        effectiveAttempts.stream().map(AuctionAttemptResponse::from).toList(),
+        numbered(effectiveAttempts),
         statusHistory.stream().map(AuctionStatusHistoryResponse::from).toList(),
         lot.isQuantityAdjustmentAllowed(!attempts.isEmpty()),
         effectiveAttempts.stream()
@@ -91,5 +92,12 @@ public record AuctionLotResponse(
                         .anyMatch(line -> line.getQuantity() > 0 && line.getAmount() == 0))
             .map(AuctionAttempt::getId)
             .orElse(null));
+  }
+
+  private static List<AuctionAttemptResponse> numbered(List<AuctionAttempt> attempts) {
+    var ordered = attempts.stream().sorted(AuctionAttempt.CHRONOLOGICAL_ORDER).toList();
+    return IntStream.range(0, ordered.size())
+        .mapToObj(index -> AuctionAttemptResponse.from(ordered.get(index), index + 1))
+        .toList();
   }
 }

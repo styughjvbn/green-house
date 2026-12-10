@@ -279,6 +279,22 @@ export function confirmAuctionFailure(
   );
 }
 
+export function dismissAuctionFailure(
+  lotId: number,
+  lineId: number,
+  payload: components["schemas"]["AuctionFailureDismissalRequest"],
+) {
+  return requestJson<AuctionLot>(
+    `/auction-lots/${lotId}/results/${lineId}/dismiss-failure`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    "유찰을 취소하지 못했습니다.",
+  );
+}
+
 export function adjustAuctionQuantity(
   lotId: number,
   payload: AuctionQuantityAdjustmentPayload,

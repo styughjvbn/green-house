@@ -71,6 +71,13 @@ public class AuctionResultLine extends BaseEntity {
   @Column(name = "inferred_failure_confirmed_by", columnDefinition = "text")
   private String inferredFailureConfirmedBy;
 
+  // Set when an operator cancels the inference: the lot was not offered or did not fail that day.
+  @Column(name = "inferred_failure_dismissed_at")
+  private LocalDateTime inferredFailureDismissedAt;
+
+  @Column(name = "inferred_failure_dismissed_by", columnDefinition = "text")
+  private String inferredFailureDismissedBy;
+
   public AuctionResultLine(
       LocalDate date,
       String grade,
@@ -108,8 +115,16 @@ public class AuctionResultLine extends BaseEntity {
     return isInferredFailure() && inferredFailureConfirmedAt == null;
   }
 
+  public boolean isDismissedInferredFailure() {
+    return inferredFailureDismissedAt != null;
+  }
+
   public boolean isFailureConfirmationAllowed() {
-    return isUnconfirmedInferredFailure() && quantity > 0;
+    return isUnconfirmedInferredFailure() && !isDismissedInferredFailure() && quantity > 0;
+  }
+
+  public boolean isFailureDismissalAllowed() {
+    return isFailureConfirmationAllowed();
   }
 
   public boolean isEffective() {
@@ -126,7 +141,19 @@ public class AuctionResultLine extends BaseEntity {
     }
   }
 
+  void dismissInferredFailure(int expectedQuantity, LocalDateTime at, String actor) {
+    if (isDismissedInferredFailure()) return;
+    if (!isFailureDismissalAllowed() || quantity != expectedQuantity)
+      throw new ConflictException(
+          "AUCTION_INFERRED_FAILURE_CHANGED", "유찰 추정 수량이 바뀌었습니다. 경매 이력을 다시 확인해 주세요.");
+    quantity = 0;
+    inferredFailureDismissedAt = at.truncatedTo(ChronoUnit.MICROS);
+    inferredFailureDismissedBy = actor;
+  }
+
   void reconcileInferredFailure(int remaining) {
+    // A dismissed round stays out of the lot's history even when later results arrive.
+    if (isDismissedInferredFailure()) return;
     quantity = Math.min(inferredFailureInitialQuantity, remaining);
   }
 }

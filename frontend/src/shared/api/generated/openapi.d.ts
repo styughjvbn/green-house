@@ -1070,6 +1070,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-lots/{id}/results/{lineId}/dismiss-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 유찰 추정을 취소합니다. 그 회차에 출하 품목을 내지 않았거나 유찰이 아니었던 경우에 사용합니다. 추정 수량은 0이 되고 최초 추정량과 처리자는 보존합니다. 처리한 회차는 경매 이력에서 제외되며 이후 결과 대사나 유찰 추정으로 다시 생기지 않습니다. */
+        post: operations["dismissInferredFailure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-lots/{id}/results/{lineId}/confirm-failure": {
         parameters: {
             query?: never;
@@ -4469,6 +4486,7 @@ export interface components {
             auctionDate?: string;
             auctionGrade?: string;
             failureConfirmationAllowed?: boolean;
+            failureDismissalAllowed?: boolean;
             /** Format: int64 */
             id?: number;
             inferredFailure?: boolean;
@@ -4506,6 +4524,10 @@ export interface components {
             previousWaitingQuantity?: number | null;
             reason?: string;
             worker?: string;
+        };
+        AuctionFailureDismissalRequest: {
+            /** Format: int32 */
+            quantity: number;
         };
         AuctionFailureConfirmationRequest: {
             /** Format: int32 */
@@ -8800,6 +8822,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AuctionLotResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    dismissInferredFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuctionFailureDismissalRequest"];
             };
         };
         responses: {

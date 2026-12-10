@@ -20,6 +20,7 @@ import com.greenhouse.backend.sales.auction.application.RecordAuctionResultComma
 import com.greenhouse.backend.sales.auction.domain.AuctionLotStatus;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionArrivalResponse;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionFailureConfirmationRequest;
+import com.greenhouse.backend.sales.auction.web.dto.AuctionFailureDismissalRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionFollowUpResponse;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionFollowUpResult;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionLotAdjustmentRequest;
@@ -27,6 +28,7 @@ import com.greenhouse.backend.sales.auction.web.dto.AuctionLotResponse;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionLotReturnRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionLotStatusRequest;
 import com.greenhouse.backend.sales.auction.web.dto.AuctionTrackingSummaryResponse;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.LocalDate;
@@ -198,6 +200,21 @@ public class AuctionTrackingController {
       Principal principal) {
     return ApiResponse.ok(
         trackingService.confirmInferredFailure(
+            id, lineId, request.quantity(), principal == null ? null : principal.getName()));
+  }
+
+  @Operation(
+      description =
+          "유찰 추정을 취소합니다. 그 회차에 출하 품목을 내지 않았거나 유찰이 아니었던 경우에 사용합니다. 추정 수량은 0이 되고 최초 추정량과 처리자는 보존합니다. "
+              + "처리한 회차는 경매 이력에서 제외되며 이후 결과 대사나 유찰 추정으로 다시 생기지 않습니다.")
+  @PostMapping("/auction-lots/{id}/results/{lineId}/dismiss-failure")
+  public ApiResponse<AuctionLotResponse> dismissInferredFailure(
+      @PathVariable Long id,
+      @PathVariable long lineId,
+      @Valid @RequestBody AuctionFailureDismissalRequest request,
+      Principal principal) {
+    return ApiResponse.ok(
+        trackingService.dismissInferredFailure(
             id, lineId, request.quantity(), principal == null ? null : principal.getName()));
   }
 
