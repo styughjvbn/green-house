@@ -59,6 +59,8 @@ public class SecurityConfig {
                       .requestMatchers(
                           "/actuator/health", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                       .permitAll()
+                      .requestMatchers("/api/auction-matching-rules")
+                      .denyAll()
                       .requestMatchers("/api/**")
                       .authenticated()
                       .anyRequest()
@@ -96,7 +98,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/actuator/health", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
-                    .requestMatchers("/api/work-types/**")
+                    .requestMatchers("/api/work-types/**", "/api/auction-matching-rules")
                     .hasRole(AuthRole.ADMIN.name())
                     .requestMatchers("/api/**")
                     .authenticated()

@@ -90,6 +90,9 @@ kubectl apply -k k8s/overlays/demo
 데모 적용 전 도메인, PostgreSQL host IP, DB Secret을 반드시 설정한다. 상세 운영 PC
 절차는 `docs/features/demo-operations.md`를 따른다.
 
+dev PC의 독립 클러스터에는 `overlays/dev/`를 사용한다. 기존 개발 DB와 Secret이
+있는 `green-house-dev`의 배포 절차는 [dev PC K3s 배포](../docs/07-deployment.md#dev-pc-k3s-배포)를 따른다.
+
 ## 라우팅
 
 - `/api` -> backend

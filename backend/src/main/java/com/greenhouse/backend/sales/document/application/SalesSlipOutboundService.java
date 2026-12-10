@@ -48,7 +48,8 @@ public class SalesSlipOutboundService {
                         SalesTextNormalizer.required(item.getItemName()),
                         SalesTextNormalizer.normalize(item.getSpec()),
                         item.getQuantity(),
-                        item.getBoxes()))
+                        item.getBoxes(),
+                        item.getMemo()))
             .toList();
     var shipment = shipmentCreator.create(slip.getSaleDate(), slip.getPartnerId(), drafts);
     slip.assignAuctionShipment(shipment.id());

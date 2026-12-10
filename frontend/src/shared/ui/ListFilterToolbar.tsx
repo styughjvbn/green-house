@@ -21,7 +21,7 @@ export function ListFilterToolbar({
   appliedKeyword = "",
   checkboxFilters,
   children,
-  keyword,
+  keyword = "",
   leadingControls,
   loading = false,
   searchLabel = "키워드",
@@ -39,15 +39,15 @@ export function ListFilterToolbar({
   appliedKeyword?: string;
   checkboxFilters?: ReactNode;
   children: ReactNode;
-  keyword: string;
+  keyword?: string;
   leadingControls?: ReactNode;
   loading?: boolean;
   searchLabel?: string;
   searchPlaceholder?: string;
   settingsControl?: ReactNode;
   showSearch?: boolean;
-  onClearKeyword: () => void;
-  onKeywordChange: (keyword: string) => void;
+  onClearKeyword?: () => void;
+  onKeywordChange?: (keyword: string) => void;
   onReset: () => void;
   onResetFilters: () => void;
   onSearch: () => void;
@@ -85,9 +85,9 @@ export function ListFilterToolbar({
     <div className="space-y-2">
       <div className="relative flex items-center gap-2">
         {leadingControls ? (
-          <div className="shrink-0">{leadingControls}</div>
+          <div className="min-w-0">{leadingControls}</div>
         ) : null}
-        {showSearch ? (
+        {showSearch && onKeywordChange ? (
           <form
             className="group/search flex min-w-0 flex-1 items-center gap-2"
             onSubmit={(event) => {
@@ -104,7 +104,8 @@ export function ListFilterToolbar({
                 value={keyword}
                 onChange={onKeywordChange}
               />
-              {keyword.length > 0 || appliedKeyword.length > 0 ? (
+              {onClearKeyword &&
+              (keyword.length > 0 || appliedKeyword.length > 0) ? (
                 <button
                   aria-label="검색어 조건 해제"
                   className="absolute top-1/2 right-2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[#657168] hover:bg-[#eef5ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a]"

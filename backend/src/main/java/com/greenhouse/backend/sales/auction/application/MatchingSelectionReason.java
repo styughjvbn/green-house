@@ -1,0 +1,17 @@
+package com.greenhouse.backend.sales.auction.application;
+
+/** 대사 화면에서 선택한 출하 품목과 경매 결과를 바로 연결할 수 없는 사유. */
+public enum MatchingSelectionReason {
+  LOT_NOT_SELECTABLE,
+  RESULT_LINKED,
+  RESULT_IDENTITY_CHANGED,
+  RESULT_IDENTITY_MISSING,
+  RESULT_VALUES_UNREADABLE,
+  RESULT_READING_REVIEW,
+  RESULT_GRADE_CONFLICT,
+  RESULT_FAILED,
+  MARKET_MISMATCH,
+  AUCTION_DATE_OUTSIDE_WINDOW,
+  PRINTED_SHIPMENT_DATE_BEFORE_LOT,
+  QUANTITY_EXCEEDED
+}

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 public record AuctionLotResponse(
     Long id,
@@ -45,6 +46,8 @@ public record AuctionLotResponse(
       String auctionMarket,
       List<AuctionAttempt> attempts,
       List<AuctionLotStatusHistory> statusHistory) {
+    var effectiveAttempts =
+        attempts.stream().filter(attempt -> !attempt.isCancelledInference()).toList();
     var lines = attempts.stream().flatMap(attempt -> attempt.getResultLines().stream()).toList();
     var inspection =
         lines.stream()
@@ -66,22 +69,22 @@ public record AuctionLotResponse(
         lot.getReturnConfirmableQuantity(),
         lot.getReturnConfirmedDate(),
         lot.getCurrentStatus(),
-        attempts.stream()
+        effectiveAttempts.stream()
             .map(attempt -> attempt.getAuctionDate())
             .max(LocalDate::compareTo)
             .orElse(null),
         (int)
-            attempts.stream()
+            effectiveAttempts.stream()
                 .filter(attempt -> attempt.getAttemptStatus().name().contains("FAILED"))
                 .count(),
         lines.stream().mapToInt(line -> line.getAmount()).sum(),
         inspection,
         lot.getMemo(),
-        attempts.stream().map(AuctionAttemptResponse::from).toList(),
+        numbered(effectiveAttempts),
         statusHistory.stream().map(AuctionStatusHistoryResponse::from).toList(),
-        lot.isQuantityAdjustmentAllowed(!attempts.isEmpty()),
-        attempts.stream()
-            .max(Comparator.comparing(AuctionAttempt::getAttemptNo))
+        lot.isQuantityAdjustmentAllowed(AuctionShipmentLot.hasRecordedAttempts(attempts)),
+        effectiveAttempts.stream()
+            .max(AuctionAttempt.CHRONOLOGICAL_ORDER)
             .filter(attempt -> attempt.getAttemptStatus() != AuctionAttemptStatus.RETURN_INFERRED)
             .filter(
                 attempt ->
@@ -89,5 +92,12 @@ public record AuctionLotResponse(
                         .anyMatch(line -> line.getQuantity() > 0 && line.getAmount() == 0))
             .map(AuctionAttempt::getId)
             .orElse(null));
+  }
+
+  private static List<AuctionAttemptResponse> numbered(List<AuctionAttempt> attempts) {
+    var ordered = attempts.stream().sorted(AuctionAttempt.CHRONOLOGICAL_ORDER).toList();
+    return IntStream.range(0, ordered.size())
+        .mapToObj(index -> AuctionAttemptResponse.from(ordered.get(index), index + 1))
+        .toList();
   }
 }

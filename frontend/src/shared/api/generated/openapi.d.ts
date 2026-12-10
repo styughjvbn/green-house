@@ -69,6 +69,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-matching-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuctionMatchingRules"];
+        put: operations["updateAuctionMatchingRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/work-types": {
         parameters: {
             query?: never;
@@ -989,6 +1005,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/auto-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["autoMatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-proceeds/{id}/confirm-payment": {
         parameters: {
             query?: never;
@@ -1006,6 +1038,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-matching/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmMatching"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-lots/{id}/results": {
         parameters: {
             query?: never;
@@ -1016,6 +1064,55 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-lots/{id}/results/{lineId}/dismiss-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 유찰 추정을 취소합니다. 그 회차에 출하 품목을 내지 않았거나 유찰이 아니었던 경우에 사용합니다. 추정 수량은 0이 되고 최초 추정량과 처리자는 보존합니다. 처리한 회차는 경매 이력에서 제외되며 이후 결과 대사나 유찰 추정으로 다시 생기지 않습니다. */
+        post: operations["dismissInferredFailure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-lots/{id}/results/{lineId}/confirm-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmInferredFailure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-lots/{id}/matching-context/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmMatchingContext"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2325,6 +2422,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/{id}/source-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sourceImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-results/rows": {
         parameters: {
             query?: never;
@@ -2357,6 +2470,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auction-results/auto-match/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewAutomaticMatching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auction-proceeds/{id}": {
         parameters: {
             query?: never;
@@ -2381,6 +2510,71 @@ export interface paths {
             cookie?: never;
         };
         get: operations["page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-matching/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["matchingShipmentBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-matching/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["matchingAuctionBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-matching/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["matchingEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-matching/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 대사 화면 선택 조합의 연결 가능 여부와 사유 조회 */
+        get: operations["checkMatching"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2429,6 +2623,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auction-lots/{id}/matching-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["matchingContext"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2926,6 +3136,66 @@ export interface components {
             physicalBedNumber?: number;
             positionUnitCount?: number;
             positionUnitLabel?: string;
+        };
+        MarketSettings: {
+            gradeOrder: ("VARIETY_SUFFIX" | "QUALITY" | "GRADE" | "MEMO")[];
+            ignoredPrintedGrades: string[];
+            inheritMemo?: boolean;
+            market: string;
+            readMemoVariety?: boolean;
+        };
+        MemoRule: {
+            genus?: string;
+            market: string;
+            source: string;
+            varieties: string[];
+        };
+        UpdateRules: {
+            genusAliases: {
+                [key: string]: string;
+            };
+            markets: components["schemas"]["MarketSettings"][];
+            /** Format: int32 */
+            maxRounds?: number;
+            memoAliases: components["schemas"]["MemoRule"][];
+            printedNamesAllowMemo: string[];
+            varietyAliases: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version?: number;
+        };
+        ApiResponseAuctionMatchingRules: {
+            data?: components["schemas"]["AuctionMatchingRules"];
+            message?: string;
+        };
+        AuctionMatchingRules: {
+            genusAliases?: {
+                [key: string]: string;
+            };
+            markets?: components["schemas"]["MarketRule"][];
+            /** Format: int32 */
+            maxRounds?: number;
+            memoAliases?: components["schemas"]["MemoAlias"][];
+            printedNamesAllowMemo?: string[];
+            varietyAliases?: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version?: number;
+        };
+        MarketRule: {
+            gradeOrder?: ("VARIETY_SUFFIX" | "QUALITY" | "GRADE" | "MEMO")[];
+            ignoredPrintedGrades?: string[];
+            inheritMemo?: boolean;
+            market?: string;
+            readMemoVariety?: boolean;
+        };
+        MemoAlias: {
+            genus?: string;
+            market?: string;
+            source?: string;
+            varieties?: string[];
         };
         WorkTypeCreateRequest: {
             name: string;
@@ -3994,6 +4264,7 @@ export interface components {
             gradeMatches?: boolean;
             /** Format: int64 */
             lotId?: number;
+            normalizedGrade?: string;
             /** Format: date */
             shipmentDate?: string;
             varietyName?: string;
@@ -4001,6 +4272,7 @@ export interface components {
         CollectedAuctionResultDetail: {
             allocations?: components["schemas"]["CollectedAuctionAllocation"][];
             appliedMemoSource?: components["schemas"]["AppliedMemoSource"];
+            automaticReviewReasons?: ("WEAK_VARIETY_AND_GRADE" | "MEMO_CONFLICTS_WITH_PRINTED_VARIETY" | "INHERITED_MEMO" | "MULTIPLE_LOTS" | "HISTORICAL_ALLOCATION" | "EARLIER_RESULT_REQUIRES_REVIEW")[];
             candidates?: components["schemas"]["CollectedAuctionCandidate"][];
             comparison?: components["schemas"]["Comparison"];
             confirmable?: boolean;
@@ -4013,7 +4285,9 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            matchingReason?: "UNIQUE_EXACT_FILL" | "COMMON_OPTIMAL_BATCH" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "QUANTITY_CONFLICT" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
+            matchingReason?: "UNIQUE_SPLIT" | "COMMON_FEASIBLE_BATCH" | "UNIQUE_FAILED_CANDIDATE" | "NO_CANDIDATES" | "INSUFFICIENT_QUANTITY" | "MULTIPLE_ALLOCATIONS" | "SEARCH_LIMIT" | "HISTORICAL_REVIEW" | "REVIEW_REQUIRED";
+            /** Format: int64 */
+            matchingRulesVersion?: number;
             /** Format: int64 */
             observationId?: number;
             source?: components["schemas"]["CollectedAuctionRow"];
@@ -4047,6 +4321,7 @@ export interface components {
             flowers?: components["schemas"]["Grade"];
             memo?: string;
             name?: string;
+            normalizedGrade?: string;
             stems?: components["schemas"]["Grade"];
         };
         Grade: {
@@ -4061,6 +4336,19 @@ export interface components {
             correctionId?: number;
             /** Format: int64 */
             observationId?: number;
+        };
+        ApiResponseAutoMatchResult: {
+            data?: components["schemas"]["AutoMatchResult"];
+            message?: string;
+        };
+        AutoMatchResult: {
+            /** Format: int32 */
+            confirmedCount?: number;
+            /** Format: int64 */
+            remainingCount?: number;
+            /** Format: int32 */
+            reviewCount?: number;
+            searchLimitReached?: boolean;
         };
         ApiResponseAuctionProceedsResponse: {
             data?: components["schemas"]["AuctionProceedsResponse"];
@@ -4104,6 +4392,27 @@ export interface components {
             /** Format: int32 */
             unitPrice: number;
             varietyName: string;
+        };
+        ConfirmMatchingWorkspace: {
+            /** Format: int64 */
+            lotId?: number;
+            results: components["schemas"]["MatchingResultSelection"][];
+        };
+        MatchingResultSelection: {
+            /** Format: int64 */
+            correctionId?: number;
+            /** Format: int64 */
+            observationId?: number;
+            /** Format: int64 */
+            resultId?: number;
+        };
+        ApiResponseMatchingWorkspaceConfirmation: {
+            data?: components["schemas"]["MatchingWorkspaceConfirmation"];
+            message?: string;
+        };
+        MatchingWorkspaceConfirmation: {
+            /** Format: int32 */
+            confirmedCount?: number;
         };
         AuctionLotResultLineRequest: {
             auctionGrade?: string;
@@ -4193,8 +4502,13 @@ export interface components {
             /** Format: date */
             auctionDate?: string;
             auctionGrade?: string;
+            failureConfirmationAllowed?: boolean;
+            failureDismissalAllowed?: boolean;
             /** Format: int64 */
             id?: number;
+            inferredFailure?: boolean;
+            /** Format: date-time */
+            inferredFailureConfirmedAt?: string;
             /** @enum {string} */
             inspectionStatus?: "NORMAL" | "AUTO_MATCHED" | "CORRECTED_MATCH" | "MANUAL_REVIEW" | "MATCH_FAILED" | "QUANTITY_MISMATCH" | "RETURN_INFERRED" | "SOURCE_ERROR";
             note?: string;
@@ -4227,6 +4541,14 @@ export interface components {
             previousWaitingQuantity?: number | null;
             reason?: string;
             worker?: string;
+        };
+        AuctionFailureDismissalRequest: {
+            /** Format: int32 */
+            quantity: number;
+        };
+        AuctionFailureConfirmationRequest: {
+            /** Format: int32 */
+            quantity: number;
         };
         AuctionFollowUpCommand: {
             idempotencyKey: string;
@@ -5988,6 +6310,21 @@ export interface components {
             /** Format: int32 */
             waitingQuantity?: number;
         };
+        ApiResponseFaxOriginalPage: {
+            data?: components["schemas"]["FaxOriginalPage"];
+            message?: string;
+        };
+        FaxOriginalPage: {
+            contentBase64?: string;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageCount?: number;
+            /** Format: int32 */
+            width?: number;
+        };
         ApiResponseFaxResultPageFaxAuctionResultRow: {
             data?: components["schemas"]["FaxResultPageFaxAuctionResultRow"];
             message?: string;
@@ -6029,8 +6366,8 @@ export interface components {
             items?: components["schemas"]["FaxAuctionResultRow"][];
             sourceConfigured?: boolean;
         };
-        ApiResponseFaxResultPageFaxAuctionResultGroup: {
-            data?: components["schemas"]["FaxResultPageFaxAuctionResultGroup"];
+        ApiResponseFaxAuctionResultGroupPage: {
+            data?: components["schemas"]["FaxAuctionResultGroupPage"];
             message?: string;
         };
         FaxAuctionResultGroup: {
@@ -6045,11 +6382,33 @@ export interface components {
             resultCount?: number;
             /** Format: int64 */
             reviewCount?: number;
+            /**
+             * Format: int64
+             * @description 묶음의 최신 수집 결과에서 판독된 판매금액 합계
+             */
+            totalSaleAmount?: number | null;
         };
-        FaxResultPageFaxAuctionResultGroup: {
+        FaxAuctionResultGroupPage: {
             hasNext?: boolean;
             items?: components["schemas"]["FaxAuctionResultGroup"][];
             sourceConfigured?: boolean;
+            /** Format: int64 */
+            totalElements?: number;
+        };
+        ApiResponseAutoMatchPreview: {
+            data?: components["schemas"]["AutoMatchPreview"];
+            message?: string;
+        };
+        AutoMatchPreview: {
+            /** Format: int64 */
+            pendingCount?: number;
+            /** Format: int32 */
+            proposedCount?: number;
+            /** Format: int64 */
+            reviewCount?: number;
+            /** Format: int64 */
+            rulesVersion?: number;
+            searchLimitReached?: boolean;
         };
         ApiResponsePageResponseAuctionProceedsResponse: {
             data?: components["schemas"]["PageResponseAuctionProceedsResponse"];
@@ -6066,6 +6425,147 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        ApiResponseMatchingShipmentBatch: {
+            data?: components["schemas"]["MatchingShipmentBatch"];
+            message?: string;
+        };
+        MatchingLot: {
+            /** Format: date */
+            firstAuctionDate?: string;
+            genus?: string;
+            grade?: string;
+            /** Format: date */
+            lastAuctionDate?: string;
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: int32 */
+            returned?: number;
+            selectable?: boolean;
+            /** Format: int32 */
+            shipped?: number;
+            /** Format: int32 */
+            sold?: number;
+            /** @enum {string} */
+            status?: "SHIPPED" | "WAITING" | "IN_PROGRESS" | "SOLD" | "PARTIALLY_SOLD" | "FAILED" | "REAUCTION_WAITING" | "RETURN_INFERRED" | "PARTIALLY_RETURNED" | "RETURNED" | "QUANTITY_MISMATCH" | "REVIEW_REQUIRED" | "CANCELLED" | "DISPOSED";
+            variety?: string;
+            /** Format: int32 */
+            waiting?: number;
+        };
+        MatchingRelation: {
+            /** Format: date */
+            auctionDate?: string;
+            auctionRound?: string;
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            resultId?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            /** Format: int64 */
+            shipmentId?: number;
+            /** Format: int64 */
+            slipId?: number;
+        };
+        MatchingShipmentBatch: {
+            connections?: components["schemas"]["MatchingRelation"][];
+            hasNext?: boolean;
+            hasPrevious?: boolean;
+            shipmentGroups?: components["schemas"]["MatchingShipmentGroup"][];
+        };
+        MatchingShipmentGroup: {
+            lots?: components["schemas"]["MatchingLot"][];
+            /** Format: int32 */
+            processedCount?: number;
+            /** Format: date */
+            shipmentDate?: string;
+            /** Format: int64 */
+            shipmentId?: number;
+            /** Format: int64 */
+            slipId?: number;
+        };
+        ApiResponseMatchingAuctionBatch: {
+            data?: components["schemas"]["MatchingAuctionBatch"];
+            message?: string;
+        };
+        MatchingAuctionBatch: {
+            auctionGroups?: components["schemas"]["MatchingAuctionGroup"][];
+            connections?: components["schemas"]["MatchingRelation"][];
+            hasNext?: boolean;
+            hasPrevious?: boolean;
+        };
+        MatchingAuctionGroup: {
+            /** Format: date */
+            auctionDate?: string;
+            /** Format: int32 */
+            linkedCount?: number;
+            results?: components["schemas"]["MatchingResult"][];
+            round?: string;
+        };
+        MatchingResult: {
+            auctionNumber?: string;
+            /** Format: int64 */
+            correctionId?: number;
+            grade?: string;
+            item?: string;
+            memo?: string;
+            /** Format: int64 */
+            observationId?: number;
+            /** Format: date */
+            printedShipmentDate?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: int64 */
+            resultId?: number;
+            /** Format: int64 */
+            saleAmount?: number;
+            selectable?: boolean;
+            /** @enum {string} */
+            state?: "UNLINKED" | "REVIEW_REQUIRED" | "FAILED" | "LINKED" | "CORRECTION_REQUIRED";
+            /** Format: int64 */
+            unitPrice?: number;
+        };
+        ApiResponseMatchingEntry: {
+            data?: components["schemas"]["MatchingEntry"];
+            message?: string;
+        };
+        MatchingEntry: {
+            /** Format: date */
+            date?: string;
+            groupKey?: string;
+            /** Format: int64 */
+            lotId?: number;
+            market?: string;
+            /** Format: int64 */
+            marketId?: number;
+            /** Format: int32 */
+            maxSelections?: number;
+            /** Format: int64 */
+            resultId?: number;
+            /** Format: int64 */
+            slipId?: number;
+        };
+        ApiResponseMatchingSelectionCheck: {
+            data?: components["schemas"]["MatchingSelectionCheck"];
+            message?: string;
+        };
+        MatchingSelectionCheck: {
+            /** Format: int32 */
+            availableQuantity?: number;
+            confirmable?: boolean;
+            issues?: components["schemas"]["MatchingSelectionIssue"][];
+            /** Format: int64 */
+            quantity?: number;
+        };
+        MatchingSelectionIssue: {
+            auctionNumber?: string;
+            readingChecks?: string[];
+            /** @enum {string} */
+            reason?: "LOT_NOT_SELECTABLE" | "RESULT_LINKED" | "RESULT_IDENTITY_CHANGED" | "RESULT_IDENTITY_MISSING" | "RESULT_VALUES_UNREADABLE" | "RESULT_READING_REVIEW" | "RESULT_GRADE_CONFLICT" | "RESULT_FAILED" | "MARKET_MISMATCH" | "AUCTION_DATE_OUTSIDE_WINDOW" | "PRINTED_SHIPMENT_DATE_BEFORE_LOT" | "QUANTITY_EXCEEDED";
+            /** Format: int64 */
+            resultId?: number;
+        };
         ApiResponsePageResponseAuctionLotResponse: {
             data?: components["schemas"]["PageResponseAuctionLotResponse"];
             message?: string;
@@ -6080,6 +6580,36 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        ApiResponseMatchingContext: {
+            data?: components["schemas"]["MatchingContext"];
+            message?: string;
+        };
+        MatchingConnection: {
+            /** Format: int64 */
+            collectedResultId?: number;
+            /** Format: int64 */
+            lotId?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        MatchingContext: {
+            auctionGroups?: components["schemas"]["MatchingAuctionGroup"][];
+            /** Format: date */
+            auctionTo?: string;
+            connections?: components["schemas"]["MatchingConnection"][];
+            market?: string;
+            /** Format: int32 */
+            maxSelections?: number;
+            /** Format: date */
+            referenceDate?: string;
+            /** Format: int64 */
+            referenceLotId?: number;
+            /** Format: int64 */
+            referenceSlipId?: number;
+            /** Format: date */
+            shipmentFrom?: string;
+            shipmentGroups?: components["schemas"]["MatchingShipmentGroup"][];
         };
         ApiResponseAuctionFollowUpResponse: {
             data?: components["schemas"]["AuctionFollowUpResponse"];
@@ -6438,6 +6968,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseBedZonePlacementProfileResponse"];
+                };
+            };
+        };
+    };
+    getAuctionMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionMatchingRules"];
+                };
+            };
+        };
+    };
+    updateAuctionMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRules"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionMatchingRules"];
                 };
             };
         };
@@ -8202,6 +8776,28 @@ export interface operations {
             };
         };
     };
+    autoMatch: {
+        parameters: {
+            query?: {
+                rulesVersion?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAutoMatchResult"];
+                };
+            };
+        };
+    };
     confirmPayment_1: {
         parameters: {
             query?: never;
@@ -8228,6 +8824,30 @@ export interface operations {
             };
         };
     };
+    confirmMatching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmMatchingWorkspace"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingWorkspaceConfirmation"];
+                };
+            };
+        };
+    };
     addResult: {
         parameters: {
             query?: never;
@@ -8250,6 +8870,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    dismissInferredFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuctionFailureDismissalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    confirmInferredFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuctionFailureConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    confirmMatchingContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmMatchingWorkspace"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingWorkspaceConfirmation"];
                 };
             };
         };
@@ -10407,6 +11107,39 @@ export interface operations {
             };
         };
     };
+    sourceImage: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseFaxOriginalPage"];
+                };
+            };
+            /** @description 팩스 원본 사진을 열 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     rows: {
         parameters: {
             query?: {
@@ -10457,7 +11190,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponseFaxResultPageFaxAuctionResultGroup"];
+                    "application/json": components["schemas"]["ApiResponseFaxAuctionResultGroupPage"];
+                };
+            };
+        };
+    };
+    previewAutomaticMatching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAutoMatchPreview"];
                 };
             };
         };
@@ -10504,6 +11257,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponsePageResponseAuctionProceedsResponse"];
+                };
+            };
+        };
+    };
+    matchingShipmentBatch: {
+        parameters: {
+            query: {
+                marketId: number;
+                anchor: string;
+                direction?: "INITIAL" | "BEFORE" | "AFTER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingShipmentBatch"];
+                };
+            };
+        };
+    };
+    matchingAuctionBatch: {
+        parameters: {
+            query: {
+                marketId: number;
+                anchor: string;
+                direction?: "INITIAL" | "BEFORE" | "AFTER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingAuctionBatch"];
+                };
+            };
+        };
+    };
+    matchingEntry: {
+        parameters: {
+            query?: {
+                lotId?: number;
+                resultId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingEntry"];
+                };
+            };
+        };
+    };
+    checkMatching: {
+        parameters: {
+            query: {
+                lotId: number;
+                resultIds: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingSelectionCheck"];
                 };
             };
         };
@@ -10581,6 +11428,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseAuctionLotResponse"];
+                };
+            };
+        };
+    };
+    matchingContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMatchingContext"];
                 };
             };
         };

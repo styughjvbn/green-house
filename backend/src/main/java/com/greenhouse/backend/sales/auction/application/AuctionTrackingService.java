@@ -212,6 +212,28 @@ public class AuctionTrackingService {
     return recordReceipt(lot, "RESULT", request.idempotencyKey(), fingerprint);
   }
 
+  @Transactional
+  public AuctionLotResponse confirmInferredFailure(
+      Long id, long lineId, int quantity, String actor) {
+    var lot = findLotForUpdate(id);
+    loadWriteResponseDetails(lot);
+    lot.confirmInferredRoundFailure(
+        lineId, quantity, TimeConfig.utcNow(clock), requestActorProvider.resolve(actor));
+    return AuctionLotResponse.from(
+        lot, partnerReader.getInfo(lot.getShipment().getAuctionHouseId()).name());
+  }
+
+  @Transactional
+  public AuctionLotResponse dismissInferredFailure(
+      Long id, long lineId, int quantity, String actor) {
+    var lot = findLotForUpdate(id);
+    loadWriteResponseDetails(lot);
+    lot.dismissInferredRoundFailure(
+        lineId, quantity, TimeConfig.utcNow(clock), requestActorProvider.resolve(actor));
+    return AuctionLotResponse.from(
+        lot, partnerReader.getInfo(lot.getShipment().getAuctionHouseId()).name());
+  }
+
   // The lot root is locked before every receipt read/write. Receipts and all lot facts share its
   // Tx.
   private Optional<AuctionLotResponse> replay(
@@ -286,7 +308,7 @@ public class AuctionTrackingService {
   private AuctionShipmentLot findLot(Long id) {
     return lotRepository
         .findWithDetailsById(id)
-        .orElseThrow(() -> new NotFoundException("경매 출하 lot를 찾을 수 없습니다."));
+        .orElseThrow(() -> new NotFoundException("경매 출하 품목을 찾을 수 없습니다."));
   }
 
   private void loadWriteResponseDetails(AuctionShipmentLot lot) {
@@ -298,7 +320,7 @@ public class AuctionTrackingService {
   private AuctionShipmentLot findLotForUpdate(Long id) {
     return lotRepository
         .findForUpdateById(id)
-        .orElseThrow(() -> new NotFoundException("경매 출하 lot를 찾을 수 없습니다."));
+        .orElseThrow(() -> new NotFoundException("경매 출하 품목을 찾을 수 없습니다."));
   }
 
   private List<AuctionLotResponse> assembleLots(List<AuctionShipmentLot> lots) {

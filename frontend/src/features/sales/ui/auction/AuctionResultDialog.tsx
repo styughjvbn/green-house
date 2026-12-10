@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { AuctionAttemptStatus, AuctionLot } from "@/entities/farm/types";
 import type { AuctionResultFormPayload } from "../../api/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 
 type ResultLineForm = {
   key: string;
@@ -15,13 +21,16 @@ export function AuctionResultDialog({
   lot,
   loading,
   onClose,
+  onRestoreFocus,
   onSubmit,
 }: {
   lot: AuctionLot;
   loading: boolean;
   onClose: () => void;
+  onRestoreFocus?: () => void;
   onSubmit: (payload: AuctionResultFormPayload) => Promise<void>;
 }) {
+  const [saveError, setSaveError] = useState("");
   const [resultDate, setResultDate] = useState(
     lot.latestAuctionDate ?? lot.shipmentDate,
   );
@@ -95,7 +104,7 @@ export function AuctionResultDialog({
         return;
       }
 
-      await onSubmit({
+      await save({
         auctionDate: resultDate,
         attemptStatus: resultStatus,
         failedReason: failedReason.trim() || null,
@@ -103,51 +112,68 @@ export function AuctionResultDialog({
         resultLines: normalizedLines,
       });
     } else {
-      await onSubmit({
+      await save({
         auctionDate: resultDate,
         attemptStatus: resultStatus,
         failedReason: failedReason.trim() || null,
         memo: resultMemo.trim() || null,
       });
     }
+  }
 
-    onClose();
+  async function save(payload: AuctionResultFormPayload) {
+    setSaveError("");
+    try {
+      await onSubmit(payload);
+      onClose();
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "경매 결과를 저장하지 못했습니다.",
+      );
+    }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35 p-4"
-      role="presentation"
-      onMouseDown={onClose}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !loading) onClose();
+      }}
     >
-      <section
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col rounded-md bg-white shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="경매 결과 입력"
-        onMouseDown={(event) => event.stopPropagation()}
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] max-w-4xl flex-col rounded-md"
+        onCloseAutoFocus={(event) => {
+          if (onRestoreFocus) {
+            event.preventDefault();
+            onRestoreFocus();
+          }
+        }}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
-              LOT #{lot.id}
+              출하 품목 #{lot.id}
             </p>
-            <h2 className="mt-1 text-xl font-semibold">경매 결과 입력</h2>
+            <DialogTitle className="mt-1 text-xl font-semibold">
+              경매 결과 입력
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              선택한 출하 품목의 경매 결과를 직접 입력합니다.
+            </DialogDescription>
           </div>
-          <button
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#d9dfda] text-[#435047] hover:bg-[#f4f7f3]"
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-          >
-            <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-          </button>
         </div>
 
         <form
           className="min-h-0 space-y-3 overflow-y-auto p-5"
           onSubmit={submitResult}
         >
+          {saveError && (
+            <p role="alert" className="text-sm text-[#a64835]">
+              {saveError}
+            </p>
+          )}
           <div className="grid gap-3 xl:grid-cols-4">
             <label className="text-xs font-semibold text-[#5b675f]">
               경매일
@@ -312,6 +338,7 @@ export function AuctionResultDialog({
                 className="h-9 rounded-md border border-[#d7ddd4] px-4 text-sm font-semibold"
                 type="button"
                 onClick={onClose}
+                disabled={loading}
               >
                 취소
               </button>
@@ -325,8 +352,8 @@ export function AuctionResultDialog({
             </div>
           </div>
         </form>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

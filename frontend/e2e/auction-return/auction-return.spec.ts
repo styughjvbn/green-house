@@ -55,6 +55,77 @@ test.beforeEach(async ({ page, request, context }) => {
     page.getByRole("button", { name: "유찰 처리", exact: true }),
   ).toBeEnabled();
 });
+
+test("confirms an inferred failure and updates the timeline without a reload", async ({
+  page,
+  request,
+}) => {
+  const line = {
+    id: 421,
+    quantity: 30,
+    unitPrice: 0,
+    amount: 0,
+    inferredFailure: true,
+    failureConfirmationAllowed: true,
+  };
+  const attempt = {
+    id: 420,
+    auctionDate: "2026-10-07",
+    attemptNo: 1,
+    attemptStatus: "FAILED",
+  };
+  await control(request, {
+    lotOverride: { attempts: [{ ...attempt, resultLines: [line] }] },
+  });
+  await page.route(
+    "**/api/auction-lots/42/results/421/confirm-failure",
+    async (route) => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({ quantity: 30 });
+      await control(request, {
+        lotOverride: {
+          attempts: [
+            {
+              ...attempt,
+              resultLines: [
+                {
+                  ...line,
+                  inferredFailureConfirmedAt: "2026-10-08T01:00:00",
+                  failureConfirmationAllowed: false,
+                },
+              ],
+            },
+          ],
+        },
+      });
+      const updated = await request.get(
+        "http://127.0.0.1:14100/api/auction-lots/42",
+      );
+      await route.fulfill({ json: await updated.json() });
+    },
+  );
+
+  await page.reload();
+  const trigger = page.getByRole("button", { name: "유찰 확인", exact: true });
+  const dialog = page.getByRole("dialog", { name: "유찰 확인" });
+  await expect(
+    page.getByText("30분 · 유찰 추정", { exact: true }),
+  ).toBeVisible();
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(dialog).toContainText("30분이 실제로 유찰됐는지");
+  await dialog.getByRole("button", { name: "실제 유찰로 확인" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText("30분 · 유찰", { exact: true })).toBeVisible();
+  await expect(trigger).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "경매 진행 타임라인" }),
+  ).toBeFocused();
+});
+
 test("decision, partial physical arrival, blocked compensation and cancellation refresh current facts", async ({
   page,
   request,

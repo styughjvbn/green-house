@@ -2,8 +2,11 @@ package com.greenhouse.backend.sales.auction.application;
 
 import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.auction.application.port.out.FaxAuctionResultSource;
+import com.greenhouse.backend.sales.auction.application.port.out.FaxOriginalImageSource;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,12 +17,13 @@ public class CollectedAuctionReadService {
 
   private final FaxAuctionResultSource source;
   private final CollectedAuctionResultRepository results;
+  private final FaxOriginalImageSource originals;
 
   public void requireReviewEnabled() {
     if (!source.configured()) throw new NotFoundException("팩스 경매 결과 연동이 설정되지 않았습니다.");
   }
 
-  public FaxResultPage<FaxAuctionResultGroup> groups(
+  public FaxAuctionResultGroupPage groups(
       LocalDate from,
       LocalDate to,
       String market,
@@ -27,12 +31,12 @@ public class CollectedAuctionReadService {
       boolean review,
       int page,
       int size) {
-    if (!source.configured()) return new FaxResultPage<>(false, List.of(), false);
-    var items = results.groups(from, to, market, number, review, (long) page * size, size + 1);
-    return new FaxResultPage<>(
+    if (!source.configured()) return new FaxAuctionResultGroupPage(false, List.of(), false, 0);
+    long offset = (long) page * size;
+    var result = results.groups(from, to, market, number, review, offset, size);
+    return new FaxAuctionResultGroupPage(
         true,
-        items.stream()
-            .limit(size)
+        result.items().stream()
             .map(
                 group ->
                     new FaxAuctionResultGroup(
@@ -41,9 +45,11 @@ public class CollectedAuctionReadService {
                         group.resultCount(),
                         group.pendingCount(),
                         group.reviewCount(),
-                        group.confirmedCount()))
+                        group.confirmedCount(),
+                        group.totalSaleAmount()))
             .toList(),
-        items.size() > size);
+        offset + size < result.totalElements(),
+        result.totalElements());
   }
 
   public FaxResultPage<FaxAuctionResultRow> rows(
@@ -91,6 +97,22 @@ public class CollectedAuctionReadService {
         items.size() > size);
   }
 
+  public FaxOriginalPage originalPage(long resultId, Integer requestedPage) {
+    requireReviewEnabled();
+    var result = results.get(resultId);
+    int page = requestedPage == null ? result.page() : requestedPage;
+    var image = originals.read(result.documentId(), result.path(), page);
+    return new FaxOriginalPage(
+        page,
+        image.pageCount(),
+        image.width(),
+        image.height(),
+        Base64.getEncoder().encodeToString(image.png()));
+  }
+
+  public record FaxOriginalPage(
+      int page, int pageCount, int width, int height, String contentBase64) {}
+
   public enum ReviewStatus {
     MATCH_PENDING,
     REVIEW_REQUIRED,
@@ -100,13 +122,20 @@ public class CollectedAuctionReadService {
 
   public record FaxResultPage<T>(boolean sourceConfigured, List<T> items, boolean hasNext) {}
 
+  public record FaxAuctionResultGroupPage(
+      boolean sourceConfigured,
+      List<FaxAuctionResultGroup> items,
+      boolean hasNext,
+      long totalElements) {}
+
   public record FaxAuctionResultGroup(
       LocalDate auctionDate,
       String market,
       long resultCount,
       long pendingCount,
       long reviewCount,
-      long confirmedCount) {}
+      long confirmedCount,
+      @Schema(nullable = true, description = "묶음의 최신 수집 결과에서 판독된 판매금액 합계") Long totalSaleAmount) {}
 
   public record FaxAuctionResultRow(
       String documentId,

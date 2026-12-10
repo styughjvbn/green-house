@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.greenhouse.backend.common.exception.NotFoundException;
 import com.greenhouse.backend.sales.auction.domain.CollectedAuctionRow;
+import com.greenhouse.backend.sales.auction.domain.matching.AutomaticReviewReason;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -14,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -26,7 +28,7 @@ public class CollectedAuctionResultRepository {
       WITH current_rows AS (
         SELECT r.id, r.auction_date, r.market, r.auction_number, r.confirmed_observation_id,
                source.id AS observation_id, source.document_id, source.source_version,
-               source.page_number, source.row_number, source.original_path, source.raw::text AS raw,
+               source.page_number, source.row_number, source.original_path, source.raw,
                (r.auction_date IS DISTINCT FROM CAST(source.raw ->> 'auctionDate' AS date)
                 OR r.market IS DISTINCT FROM source.raw ->> 'market'
                 OR r.auction_number IS DISTINCT FROM source.raw ->> 'auctionNumber') AS identity_changed,
@@ -39,13 +41,32 @@ public class CollectedAuctionResultRepository {
                    WHERE history.result_id = r.id AND history.fingerprint <> source.fingerprint
                  ) THEN 'REVIEW_REQUIRED'
                  ELSE 'MATCH_PENDING'
-               END AS status
+               END AS status,
+               CASE WHEN r.confirmed_observation_id IS NULL
+                      AND (r.automatic_match_review ->> 'observationId')::bigint = source.id
+                      AND (r.automatic_match_review ->> 'rulesVersion')::bigint =
+                          (SELECT max(version) FROM auction_matching_rules)
+                      AND (r.automatic_match_review ->> 'correctionId')::bigint IS NOT DISTINCT FROM (
+                          SELECT max(id) FROM auction_collected_corrections WHERE observation_id = source.id
+                      )
+                    THEN NULLIF((r.automatic_match_review -> 'reasons') - 'INHERITED_MEMO', '[]'::jsonb)
+               END AS automatic_review_reasons
           FROM auction_collected_results r
           CROSS JOIN LATERAL (
             SELECT * FROM auction_collected_observations o WHERE o.result_id = r.id
             ORDER BY o.observed_at DESC, o.id DESC LIMIT 1
           ) source
           LEFT JOIN auction_collected_observations confirmed ON confirmed.id = r.confirmed_observation_id
+      )
+      """;
+
+  private static final String LISTED =
+      CURRENT
+          + """
+      , listed_rows AS (
+        SELECT c.*, CASE WHEN automatic_review_reasons IS NOT NULL THEN 'REVIEW_REQUIRED'
+                         ELSE status END AS listed_status
+        FROM current_rows c
       )
       """;
 
@@ -68,7 +89,8 @@ public class CollectedAuctionResultRepository {
       long resultCount,
       long pendingCount,
       long reviewCount,
-      long confirmedCount) {}
+      long confirmedCount,
+      Long totalSaleAmount) {}
 
   public record Current(
       long id,
@@ -81,9 +103,160 @@ public class CollectedAuctionResultRepository {
       int row,
       CollectedAuctionRow raw,
       String status,
-      boolean identityChanged) {}
+      boolean identityChanged,
+      List<AutomaticReviewReason> automaticReviewReasons) {}
 
   public record Allocation(long lotId, int quantity) {}
+
+  public record WorkspaceRow(Current current, Long correctionId, CollectedAuctionRow values) {}
+
+  public record WorkspaceConnection(long collectedResultId, long lotId, int quantity) {}
+
+  public record DatedWorkspaceConnection(
+      long resultId,
+      long lotId,
+      long shipmentId,
+      LocalDate shipmentDate,
+      LocalDate auctionDate,
+      String auctionNumber,
+      int quantity) {}
+
+  public List<DatedWorkspaceConnection> workspaceRelations(List<Long> ids, boolean shipments) {
+    if (ids.isEmpty()) return List.of();
+    return jdbc.sql(
+            """
+            SELECT a.result_id, a.lot_id, s.id, s.shipment_date,
+                   r.auction_date, r.auction_number, a.quantity
+            FROM auction_collected_allocations a
+            JOIN auction_collected_results r ON r.id = a.result_id
+            JOIN auction_shipment_lots l ON l.id = a.lot_id
+            JOIN auction_shipments s ON s.id = l.shipment_id
+            WHERE %s IN (:ids) ORDER BY a.result_id, a.lot_id
+            """
+                .formatted(shipments ? "a.lot_id" : "a.result_id"))
+        .param("ids", ids)
+        .query(
+            (rs, index) ->
+                new DatedWorkspaceConnection(
+                    rs.getLong(1),
+                    rs.getLong(2),
+                    rs.getLong(3),
+                    rs.getObject(4, LocalDate.class),
+                    rs.getObject(5, LocalDate.class),
+                    rs.getString(6),
+                    rs.getInt(7)))
+        .list();
+  }
+
+  private static final String RESULT_GROUP_KEY =
+      "CAST(auction_date AS text) || '/' || coalesce(substring(auction_number from '^(.+)-[^-]*$'), '')";
+
+  public List<String> workspaceGroupKeys(
+      long marketId,
+      String market,
+      String anchor,
+      boolean shipments,
+      boolean previous,
+      boolean inclusive,
+      int limit) {
+    String source =
+        shipments
+            ? """
+          SELECT CAST(s.shipment_date AS text) || '/' || lpad(CAST(s.id AS text), 19, '0') AS key
+          FROM auction_shipments s WHERE s.auction_house_id = :marketId
+            AND EXISTS (SELECT 1 FROM auction_shipment_lots l WHERE l.shipment_id = s.id)
+          """
+            : """
+          SELECT DISTINCT %s AS key FROM auction_collected_results
+          WHERE market = :market AND auction_date IS NOT NULL
+          """
+                .formatted(RESULT_GROUP_KEY);
+    String comparison = previous ? "<" : inclusive ? ">=" : ">";
+    var query =
+        jdbc.sql(
+                """
+        SELECT key FROM (%s) groups WHERE key COLLATE "C" %s :anchor
+        ORDER BY key COLLATE "C" %s LIMIT :limit
+        """
+                    .formatted(source, comparison, previous ? "DESC" : "ASC"))
+            .param("anchor", anchor)
+            .param("limit", limit);
+    return (shipments ? query.param("marketId", marketId) : query.param("market", market))
+        .query(String.class)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRowsForGroups(String market, List<String> groups, int limit) {
+    if (groups.isEmpty()) return List.of();
+    return workspaceRowsQuery(
+            "c.market = :market AND ("
+                + RESULT_GROUP_KEY
+                    .replace("auction_date", "c.auction_date")
+                    .replace("auction_number", "c.auction_number")
+                + ") IN (:groups)")
+        .param("market", market)
+        .param("groups", groups)
+        .param("limit", limit)
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRows(String market, LocalDate from, LocalDate to, int limit) {
+    return workspaceRowsQuery("c.market = :market AND c.auction_date BETWEEN :from AND :to")
+        .param("market", market)
+        .param("from", from)
+        .param("to", to)
+        .param("limit", limit)
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  public List<WorkspaceRow> workspaceRowsByIds(List<Long> ids) {
+    if (ids.isEmpty()) return List.of();
+    return workspaceRowsQuery("c.id IN (:ids)")
+        .param("ids", ids)
+        .param("limit", ids.size())
+        .query(this::workspaceRow)
+        .list();
+  }
+
+  private JdbcClient.StatementSpec workspaceRowsQuery(String predicate) {
+    return jdbc.sql(
+        CURRENT
+            + """
+        SELECT c.*, correction.id AS correction_id,
+               COALESCE(r.confirmation -> 'values', correction.corrected)::text AS effective
+        FROM current_rows c JOIN auction_collected_results r ON r.id = c.id
+        LEFT JOIN LATERAL (
+          SELECT id, corrected FROM auction_collected_corrections WHERE observation_id = c.observation_id
+          ORDER BY id DESC LIMIT 1
+        ) correction ON true
+        WHERE %s
+        ORDER BY c.auction_date, c.document_id, c.page_number, c.row_number, c.id LIMIT :limit
+        """
+                .formatted(predicate));
+  }
+
+  private WorkspaceRow workspaceRow(ResultSet rs, int index) throws SQLException {
+    var current = read(rs, "status");
+    var effective = rs.getString("effective");
+    return new WorkspaceRow(
+        current,
+        rs.getObject("correction_id", Long.class),
+        effective == null ? current.raw() : decode(effective));
+  }
+
+  public List<WorkspaceConnection> workspaceConnections(List<Long> resultIds) {
+    if (resultIds.isEmpty()) return List.of();
+    return jdbc.sql(
+            """
+        SELECT result_id, lot_id, quantity FROM auction_collected_allocations
+        WHERE result_id IN (:ids) ORDER BY result_id, lot_id
+        """)
+        .param("ids", resultIds)
+        .query((rs, index) -> new WorkspaceConnection(rs.getLong(1), rs.getLong(2), rs.getInt(3)))
+        .list();
+  }
 
   public void importRow(String key, Source source, CollectedAuctionRow row, JsonNode original) {
     if (jdbc.sql(
@@ -166,7 +339,9 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
-  public List<Group> groups(
+  public record GroupPage(List<Group> items, long totalElements) {}
+
+  public GroupPage groups(
       LocalDate from,
       LocalDate to,
       String market,
@@ -175,20 +350,29 @@ public class CollectedAuctionResultRepository {
       long offset,
       int limit) {
     return jdbc.sql(
-            CURRENT
+            LISTED
                 + """
-        SELECT auction_date, market, count(*) AS total,
-             count(*) FILTER (WHERE status = 'MATCH_PENDING') AS pending,
-             count(*) FILTER (WHERE status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
-             count(*) FILTER (WHERE status = 'CONFIRMED') AS confirmed
-        FROM current_rows
-        WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
-          AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
-          AND (CAST(:market AS text) IS NULL OR market = :market)
-        GROUP BY auction_date, market
-        HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
-          AND (NOT :review OR bool_or(status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
-        ORDER BY auction_date DESC NULLS LAST, market NULLS LAST LIMIT :limit OFFSET :offset
+        , result_groups AS (
+          SELECT auction_date, market, count(*) AS total,
+               count(*) FILTER (WHERE listed_status = 'MATCH_PENDING') AS pending,
+               count(*) FILTER (WHERE listed_status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')) AS review,
+               count(*) FILTER (WHERE listed_status = 'CONFIRMED') AS confirmed,
+               CAST(sum(CAST(raw ->> 'saleAmount' AS bigint)) AS bigint) AS total_sale_amount
+          FROM listed_rows
+          WHERE (CAST(:from AS date) IS NULL OR auction_date >= :from)
+            AND (CAST(:to AS date) IS NULL OR auction_date <= :to)
+            AND (CAST(:market AS text) IS NULL OR market = :market)
+          GROUP BY auction_date, market
+          HAVING (CAST(:number AS text) IS NULL OR bool_or(auction_number = :number))
+            AND (NOT :review OR bool_or(listed_status IN ('REVIEW_REQUIRED','CORRECTION_REQUIRED')))
+        )
+        SELECT totals.group_count, page.*
+        FROM (SELECT count(*) AS group_count FROM result_groups) totals
+        LEFT JOIN LATERAL (
+          SELECT * FROM result_groups
+          ORDER BY auction_date DESC NULLS LAST, market NULLS LAST LIMIT :limit OFFSET :offset
+        ) page ON true
+        ORDER BY page.auction_date DESC NULLS LAST, page.market NULLS LAST
         """)
         .param("from", from)
         .param("to", to)
@@ -198,27 +382,38 @@ public class CollectedAuctionResultRepository {
         .param("limit", limit)
         .param("offset", offset)
         .query(
-            (rs, index) ->
-                new Group(
-                    rs.getObject("auction_date", LocalDate.class),
-                    rs.getString("market"),
-                    rs.getLong("total"),
-                    rs.getLong("pending"),
-                    rs.getLong("review"),
-                    rs.getLong("confirmed")))
-        .list();
+            (ResultSet rs) -> {
+              rs.next();
+              long totalElements = rs.getLong("group_count");
+              var items = new ArrayList<Group>();
+              do {
+                long total = rs.getLong("total");
+                if (!rs.wasNull()) {
+                  items.add(
+                      new Group(
+                          rs.getObject("auction_date", LocalDate.class),
+                          rs.getString("market"),
+                          total,
+                          rs.getLong("pending"),
+                          rs.getLong("review"),
+                          rs.getLong("confirmed"),
+                          rs.getObject("total_sale_amount", Long.class)));
+                }
+              } while (rs.next());
+              return new GroupPage(List.copyOf(items), totalElements);
+            });
   }
 
   public List<Current> rows(
       LocalDate date, String market, String number, String status, long offset, int limit) {
     return jdbc.sql(
-            CURRENT
+            LISTED
                 + """
-        SELECT * FROM current_rows WHERE auction_date IS NOT DISTINCT FROM CAST(:date AS date)
+        SELECT * FROM listed_rows WHERE auction_date IS NOT DISTINCT FROM CAST(:date AS date)
           AND market IS NOT DISTINCT FROM CAST(:market AS text)
           AND (CAST(:number AS text) IS NULL OR auction_number = :number)
-          AND (CAST(:status AS text) IS NULL OR status = :status
-            OR (:status = 'REVIEW_REQUIRED' AND status = 'CORRECTION_REQUIRED'))
+          AND (CAST(:status AS text) IS NULL OR listed_status = :status
+            OR (:status = 'REVIEW_REQUIRED' AND listed_status = 'CORRECTION_REQUIRED'))
         ORDER BY document_id, page_number, row_number, id LIMIT :limit OFFSET :offset
         """)
         .param("date", date)
@@ -227,16 +422,23 @@ public class CollectedAuctionResultRepository {
         .param("status", status)
         .param("limit", limit)
         .param("offset", offset)
-        .query(this::read)
+        .query((rs, index) -> read(rs, "listed_status"))
         .list();
   }
 
   public Current get(long id) {
     return jdbc.sql(CURRENT + "SELECT * FROM current_rows WHERE id = :id")
         .param("id", id)
-        .query(this::read)
+        .query((rs, index) -> read(rs, "status"))
         .optional()
         .orElseThrow(() -> new NotFoundException("수집 경매 결과를 찾을 수 없습니다."));
+  }
+
+  public long countUnconfirmed() {
+    return jdbc.sql(
+            "SELECT count(*) FROM auction_collected_results WHERE confirmed_observation_id IS NULL")
+        .query(Long.class)
+        .single();
   }
 
   public record MatchingRow(
@@ -245,12 +447,7 @@ public class CollectedAuctionResultRepository {
       String printedVariety,
       boolean varietyUnreadable,
       String section,
-      int sourceLine,
-      String inheritedMemo,
-      String ocrNameCandidate,
-      Integer memoPage,
-      Integer memoTable,
-      Integer memoRow) {}
+      int sourceLine) {}
 
   public List<LocalDate> matchingDates(String market) {
     return jdbc.sql(
@@ -273,13 +470,7 @@ public class CollectedAuctionResultRepository {
                     ELSE NULLIF(o.original_row ->> 'variety', '') END AS printed_variety,
                cultivar.unreadable AS variety_unreadable,
                coalesce(o.original_row ->> 'table', '1') AS section,
-               coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line,
-               CASE WHEN jsonb_exists(o.original_row, 'table') THEN o.original_row ->> 'inheritedMemo'
-                    ELSE legacy.memo END AS inherited_memo,
-               o.original_row ->> 'itemNameCandidate' AS ocr_candidate,
-               CAST(o.original_row #>> '{memoSource,page}' AS integer) AS memo_page,
-               CAST(o.original_row #>> '{memoSource,table}' AS integer) AS memo_table,
-               coalesce(CAST(o.original_row #>> '{memoSource,row}' AS integer), legacy.memo_row) AS memo_row
+               coalesce(CAST(o.original_row ->> 'rowInTable' AS integer), c.row_number) AS source_line
         FROM current_rows c
         JOIN auction_collected_observations o ON o.id = c.observation_id
         LEFT JOIN LATERAL (
@@ -299,20 +490,6 @@ public class CollectedAuctionResultRepository {
           SELECT id, reason, corrected FROM auction_collected_corrections
           WHERE observation_id = o.id ORDER BY id DESC LIMIT 1
         ) revision ON true
-        LEFT JOIN LATERAL (
-          SELECT CASE WHEN comparison.same_item AND NOT comparison.unreadable
-                      THEN prior.raw ->> 'memo' END AS memo, prior.row_number AS memo_row
-          FROM auction_collected_observations prior
-          CROSS JOIN LATERAL (
-            SELECT regexp_replace(lower(prior.raw ->> 'itemName'), '[[:space:]]+', '', 'g')
-                = regexp_replace(lower(o.raw ->> 'itemName'), '[[:space:]]+', '', 'g') AS same_item,
-                coalesce(jsonb_exists_any(prior.raw -> 'reviewFields', ARRAY['memo','itemName']), false) AS unreadable
-          ) comparison
-          WHERE prior.document_id = o.document_id AND prior.source_version = o.source_version
-            AND prior.page_number = o.page_number AND prior.row_number < o.row_number
-            AND (comparison.same_item IS NOT TRUE OR comparison.unreadable OR prior.raw ->> 'memo' IS NOT NULL)
-          ORDER BY prior.row_number DESC LIMIT 1
-        ) legacy ON NOT (jsonb_exists(o.original_row, 'table')) AND c.market = '음성'
         WHERE c.market = :market AND c.auction_date IS NOT NULL
           AND c.confirmed_observation_id IS NULL
         ORDER BY c.auction_date, c.id LIMIT :limit
@@ -328,17 +505,12 @@ public class CollectedAuctionResultRepository {
                       : new Corrected(
                           id, rs.getString("correction_reason"), decode(rs.getString("corrected")));
               return new MatchingRow(
-                  read(rs, index),
+                  read(rs, "status"),
                   corrected,
                   rs.getString("printed_variety"),
                   rs.getBoolean("variety_unreadable"),
                   rs.getString("section"),
-                  rs.getInt("source_line"),
-                  rs.getString("inherited_memo"),
-                  rs.getString("ocr_candidate"),
-                  rs.getObject("memo_page", Integer.class),
-                  rs.getObject("memo_table", Integer.class),
-                  rs.getObject("memo_row", Integer.class));
+                  rs.getInt("source_line"));
             })
         .list();
   }
@@ -351,41 +523,42 @@ public class CollectedAuctionResultRepository {
         .isPresent();
   }
 
-  public record FaxContext(
-      boolean ordered, String inheritedMemo, String itemNameCandidate, boolean repeatedName) {}
+  public record DocumentRow(
+      long observationId,
+      String document,
+      int version,
+      int page,
+      int row,
+      CollectedAuctionRow values,
+      JsonNode original) {}
 
-  public FaxContext faxContext(long observationId) {
+  public List<DocumentRow> documentRows(List<Long> observationIds, int limit) {
+    if (observationIds.isEmpty()) return List.of();
     return jdbc.sql(
             """
-            SELECT original_row -> 'table' IS NOT NULL AS ordered,
-                   original_row ->> 'inheritedMemo' AS memo,
-                   original_row ->> 'itemNameCandidate' AS candidate,
-                   original_row -> 'itemNameCandidateRepeated' = 'true'::jsonb AS repeated
-            FROM auction_collected_observations WHERE id = :id
+            WITH pages AS (
+              SELECT DISTINCT document_id, source_version, page_number
+              FROM auction_collected_observations WHERE id IN (:ids)
+            )
+            SELECT o.id, o.document_id, o.source_version, o.page_number, o.row_number,
+                   o.raw::text AS raw, o.original_row::text AS original
+            FROM pages p JOIN auction_collected_observations o
+              USING (document_id, source_version, page_number)
+            ORDER BY o.document_id, o.source_version, o.page_number, o.row_number
+            LIMIT :limit
             """)
-        .param("id", observationId)
+        .param("ids", observationIds)
+        .param("limit", limit)
         .query(
             (rs, index) ->
-                new FaxContext(
-                    rs.getBoolean("ordered"),
-                    rs.getString("memo"),
-                    rs.getString("candidate"),
-                    rs.getBoolean("repeated")))
-        .single();
-  }
-
-  public List<CollectedAuctionRow> preceding(Current current) {
-    return jdbc.sql(
-            """
-        SELECT raw::text FROM auction_collected_observations
-        WHERE document_id = :document AND source_version = :version AND page_number = :page
-          AND row_number < :row ORDER BY row_number DESC LIMIT 100
-        """)
-        .param("document", current.documentId())
-        .param("version", current.version())
-        .param("page", current.page())
-        .param("row", current.row())
-        .query((rs, index) -> decode(rs.getString(1)))
+                new DocumentRow(
+                    rs.getLong("id"),
+                    rs.getString("document_id"),
+                    rs.getInt("source_version"),
+                    rs.getInt("page_number"),
+                    rs.getInt("row_number"),
+                    decode(rs.getString("raw")),
+                    readTree(rs.getString("original"))))
         .list();
   }
 
@@ -441,11 +614,33 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
+  private record MatchReview(
+      long observationId,
+      Long correctionId,
+      long rulesVersion,
+      List<AutomaticReviewReason> reasons) {}
+
+  public boolean recordMatchReview(
+      Current current, Long correctionId, long rulesVersion, List<AutomaticReviewReason> reasons) {
+    var review = new MatchReview(current.observationId(), correctionId, rulesVersion, reasons);
+    return jdbc.sql(
+                """
+            UPDATE auction_collected_results SET automatic_match_review = CAST(:review AS jsonb)
+            WHERE id = :id AND :version = (SELECT max(version) FROM auction_matching_rules)
+            """)
+            .param("id", current.id())
+            .param("version", rulesVersion)
+            .param("review", reasons.isEmpty() ? null : encode(review))
+            .update()
+        == 1;
+  }
+
   public void confirm(Current current, LocalDateTime at, String actor, Object values) {
     jdbc.sql(
             """
         UPDATE auction_collected_results SET confirmed_observation_id = :observation, confirmed_at = :at,
-            confirmed_by = :actor, confirmation = CAST(:confirmation AS jsonb) WHERE id = :id
+            confirmed_by = :actor, confirmation = CAST(:confirmation AS jsonb),
+            automatic_match_review = NULL WHERE id = :id
         """)
         .param("observation", current.observationId())
         .param("at", at)
@@ -455,7 +650,11 @@ public class CollectedAuctionResultRepository {
         .update();
   }
 
-  private Current read(ResultSet rs, int index) throws SQLException {
+  private Current read(ResultSet rs, String statusColumn) throws SQLException {
+    var reasons = new ArrayList<AutomaticReviewReason>();
+    var review = rs.getString("automatic_review_reasons");
+    if (review != null)
+      readTree(review).forEach(value -> reasons.add(AutomaticReviewReason.valueOf(value.asText())));
     return new Current(
         rs.getLong("id"),
         rs.getLong("observation_id"),
@@ -466,13 +665,22 @@ public class CollectedAuctionResultRepository {
         rs.getInt("page_number"),
         rs.getInt("row_number"),
         decode(rs.getString("raw")),
-        rs.getString("status"),
-        rs.getBoolean("identity_changed"));
+        rs.getString(statusColumn),
+        rs.getBoolean("identity_changed"),
+        List.copyOf(reasons));
   }
 
   private String encode(Object value) {
     try {
       return mapper.writeValueAsString(value);
+    } catch (JsonProcessingException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
+  private JsonNode readTree(String json) {
+    try {
+      return mapper.readTree(json);
     } catch (JsonProcessingException error) {
       throw new IllegalStateException(error);
     }

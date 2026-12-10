@@ -34,6 +34,14 @@ BEGIN
     RAISE EXCEPTION 'Production fax result data must not be exported to demo';
   END IF;
 
+  IF EXISTS (SELECT 1 FROM auction_matching_rules WHERE version > 1) THEN
+    RAISE EXCEPTION 'Custom auction matching rules must not be exported to demo';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM auction_at_orchid_observations) THEN
+    RAISE EXCEPTION 'Production aT auction observations must not be exported to demo';
+  END IF;
+
   FOR target IN
     SELECT table_name, column_name, data_type
     FROM information_schema.columns

@@ -118,8 +118,8 @@ export function AuctionLotList({
       actions={actions}
       columns={columns}
       data={lots}
-      emptyMessage="등록된 출하 lot이 없습니다."
-      filteredEmptyMessage="조건에 맞는 출하 lot이 없습니다."
+      emptyMessage="등록된 출하 품목이 없습니다."
+      filteredEmptyMessage="조건에 맞는 출하 품목이 없습니다."
       getRowId={(row) => String(row.id)}
       isLoading={loading}
       pageIndex={page}
@@ -127,7 +127,7 @@ export function AuctionLotList({
       pageSizeOptions={[20, 50, 100]}
       selectedRowId={selectedId == null ? null : String(selectedId)}
       settingsKey="sales.auctionLots"
-      title="출하 lot 목록"
+      title="출하 품목 목록"
       totalLabel={`총 ${totalElements.toLocaleString()}건`}
       totalPages={totalPages}
       onPageChange={onPageChange}

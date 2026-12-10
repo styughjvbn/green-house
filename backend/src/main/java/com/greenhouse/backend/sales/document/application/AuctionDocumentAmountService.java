@@ -6,6 +6,7 @@ import com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi;
 import com.greenhouse.backend.sales.document.domain.SalesSlipItem;
 import com.greenhouse.backend.sales.document.repository.SalesSlipRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -22,6 +23,16 @@ public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
   private final SalesSlipAggregateLoader loader;
 
   @Override
+  @Transactional(readOnly = true)
+  public Map<Long, Long> findDocumentIdsByShipmentIds(List<Long> shipmentIds) {
+    return documents.findAuctionDocumentsByShipmentIds(shipmentIds).stream()
+        .collect(
+            Collectors.toMap(
+                SalesSlipRepository.AuctionDocumentIdRow::getShipmentId,
+                SalesSlipRepository.AuctionDocumentIdRow::getDocumentId));
+  }
+
+  @Override
   public Optional<Target> lockForLot(Long lotId) {
     return documents
         .findAuctionDocumentIdByLotId(lotId)
@@ -29,7 +40,7 @@ public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
             id -> {
               var target = lockDocument(id);
               if (!target.lotIds().contains(lotId))
-                throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+                throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
               return target;
             });
   }
@@ -40,14 +51,14 @@ public class AuctionDocumentAmountService implements AuctionDocumentAmountApi {
         documents.findAuctionDocumentIdsByLotIds(lotIds).stream().map(this::lockDocument).toList();
     var linked =
         targets.stream().flatMap(target -> target.lotIds().stream()).collect(Collectors.toSet());
-    if (!linked.containsAll(lotIds)) throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+    if (!linked.containsAll(lotIds)) throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
     return targets;
   }
 
   private Target lockDocument(Long id) {
     var document = loader.getForUpdate(id);
     if (document.getSalesType() != SalesType.AUCTION)
-      throw new NotFoundException("경매 전표의 lot 연결을 찾을 수 없습니다.");
+      throw new NotFoundException("경매 전표에 연결된 출하 품목을 찾을 수 없습니다.");
     var lotIds =
         document.getItems().stream()
             .map(SalesSlipItem::getAuctionShipmentLotId)

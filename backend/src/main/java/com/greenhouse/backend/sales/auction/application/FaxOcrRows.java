@@ -2,16 +2,11 @@ package com.greenhouse.backend.sales.auction.application;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.greenhouse.backend.sales.auction.domain.CollectedAuctionNormalization;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 final class FaxOcrRows {
@@ -35,14 +30,7 @@ final class FaxOcrRows {
     var rows = new ArrayList<JsonNode>();
     for (var page : payload.path("pages")) {
       int position = 0;
-      String pageMarket = value(page.path("market"));
-      boolean inheritMemos =
-          "음성"
-              .equals(
-                  CollectedAuctionNormalization.market(
-                      pageMarket == null ? text(payload.path("market")) : pageMarket));
       for (var table : page.path("tables")) {
-        var projected = new ArrayList<ObjectNode>();
         for (var source : table.path("rows")) {
           var row = JSON.objectNode();
           row.put("page", page.path("page").asInt());
@@ -95,115 +83,18 @@ final class FaxOcrRows {
           }
           if (uncertainPageShipment
               && row.path("shipmentDate").isNull()
-              && !flagged(row, "shipmentDate")) {
+              && !contains(review, "shipmentDate")) {
             review.add("shipmentDate");
           }
-          projected.add(row);
+          rows.add(row);
         }
-        addContext(projected, inheritMemos);
-        rows.addAll(projected);
       }
     }
     return rows;
   }
 
-  private static void addContext(List<ObjectNode> rows, boolean inheritMemos) {
-    var nameEvidence = new HashMap<String, List<ObjectNode>>();
-    for (var row : rows) {
-      String name = name(row);
-      if (!name.isEmpty())
-        nameEvidence.computeIfAbsent(name, ignored -> new ArrayList<>()).add(row);
-    }
-    String previousName = "";
-    ObjectNode previous = null;
-    ObjectNode memoSource = null;
-    for (int index = 0; index < rows.size(); index++) {
-      var row = rows.get(index);
-      Long sequence = sequence(row);
-      String name = name(row);
-      String reading = CollectedAuctionNormalization.nameKey(text(row.path("itemName")));
-      if (sequence != null
-          && !reading.isEmpty()
-          && nameEvidence.getOrDefault(reading, List.of()).size() <= 1) {
-        var candidates = new HashMap<String, ObjectNode>();
-        for (int step : new int[] {-1, 1}) {
-          int other = index + step;
-          if (other < 0 || other >= rows.size()) continue;
-          var neighbor = rows.get(other);
-          var variant = name(neighbor);
-          if (Objects.equals(sequence(neighbor), sequence + step)
-              && CollectedAuctionNormalization.missingHorizontalStrokes(reading, variant)) {
-            candidates.put(variant, neighbor);
-          }
-        }
-        if (candidates.size() == 1) {
-          var candidate = candidates.entrySet().iterator().next();
-          row.put("itemNameCandidate", text(candidate.getValue().path("itemName")));
-          var evidence = nameEvidence.get(candidate.getKey());
-          row.put("itemNameCandidateRepeated", evidence.size() > 1);
-          var sources = row.putArray("itemNameCandidateSources");
-          evidence.forEach(source -> sources.add(location(source)));
-        }
-      }
-      if (inheritMemos) {
-        if (name.isEmpty()
-            || !name.equals(previousName)
-            || !followsInTable(previous, row)
-            || flagged(row, "memo")) memoSource = null;
-        if (!flagged(row, "memo") && text(row.path("memo")) != null) memoSource = row;
-        if (memoSource != null && memoSource != row && "blank".equals(memoState(row))) {
-          row.put("inheritedMemo", text(memoSource.path("memo")));
-          row.set("memoSource", location(memoSource));
-        }
-      }
-      previousName = name;
-      previous = row;
-    }
-  }
-
-  private static boolean followsInTable(JsonNode previous, JsonNode row) {
-    if (previous == null
-        || previous.path("rowInTable").asInt() + 1 != row.path("rowInTable").asInt()) return false;
-    Long before = sequence(previous);
-    Long after = sequence(row);
-    return before == null || after == null || after == before + 1;
-  }
-
-  private static ObjectNode location(JsonNode row) {
-    return JSON.objectNode()
-        .setAll(
-            Map.of(
-                "page",
-                row.path("page"),
-                "table",
-                row.path("table"),
-                "row",
-                row.path("rowInTable")));
-  }
-
-  private static String memoState(JsonNode row) {
-    for (int index = 0; index < row.path("columns").size(); index++) {
-      if (row.path("columns").path(index).path("field").asText().equals("memo")) {
-        return row.path("cells").path(index).path("state").asText();
-      }
-    }
-    return "";
-  }
-
-  private static String name(JsonNode row) {
-    return flagged(row, "itemName")
-        ? ""
-        : CollectedAuctionNormalization.nameKey(text(row.path("itemName")));
-  }
-
-  private static Long sequence(JsonNode row) {
-    return flagged(row, "sequenceNumber") || !row.path("sequenceNumber").isIntegralNumber()
-        ? null
-        : row.path("sequenceNumber").longValue();
-  }
-
-  private static boolean flagged(JsonNode row, String field) {
-    for (var flag : row.path("reviewFields")) if (flag.asText().equals(field)) return true;
+  private static boolean contains(JsonNode values, String field) {
+    for (var value : values) if (value.asText().equals(field)) return true;
     return false;
   }
 

@@ -48,7 +48,7 @@ public class AuctionFollowUpDecision {
       String reason,
       LocalDateTime at) {
     if (lotId == null || method == null || quantity < 1 || at == null)
-      throw new IllegalArgumentException("후속 결정에는 lot, 방법, 잔량과 시각이 필요합니다.");
+      throw new IllegalArgumentException("후속 결정에는 출하 품목, 방법, 잔량과 시각이 필요합니다.");
     this.lotId = lotId;
     this.method = method;
     this.quantity = quantity;

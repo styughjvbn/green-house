@@ -35,7 +35,8 @@ public class AuctionShipmentCreator {
               draft.varietyName(),
               draft.shipmentGrade(),
               draft.boxes(),
-              draft.quantity());
+              draft.quantity(),
+              draft.memo());
       if (draft.sourceItemId() == null
           || lotsBySourceId.putIfAbsent(draft.sourceItemId(), lot) != null) {
         throw new IllegalArgumentException("출하 원본 품목 식별자는 필수이며 중복될 수 없습니다.");

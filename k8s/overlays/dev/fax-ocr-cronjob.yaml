@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: green-house-dev-fax-ocr
+spec:
+  schedule: "*/10 * * * *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: green-house-dev-pc
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: ocr
+              image: 127.0.0.1:5055/green-house/fax-ocr:sha-8202278
+              envFrom:
+                - secretRef:
+                    name: green-house-dev-fax-ocr
+              env:
+                - name: FAX_OCR_PROVIDER
+                  value: tesseract
+                - name: FAX_OCR_BACKUP_DIR
+                  value: /state/backups
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "2"
+                  memory: 1Gi
+              volumeMounts:
+                - name: originals
+                  mountPath: /state/backups
+                  readOnly: true
+                - name: scratch
+                  mountPath: /tmp
+          volumes:
+            - name: originals
+              hostPath:
+                path: /mnt/fax-originals
+                type: Directory
+            - name: scratch
+              emptyDir: {}

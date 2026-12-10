@@ -1,8 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import type { AuctionLot } from "@/entities/farm/types";
 import type { AuctionResultFormPayload } from "../../api/types";
+import {
+  confirmAuctionFailure,
+  dismissAuctionFailure,
+} from "../../api/salesApi";
 import { formatShortDate } from "@/shared/lib/dateFormat";
+import { salesQueryKeys } from "../../model/salesQueryKeys";
 import {
   auctionAttemptStatusLabel,
   followUpLabels,
@@ -14,10 +20,57 @@ import {
   DetailHeader,
   DetailSummary,
 } from "@/shared/ui/DetailCard";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/primitives/dialog";
 import { AuctionLotStatusBadge } from "@/features/sales/ui/common/SalesStatusBadge";
 import { AuctionQuantityAdjustDialog } from "./AuctionQuantityAdjustDialog";
 import { AuctionFollowUpPanel } from "./AuctionFollowUpPanel";
-import { AuctionResultDialog } from "./AuctionResultDialog";
+import { AuctionMatchingDialog } from "./auction-matching/AuctionMatchingDialog";
+
+type InferredFailure = {
+  lotId: number;
+  lineId: number;
+  auctionDate: string;
+  quantity: number;
+  confirmAllowed: boolean;
+  cancelAllowed: boolean;
+};
+
+type FailureTarget = Pick<InferredFailure, "lotId" | "lineId">;
+
+/** 열린 유찰 확인 대상은 ID만 보관하고, 표시 값은 항상 최신 lot 응답에서 읽는다. */
+function findInferredFailure(
+  lot: AuctionLot,
+  target: FailureTarget | null,
+): InferredFailure | null {
+  if (target?.lotId !== lot.id) return null;
+  for (const attempt of lot.attempts) {
+    const line = attempt.resultLines.find(({ id }) => id === target.lineId);
+    if (!line) continue;
+    const confirmAllowed = line.failureConfirmationAllowed === true;
+    const cancelAllowed = line.failureDismissalAllowed === true;
+    if (!confirmAllowed && !cancelAllowed) return null;
+    return {
+      lotId: lot.id,
+      lineId: line.id,
+      auctionDate: attempt.auctionDate,
+      quantity: line.quantity,
+      confirmAllowed,
+      cancelAllowed,
+    };
+  }
+  return null;
+}
+
+type FailureDecision = {
+  failure: InferredFailure;
+  action: "confirm" | "cancel";
+};
 
 export function AuctionLotDetail({
   lot,
@@ -28,18 +81,54 @@ export function AuctionLotDetail({
 }: {
   lot: AuctionLot | null;
   loading: boolean;
-  onAddResult: (payload: AuctionResultFormPayload) => Promise<void>;
+  onAddResult: (
+    lotId: number,
+    payload: AuctionResultFormPayload,
+  ) => Promise<void>;
   arrivalPage: number;
   onAdjust: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const [showResultForm, setShowResultForm] = useState(false);
+  const [showMatching, setShowMatching] = useState(false);
+  const matchingTrigger = useRef<HTMLButtonElement>(null);
   const [showQuantityAdjustment, setShowQuantityAdjustment] = useState(false);
+  const [failureTarget, setFailureTarget] = useState<FailureTarget | null>(
+    null,
+  );
+  const failureTrigger = useRef<HTMLButtonElement>(null);
+  const timelineHeading = useRef<HTMLHeadingElement>(null);
+  const client = useQueryClient();
+  const confirmation = useMutation({
+    mutationFn: ({
+      action,
+      failure: { lotId, lineId, quantity },
+    }: FailureDecision) =>
+      action === "confirm"
+        ? confirmAuctionFailure(lotId, lineId, { quantity })
+        : dismissAuctionFailure(lotId, lineId, { quantity }),
+    onSuccess: (updated) => {
+      setFailureTarget(null);
+      client.setQueryData(salesQueryKeys.auction.lot(updated.id), updated);
+      void client.invalidateQueries({ queryKey: salesQueryKeys.auction.all });
+      void client.invalidateQueries({
+        queryKey: ["sales", "collected-auction-review"],
+      });
+      void client.invalidateQueries({
+        queryKey: ["sales", "collected-auction-match-preview"],
+      });
+    },
+    onError: (_, request) => {
+      void client.invalidateQueries({
+        queryKey: salesQueryKeys.auction.lot(request.failure.lotId),
+      });
+    },
+  });
 
   if (!lot) {
-    return <DetailEmpty>조회할 lot를 선택하세요.</DetailEmpty>;
+    return <DetailEmpty>조회할 출하 품목을 선택하세요.</DetailEmpty>;
   }
 
   const currentLot = lot;
+  const failure = findInferredFailure(currentLot, failureTarget);
   const soldResultLines = currentLot.attempts
     .flatMap((attempt) => attempt.resultLines)
     .filter((line) => line.amount > 0);
@@ -58,7 +147,7 @@ export function AuctionLotDetail({
     <>
       <DetailCard>
         <DetailHeader
-          eyebrow={`LOT #${currentLot.id}`}
+          eyebrow={`출하 품목 #${currentLot.id}`}
           eyebrowAside={
             <AuctionLotStatusBadge
               size="compact"
@@ -93,7 +182,10 @@ export function AuctionLotDetail({
             <>
               <DetailActionButton
                 icon={Plus}
-                onClick={() => setShowResultForm(true)}
+                onClick={(event) => {
+                  matchingTrigger.current = event.currentTarget;
+                  setShowMatching(true);
+                }}
               >
                 경매 결과 입력
               </DetailActionButton>
@@ -114,7 +206,13 @@ export function AuctionLotDetail({
           {({ openDecision, openReturn, decisionBlocked, selectedMethod }) => (
             <div className="grid gap-3 p-4">
               <div>
-                <h3 className="mb-2 text-sm font-bold">경매 진행 타임라인</h3>
+                <h3
+                  ref={timelineHeading}
+                  tabIndex={-1}
+                  className="mb-2 text-sm font-bold"
+                >
+                  경매 진행 타임라인
+                </h3>
                 <ol className="space-y-2 border-l-2 border-[#dce9da] pl-4">
                   <TimelineItem
                     date={currentLot.shipmentDate}
@@ -177,7 +275,10 @@ export function AuctionLotDetail({
                             {attempt.resultLines.length > 0 ? (
                               <ul className="space-y-1">
                                 {attempt.resultLines.map((line) => (
-                                  <li key={line.id} className="flex gap-2">
+                                  <li
+                                    key={line.id}
+                                    className="flex flex-wrap items-center gap-2"
+                                  >
                                     <span className="text-[#98a29a]">•</span>
                                     <span>
                                       {line.quantity.toLocaleString()}분 ·{" "}
@@ -190,10 +291,32 @@ export function AuctionLotDetail({
                                       ) : attempt.attemptStatus ===
                                         "RETURN_INFERRED" ? (
                                         "반환"
+                                      ) : line.inferredFailure &&
+                                        line.inferredFailureConfirmedAt ==
+                                          null ? (
+                                        "유찰 추정"
                                       ) : (
                                         "유찰"
                                       )}
                                     </span>
+                                    {(line.failureConfirmationAllowed ||
+                                      line.failureDismissalAllowed) && (
+                                      <button
+                                        type="button"
+                                        className="rounded-md border border-[#b8d8be] bg-white px-2 py-1 text-xs font-semibold text-[#246b38]"
+                                        onClick={(event) => {
+                                          failureTrigger.current =
+                                            event.currentTarget;
+                                          confirmation.reset();
+                                          setFailureTarget({
+                                            lotId: currentLot.id,
+                                            lineId: line.id,
+                                          });
+                                        }}
+                                      >
+                                        유찰 확인
+                                      </button>
+                                    )}
                                   </li>
                                 ))}
                               </ul>
@@ -217,15 +340,103 @@ export function AuctionLotDetail({
         </AuctionFollowUpPanel>
       </DetailCard>
 
-      {showResultForm ? (
-        <AuctionResultDialog
-          key={currentLot.id}
-          lot={currentLot}
+      <Dialog
+        open={failure !== null}
+        onOpenChange={(open) => {
+          if (!open && !confirmation.isPending) setFailureTarget(null);
+        }}
+      >
+        {failure && (
+          <DialogContent
+            className="max-w-sm space-y-4 rounded-lg p-5"
+            showCloseButton={false}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const trigger = failureTrigger.current;
+              (trigger?.isConnected
+                ? trigger
+                : timelineHeading.current
+              )?.focus();
+            }}
+          >
+            <DialogTitle className="text-lg font-bold">유찰 확인</DialogTitle>
+            <DialogDescription className="text-sm text-[#435047]">
+              {formatShortDate(failure.auctionDate)} 경매의 유찰 추정{" "}
+              {failure.quantity.toLocaleString()}분을 확인해 주세요.
+            </DialogDescription>
+            <ul className="space-y-2 text-sm text-[#435047]">
+              <li>
+                <span className="font-semibold text-[#1f2a22]">
+                  실제 유찰로 확인
+                </span>{" "}
+                · 이 수량이 실제로 유찰된 것으로 고정합니다.
+              </li>
+              <li>
+                <span className="font-semibold text-[#1f2a22]">유찰 취소</span>{" "}
+                · 이 경매에 내지 않았거나 유찰이 아니었다면 추정을 지웁니다.
+                회차는 경매 이력에서 빠지고 이후 회차 번호가 당겨집니다.
+              </li>
+            </ul>
+            {confirmation.error && (
+              <p role="alert" className="text-sm text-red-700">
+                {confirmation.error.message}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <DialogClose asChild>
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  닫기
+                </button>
+              </DialogClose>
+              {failure.cancelAllowed && (
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md border border-[#d9b8b8] bg-white px-3 py-2 text-sm font-semibold text-[#9b2c2c] disabled:opacity-50"
+                  onClick={() =>
+                    confirmation.mutate({ failure, action: "cancel" })
+                  }
+                >
+                  {confirmation.isPending &&
+                  confirmation.variables?.action === "cancel"
+                    ? "취소 중…"
+                    : "유찰 취소"}
+                </button>
+              )}
+              {failure.confirmAllowed && (
+                <button
+                  type="button"
+                  disabled={confirmation.isPending}
+                  className="rounded-md bg-[#246b38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  onClick={() =>
+                    confirmation.mutate({ failure, action: "confirm" })
+                  }
+                >
+                  {confirmation.isPending &&
+                  confirmation.variables?.action === "confirm"
+                    ? "확인 중…"
+                    : "실제 유찰로 확인"}
+                </button>
+              )}
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      {showMatching && (
+        <AuctionMatchingDialog
+          entry={{ type: "lot", id: currentLot.id }}
+          onClose={() => setShowMatching(false)}
+          onRestoreFocus={() => matchingTrigger.current?.focus()}
+          // 직접 입력은 이번 버전에서 의도적으로 막아 두었다. 복구 시 사용할 제출 경로만 연결해 둔다.
+          onManualResult={onAddResult}
           loading={loading}
-          onClose={() => setShowResultForm(false)}
-          onSubmit={onAddResult}
         />
-      ) : null}
+      )}
 
       {showQuantityAdjustment &&
       currentLot.quantityAdjustmentAllowed === true ? (

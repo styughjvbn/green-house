@@ -63,7 +63,16 @@ public interface AuctionShipmentLotRepository
 			  and (lot.currentStatus <> :waitingStatus
 			       or lot.soldQuantity <> 0
 			       or lot.returnedQuantity <> 0
-			       or lot.attempts is not empty
+			       or exists (
+			         select attempt.id from AuctionAttempt attempt
+			         where attempt.shipmentLot = lot
+			           and (attempt.resultLines is empty
+			                or exists (
+			                  select line.id from AuctionResultLine line
+			                  where line.auctionAttempt = attempt
+			                    and (line.inferredFailureInitialQuantity is null
+			                         or line.inferredFailureConfirmedAt is not null
+			                         or line.quantity > 0))))
 			       or lot.statusHistory is not empty)
 			""")
   List<Long> findNonCancelableShipmentIds(
@@ -89,15 +98,41 @@ public interface AuctionShipmentLotRepository
   @Query(
       """
       select lot from AuctionShipmentLot lot join lot.shipment shipment
-      where shipment.auctionHouseId = :partner
+      where shipment.auctionHouseId = :partnerId and shipment.shipmentDate between :from and :to
+      order by shipment.shipmentDate, shipment.id, lot.id
+      """)
+  List<AuctionShipmentLot> findWorkspaceLots(
+      long partnerId, LocalDate from, LocalDate to, Pageable page);
+
+  @EntityGraph(attributePaths = {"shipment"})
+  @Query(
+      """
+      select lot from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.id in :shipmentIds order by shipment.shipmentDate, shipment.id, lot.id
+      """)
+  List<AuctionShipmentLot> findWorkspaceLotsByShipments(List<Long> shipmentIds, Pageable page);
+
+  @Query(
+      """
+      select lot.id from AuctionShipmentLot lot join lot.shipment shipment
+      where shipment.auctionHouseId = :partnerId
         and shipment.shipmentDate >= :from and shipment.shipmentDate < :before
+        and lot.currentStatus <> com.greenhouse.backend.sales.auction.domain.AuctionLotStatus.CANCELLED
       order by lot.id
       """)
-  List<AuctionShipmentLot> findMatchingLots(
-      @Param("partner") long partner,
-      @Param("from") LocalDate from,
-      @Param("before") LocalDate before,
-      Pageable page);
+  List<Long> findRoundLotIds(long partnerId, LocalDate from, LocalDate before, Pageable page);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select lot from AuctionShipmentLot lot where lot.id in :ids order by lot.id")
+  List<AuctionShipmentLot> lockRoundLots(Collection<Long> ids);
+
+  @Query(
+      """
+      select distinct lot from AuctionShipmentLot lot
+        join fetch lot.shipment left join fetch lot.attempts
+      where lot.id in :ids order by lot.id
+      """)
+  List<AuctionShipmentLot> findRoundLotsWithAttempts(Collection<Long> ids);
 
   @EntityGraph(attributePaths = {"shipment"})
   List<AuctionShipmentLot> findAllByOrderByIdDesc();

@@ -56,7 +56,7 @@ export function AuctionFarmReturnDialog({
       >
         <DialogTitle className="pr-10 text-lg font-bold">농장 반환</DialogTitle>
         <DialogDescription className="mt-2 text-sm text-[#68756c]">
-          LOT #{lot.id} · {lot.varietyName}
+          출하 품목 #{lot.id} · {lot.varietyName}
         </DialogDescription>
         <div className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
