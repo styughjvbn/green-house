@@ -31,7 +31,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
         <div className="mt-5 space-y-4">
           <input
             aria-label="글자 크기 배율"
-            className="w-full accent-[#159447]"
+            className="w-full accent-primary"
             max={MAX_FONT_SCALE}
             min={MIN_FONT_SCALE}
             step={0.05}
@@ -46,7 +46,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
                 key={option.value}
                 className={`rounded-md border px-4 py-2 text-sm font-semibold ${
                   Math.abs(fontScale - option.value) < 0.01
-                    ? "border-[#159447] bg-[#eef7ec] text-[#246b38]"
+                    ? "border-primary bg-[#eef7ec] text-[#246b38]"
                     : "border-[#d7ddd4] bg-white text-[#435047]"
                 }`}
                 type="button"
@@ -66,7 +66,7 @@ export function SettingsPage({ demoMode = false }: { demoMode?: boolean }) {
           </div>
 
           <button
-            className="rounded-md border border-[#cfd8cc] px-4 py-2 text-sm font-semibold text-[#435047]"
+            className="rounded-md border border-input px-4 py-2 text-sm font-semibold text-[#435047]"
             type="button"
             onClick={resetFontScale}
           >

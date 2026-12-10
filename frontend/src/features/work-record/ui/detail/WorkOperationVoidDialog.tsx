@@ -68,7 +68,7 @@ export function WorkOperationVoidDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col overflow-hidden rounded-lg">
         <header className="shrink-0 border-b border-[#e4e9e3] p-5 pr-14">
-          <DialogTitle className="text-lg font-bold text-[#17251b]">
+          <DialogTitle className="text-lg font-bold text-foreground">
             작업 취소
           </DialogTitle>
           <DialogDescription className="mt-1 text-sm text-[#657168]">
@@ -94,7 +94,7 @@ export function WorkOperationVoidDialog({
                       key={item.workOperationId}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <strong className="text-sm text-[#17251b]">
+                        <strong className="text-sm text-foreground">
                           {item.title}
                         </strong>
                         {item.primary ? (
@@ -107,7 +107,7 @@ export function WorkOperationVoidDialog({
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-[#68756c]">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {item.workTypeName} · {item.workDate} · 작업 #
                         {item.workOperationId}
                       </p>
@@ -130,7 +130,7 @@ export function WorkOperationVoidDialog({
                         key={`${group.orchidGroupId}-${group.impactType}`}
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <strong className="text-sm text-[#17251b]">
+                          <strong className="text-sm text-foreground">
                             {group.varietyName ?? "품종 정보 없음"} · 난 묶음 #
                             {group.orchidGroupId}
                           </strong>
@@ -139,14 +139,14 @@ export function WorkOperationVoidDialog({
                           </span>
                         </div>
                         {group.quantity !== null ? (
-                          <p className="mt-1 text-xs text-[#68756c]">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             현재 수량 {group.quantity}분
                           </p>
                         ) : null}
                       </li>
                     ))
                   ) : (
-                    <li className="rounded-md border border-dashed border-[#d7dfd5] bg-white p-3 text-xs text-[#68756c]">
+                    <li className="rounded-md border border-dashed border-[#d7dfd5] bg-white p-3 text-xs text-muted-foreground">
                       직접 변경되는 난 묶음은 없습니다.
                     </li>
                   )}
@@ -181,7 +181,7 @@ export function WorkOperationVoidDialog({
               <label className="block text-sm font-semibold text-[#435047]">
                 취소 사유
                 <textarea
-                  className="mt-1 min-h-24 w-full resize-y rounded-md border border-[#cfd8cc] p-3 font-normal"
+                  className="mt-1 min-h-24 w-full resize-y rounded-md border border-input p-3 font-normal"
                   maxLength={1000}
                   placeholder="잘못 입력한 작업 내용과 취소 이유를 남겨주세요."
                   required

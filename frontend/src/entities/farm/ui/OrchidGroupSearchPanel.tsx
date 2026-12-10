@@ -123,7 +123,7 @@ export function OrchidGroupSearchPanel<
             strokeWidth={1.8}
           />
           <input
-            className="h-7 w-full rounded-md border border-[#dfe5dc] bg-white pr-3 pl-9 text-sm text-[#17251b] outline-none placeholder:text-[#98a29a]"
+            className="h-7 w-full rounded-md border border-border bg-white pr-3 pl-9 text-sm text-foreground outline-none placeholder:text-[#98a29a]"
             placeholder={placeholder}
             type="text"
             value={filters.keyword}
@@ -138,8 +138,8 @@ export function OrchidGroupSearchPanel<
         <button
           className={`h-7 rounded-md border px-3 text-sm font-semibold ${
             hasActiveSearch
-              ? "border-[#dfe5dc] bg-white text-[#344138]"
-              : "cursor-default border-[#edf0ec] bg-[#f7f8f6] text-[#a0a8a0]"
+              ? "border-border bg-white text-foreground-subtle"
+              : "cursor-default border-border-subtle bg-[#f7f8f6] text-[#a0a8a0]"
           }`}
           disabled={!hasActiveSearch}
           onClick={onClear}
@@ -165,7 +165,7 @@ export function OrchidGroupSearchPanel<
                       className={`block w-full rounded border px-2 py-1.5 text-left ${
                         selectedGroupKey === group.key
                           ? "border-[#246df2] bg-[#f4f8ff]"
-                          : "border-[#e1e6df] bg-white hover:border-[#159447]"
+                          : "border-[#e1e6df] bg-white hover:border-primary"
                       }`}
                       disabled={groupSelectionPending}
                       key={group.key}
@@ -175,7 +175,7 @@ export function OrchidGroupSearchPanel<
                       <span
                         className={`block text-[10px] font-bold ${
                           group.type === "DERIVED"
-                            ? "text-[#159447]"
+                            ? "text-primary"
                             : "text-[#6b72c8]"
                         }`}
                       >
@@ -202,7 +202,7 @@ export function OrchidGroupSearchPanel<
             type="button"
           >
             <div>
-              <p className="text-sm font-semibold text-[#17251b]">
+              <p className="text-sm font-semibold text-foreground">
                 검색 결과 {resultCount}개
               </p>
               <p className="mt-0.5 text-xs text-[#6d786f]">
@@ -287,7 +287,7 @@ function SearchResultButton({
             </span>
           ) : null}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#17251b]">
+            <p className="truncate text-sm font-semibold text-foreground">
               {orchidGroup.varietyName}
             </p>
             <p className="mt-1 text-xs text-[#5e6a61]">

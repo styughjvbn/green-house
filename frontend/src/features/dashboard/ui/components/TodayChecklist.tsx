@@ -23,20 +23,20 @@ export function TodayChecklist({
         {items.map(([label, count, unit, tone]) => (
           <div
             key={label}
-            className="flex items-center gap-3 rounded-md border border-[#edf0ec] bg-white px-2 py-2"
+            className="flex items-center gap-3 rounded-md border border-border-subtle bg-white px-2 py-2"
           >
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full border text-sm ${toneBorder(tone)}`}
             >
               !
             </span>
-            <span className="min-w-0 flex-1 text-sm font-semibold text-[#344138]">
+            <span className="min-w-0 flex-1 text-sm font-semibold text-foreground-subtle">
               {label}
             </span>
-            <span className="text-base font-bold text-[#17251b]">{count}</span>
+            <span className="text-base font-bold text-foreground">{count}</span>
             <span className="text-sm text-[#5c6a60]">{unit}</span>
             <button
-              className="rounded-md border border-[#dfe5dc] px-3 py-1.5 text-xs font-semibold"
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold"
               disabled
             >
               확인하기

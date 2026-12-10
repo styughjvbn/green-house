@@ -86,7 +86,7 @@ function OrchidGroupBlock({
             ? "border-[#246df2] bg-[#dcecff]"
             : muted
               ? "border-[#d6d8d4] bg-[#ebeeea] text-[#8a928a] opacity-80"
-              : "border-[#c8ddc2] bg-[#e4f2d8] hover:border-[#159447]"
+              : "border-[#c8ddc2] bg-[#e4f2d8] hover:border-primary"
       } ${selected ? "ring-1 ring-[#246df2]/20" : ""} ${
         muted ? "cursor-default" : "cursor-pointer"
       }`}

@@ -41,12 +41,12 @@ export default function HouseDetailLayer({
           <p className="text-sm font-semibold text-[#3d6f91]">
             {zoomData.houseNumber}동
           </p>
-          <h3 className="text-xl font-semibold text-[#17251b]">
+          <h3 className="text-xl font-semibold text-foreground">
             다이 / 논리 구역
           </h3>
         </div>
         <div className="flex gap-2 text-xs font-semibold">
-          <span className="rounded-full bg-[#e7f0e6] px-3 py-1 text-[#34503b]">
+          <span className="rounded-full bg-accent px-3 py-1 text-[#34503b]">
             실제 방향
           </span>
           <span className="rounded-full bg-white px-3 py-1 text-[#5b6a60]">

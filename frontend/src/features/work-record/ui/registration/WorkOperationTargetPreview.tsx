@@ -16,7 +16,7 @@ export function WorkOperationTargetPreview({
       {preview.targets.map((target) => (
         <label
           key={target.orchidGroupId ?? target.id}
-          className={`flex items-center gap-3 border-b border-[#edf0ec] px-3 py-2 text-sm last:border-b-0 ${locked ? "cursor-default" : "cursor-pointer"}`}
+          className={`flex items-center gap-3 border-b border-border-subtle px-3 py-2 text-sm last:border-b-0 ${locked ? "cursor-default" : "cursor-pointer"}`}
         >
           <input
             checked={

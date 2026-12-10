@@ -10,10 +10,10 @@ export function FilterPanel({
   footer?: ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-[#dfe5dc] bg-white p-3 shadow-sm">
+    <section className="rounded-md border border-border bg-white p-3 shadow-sm">
       {children}
       {footer ? (
-        <div className="mt-2 flex flex-wrap gap-4 border-t border-[#edf0ec] pt-2 text-sm font-semibold text-[#46544a]">
+        <div className="mt-2 flex flex-wrap gap-4 border-t border-border-subtle pt-2 text-sm font-semibold text-[#46544a]">
           {footer}
         </div>
       ) : null}
@@ -46,7 +46,7 @@ export function FilterField({
     <label
       className={
         layout === "row"
-          ? "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 border-b border-[#edf0ec] py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
+          ? "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 border-b border-border-subtle py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
           : undefined
       }
     >
@@ -55,8 +55,8 @@ export function FilterField({
           hideLabel
             ? "sr-only"
             : layout === "row"
-              ? "text-sm font-semibold text-[#344138]"
-              : "mb-1 block text-sm font-semibold text-[#344138]"
+              ? "text-sm font-semibold text-foreground-subtle"
+              : "mb-1 block text-sm font-semibold text-foreground-subtle"
         }
       >
         {label}
@@ -89,7 +89,7 @@ export function FilterInput({
     <FilterField hideLabel={hideLabel} label={label} layout={layout}>
       <input
         className={cn(
-          "h-8 w-full rounded-md border border-[#cfd8cc] px-2 text-sm",
+          "h-8 w-full rounded-md border border-input px-2 text-sm",
           layout === "row" && "h-10 min-w-0",
           className,
         )}
@@ -122,7 +122,7 @@ export function FilterSelect({
       <select
         aria-label={layout === "row" ? label : undefined}
         className={cn(
-          "h-10 w-full min-w-0 rounded-md border border-[#cfd8cc] bg-white px-2 text-sm",
+          "h-10 w-full min-w-0 rounded-md border border-input bg-white px-2 text-sm",
           className,
         )}
         value={value}
@@ -158,8 +158,8 @@ export function FilterDateRange({
       <span
         className={
           layout === "row"
-            ? "text-sm font-semibold text-[#344138]"
-            : "mb-1 block text-sm font-semibold text-[#344138]"
+            ? "text-sm font-semibold text-foreground-subtle"
+            : "mb-1 block text-sm font-semibold text-foreground-subtle"
         }
       >
         기간
@@ -174,7 +174,7 @@ export function FilterDateRange({
         }
       >
         <input
-          className="h-10 w-full min-w-0 rounded-md border border-[#cfd8cc] px-2 text-sm"
+          className="h-10 w-full min-w-0 rounded-md border border-input px-2 text-sm"
           aria-label="시작일"
           type="date"
           value={from}
@@ -190,7 +190,7 @@ export function FilterDateRange({
           ~
         </span>
         <input
-          className="h-10 w-full min-w-0 rounded-md border border-[#cfd8cc] px-2 text-sm"
+          className="h-10 w-full min-w-0 rounded-md border border-input px-2 text-sm"
           aria-label="종료일"
           type="date"
           value={to}
@@ -220,7 +220,7 @@ export function FilterToggleButton({
       aria-expanded={expanded}
       aria-label={`필터 ${expanded ? "접기" : "펼치기"}${activeCount > 0 ? `, ${activeCount}개 적용` : ""}`}
       className={cn(
-        "relative inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#dfe5dc] bg-white px-3 text-sm font-semibold whitespace-nowrap text-[#344138] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a]",
+        "relative inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm font-semibold whitespace-nowrap text-foreground-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong",
         iconOnly && "w-8 gap-0 px-0",
       )}
       type="button"
@@ -231,8 +231,8 @@ export function FilterToggleButton({
       {activeCount > 0 ? (
         <span
           className={cn(
-            "rounded bg-[#e7f0e6] px-1.5 text-xs text-[#214f31]",
-            iconOnly && "text-xxs absolute -top-1 -right-1 px-1 leading-3",
+            "rounded bg-accent px-1.5 text-xs text-accent-foreground",
+            iconOnly && "absolute -top-1 -right-1 px-1 text-xxs leading-3",
           )}
         >
           {activeCount}
@@ -254,7 +254,7 @@ export function FilterResetButton({
   return (
     <button
       className={cn(
-        "inline-flex h-8 items-center justify-center gap-2 rounded-md border border-[#dfe5dc] bg-white px-3 text-xs font-semibold text-[#344138] lg:mt-6",
+        "inline-flex h-8 items-center justify-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-semibold text-foreground-subtle lg:mt-6",
         className,
       )}
       type="button"
@@ -284,7 +284,7 @@ export function FilterSearchButton({
   return (
     <button
       className={cn(
-        "inline-flex h-8 w-8 items-center justify-center gap-2 rounded-md bg-[#159447] px-3 text-sm font-semibold text-white disabled:opacity-60 lg:mt-6",
+        "inline-flex h-8 w-8 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-white disabled:opacity-60 lg:mt-6",
         className,
       )}
       type={type}
@@ -311,7 +311,7 @@ export function FilterCheck({
   return (
     <label className={cn("inline-flex items-center gap-2", className)}>
       <input
-        className="h-4 w-4 shrink-0 accent-[#159447]"
+        className="h-4 w-4 shrink-0 accent-primary"
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}

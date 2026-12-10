@@ -107,7 +107,7 @@ function SegmentedControl<T extends string>({
       <div
         className={`inline-flex rounded-md border ${
           options.some((option) => option.icon)
-            ? "h-8 border-[#dfe5dc] bg-white"
+            ? "h-8 border-border bg-white"
             : "border-[#d7ded5] bg-[#f5f7f4]"
         }`}
       >
@@ -118,11 +118,11 @@ function SegmentedControl<T extends string>({
             <button
               aria-pressed={selected}
               aria-label={option.accessibleLabel}
-              className={`inline-flex items-center justify-center rounded text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16713a] ${Icon ? "h-full w-8 px-0" : "h-8 px-2"} ${
+              className={`inline-flex items-center justify-center rounded text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong ${Icon ? "h-full w-8 px-0" : "h-8 px-2"} ${
                 selected
                   ? Icon
-                    ? "bg-[#eef5ed] text-[#16713a]"
-                    : "bg-white text-[#16713a]"
+                    ? "bg-secondary text-primary-strong"
+                    : "bg-white text-primary-strong"
                   : "text-[#5c6960] hover:text-[#26352b]"
               }`}
               key={option.value}

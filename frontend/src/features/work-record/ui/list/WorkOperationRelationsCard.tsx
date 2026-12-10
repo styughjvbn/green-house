@@ -27,7 +27,7 @@ export function WorkOperationRelationsCard({
 
   return (
     <section
-      className="max-h-64 shrink-0 overflow-hidden rounded-md border border-[#dfe5dc] bg-white shadow-sm"
+      className="max-h-64 shrink-0 overflow-hidden rounded-md border border-border bg-white shadow-sm"
       id="work-operation-relations"
     >
       <header className="flex items-center justify-between border-b border-[#e7ebe5] bg-[#f7f9f6] px-3 py-0.5">

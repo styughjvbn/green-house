@@ -55,7 +55,7 @@ export function AuctionFarmReturnDialog({
         }}
       >
         <DialogTitle className="pr-10 text-lg font-bold">농장 반환</DialogTitle>
-        <DialogDescription className="mt-2 text-sm text-[#68756c]">
+        <DialogDescription className="mt-2 text-sm text-muted-foreground">
           출하 품목 #{lot.id} · {lot.varietyName}
         </DialogDescription>
         <div className="mt-4 space-y-3">
@@ -65,7 +65,7 @@ export function AuctionFarmReturnDialog({
             </p>
             <button
               type="button"
-              className="rounded-md bg-[#159447] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
               disabled={blocked || summary.arrivalAllowed !== true}
               onClick={onArrival}
             >
@@ -73,7 +73,7 @@ export function AuctionFarmReturnDialog({
             </button>
           </div>
           {summary.inferredReturnQuantity > 0 ? (
-            <p className="text-xs text-[#68756c]">
+            <p className="text-xs text-muted-foreground">
               과거 반환 추정 {summary.inferredReturnQuantity.toLocaleString()}분
               · 실제 도착과 구분됩니다.
             </p>
@@ -94,7 +94,7 @@ export function AuctionFarmReturnDialog({
           {page ? (
             <>
               {page.content.length === 0 ? (
-                <p className="text-sm text-[#68756c]">
+                <p className="text-sm text-muted-foreground">
                   기록된 실제 도착이 없습니다.
                 </p>
               ) : (
@@ -121,7 +121,7 @@ export function AuctionFarmReturnDialog({
                           도착 취소 정정
                         </button>
                       </div>
-                      <p className="mt-1 text-xs text-[#68756c]">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {arrival.recordOnly
                           ? "재고 반영 없이 기록만 등록"
                           : `생성 난 묶음 #${arrival.orchidGroupId}`}{" "}

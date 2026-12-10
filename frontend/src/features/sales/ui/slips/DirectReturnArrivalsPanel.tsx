@@ -81,7 +81,7 @@ export function DirectReturnArrivalsPanel({
                     도착 취소 정정
                   </button>
                 </div>
-                <p className="text-xs text-[#68756c]">
+                <p className="text-xs text-muted-foreground">
                   {arrival.recordOnly
                     ? "재고 반영 없이 기록만 등록"
                     : `생성 난 묶음 #${arrival.orchidGroupId}`}

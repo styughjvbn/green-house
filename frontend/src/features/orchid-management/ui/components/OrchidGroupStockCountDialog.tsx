@@ -236,7 +236,7 @@ function StockCountForm({
           />
         </label>
         <button
-          className="rounded bg-[#159447] px-3 py-2 font-semibold text-white disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-semibold text-white disabled:opacity-50"
           type="submit"
         >
           {mutation.isPending ? "반영 중" : "실사 수량 반영"}

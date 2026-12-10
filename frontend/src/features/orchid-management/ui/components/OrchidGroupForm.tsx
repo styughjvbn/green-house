@@ -332,7 +332,7 @@ export default function OrchidGroupForm({
           <label className="block">
             <span className="text-sm font-semibold text-[#435047]">상태</span>
             <select
-              className="mt-1 w-full rounded-md border border-[#cfd8cc] px-2 py-1.5 text-sm"
+              className="mt-1 w-full rounded-md border border-input px-2 py-1.5 text-sm"
               value={form.status}
               onChange={(event) => updateField("status", event.target.value)}
             >
@@ -347,8 +347,8 @@ export default function OrchidGroupForm({
           <button
             className={`mb-px h-[34px] rounded-md border px-3 text-xs font-semibold transition ${
               rangePickActive
-                ? "border-[#159447] bg-[#159447] text-white"
-                : "border-[#cfd8cc] bg-white text-[#36513d] hover:bg-[#f3f8f2]"
+                ? "border-primary bg-primary text-white"
+                : "border-input bg-white text-[#36513d] hover:bg-[#f3f8f2]"
             }`}
             disabled={saving || (mode === "EDIT" && !activeZone)}
             type="button"
@@ -388,7 +388,7 @@ export default function OrchidGroupForm({
               배치 규격
             </span>
             <select
-              className="mt-1 w-full rounded-md border border-[#cfd8cc] px-2 py-1.5 text-sm"
+              className="mt-1 w-full rounded-md border border-input px-2 py-1.5 text-sm"
               value={resolvePlacementSelectValue(form.placementType)}
               onChange={(event) =>
                 updateField(
@@ -423,7 +423,7 @@ export default function OrchidGroupForm({
         <label className="block">
           <span className="text-sm font-semibold text-[#435047]">메모</span>
           <textarea
-            className="mt-1 min-h-16 w-full rounded-md border border-[#cfd8cc] px-2 py-1.5 text-sm"
+            className="mt-1 min-h-16 w-full rounded-md border border-input px-2 py-1.5 text-sm"
             value={form.memo}
             onChange={(event) => updateField("memo", event.target.value)}
           />
@@ -435,7 +435,7 @@ export default function OrchidGroupForm({
           </p>
         ) : null}
         <button
-          className="w-full rounded-md bg-[#159447] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           disabled={saving || !activeZone || !form.varietyId || submitBlocked}
           type="submit"
         >
@@ -494,7 +494,7 @@ function PotSizeField({
     <label className="block">
       <span className="text-sm font-semibold text-[#435047]">화분 크기</span>
       <select
-        className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-1.5 text-sm"
+        className="mt-1 w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

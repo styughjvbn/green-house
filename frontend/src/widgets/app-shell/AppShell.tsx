@@ -442,7 +442,7 @@ export function AppShell({
                   href={item.href as Route}
                   className={`flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-base font-medium ${
                     active
-                      ? "bg-[#e7f0e6] text-[#214f31]"
+                      ? "bg-accent text-accent-foreground"
                       : "bg-[#f0f3ef] text-[#435047]"
                   }`}
                 >

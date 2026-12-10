@@ -25,11 +25,11 @@ export function QuickActions() {
         {actions.map(([label, href, Icon, tone]) => (
           <Link
             key={label}
-            className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-md border border-[#dfe5dc] bg-white text-sm font-semibold text-[#344138] hover:bg-[#eef7ec]"
+            className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-md border border-border bg-white text-sm font-semibold text-foreground-subtle hover:bg-[#eef7ec]"
             href={href as Route}
           >
             <Icon
-              className={`h-8 w-8 ${tone === "blue" ? "text-[#246df2]" : "text-[#159447]"}`}
+              className={`h-8 w-8 ${tone === "blue" ? "text-[#246df2]" : "text-primary"}`}
               strokeWidth={1.8}
               aria-hidden="true"
             />

@@ -110,7 +110,7 @@ export function ShipmentLotPane({
       className={`${pane} col-start-1 row-start-1`}
       aria-label="출하 품목 목록"
     >
-      <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
+      <div className="space-y-2 border-b border-border p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h3 className="text-sm font-bold">출하 품목 목록</h3>
@@ -123,7 +123,7 @@ export function ShipmentLotPane({
           <label className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
-              className="accent-[#159447]"
+              className="accent-primary"
               checked={waitingOnly}
               onChange={(event) => {
                 setRevealedSelection(null);
@@ -155,7 +155,7 @@ export function ShipmentLotPane({
         tabIndex={0}
       >
         {shown.length === 0 && (
-          <p className="p-3 text-xs text-[#68756c]">
+          <p className="p-3 text-xs text-muted-foreground">
             표시할 출하 품목이 없습니다.
           </p>
         )}
@@ -254,7 +254,7 @@ export function ShipmentLotPane({
                           aria-pressed={selected}
                           aria-label={`출하 품목 #${id} 선택`}
                           aria-description={candidate && `${candidate} 품목`}
-                          className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          className="inline-flex items-center gap-1 font-medium text-[#246b38] focus-visible:outline-2 focus-visible:outline-primary"
                           disabled={pending}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -263,7 +263,7 @@ export function ShipmentLotPane({
                         >
                           <span
                             aria-hidden="true"
-                            className={`size-2.5 shrink-0 rounded-full border border-[#159447] ${selected ? "bg-[#159447]" : "bg-white"}`}
+                            className={`size-2.5 shrink-0 rounded-full border border-primary ${selected ? "bg-primary" : "bg-white"}`}
                           />
                           #{id}
                         </button>

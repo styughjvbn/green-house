@@ -100,7 +100,7 @@ export function AuctionResultPane({
       className={`${pane} col-start-3 row-start-1 max-[720px]:col-start-1 max-[720px]:row-start-2`}
       aria-label="경매 결과 목록"
     >
-      <div className="space-y-2 border-b border-[#dfe5dc] p-2.5">
+      <div className="space-y-2 border-b border-border p-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h3 className="text-sm font-bold">경매 결과 목록</h3>
@@ -112,7 +112,7 @@ export function AuctionResultPane({
           <label className="flex shrink-0 items-center gap-1.5 text-xs text-[#5c6960]">
             <input
               type="checkbox"
-              className="accent-[#159447]"
+              className="accent-primary"
               checked={unlinkedOnly}
               onChange={(event) => {
                 setRevealedSelection(null);
@@ -142,7 +142,7 @@ export function AuctionResultPane({
         tabIndex={0}
       >
         {shown.length === 0 && (
-          <p className="p-3 text-xs text-[#68756c]">
+          <p className="p-3 text-xs text-muted-foreground">
             표시할 경매 결과가 없습니다.
           </p>
         )}
@@ -227,7 +227,7 @@ export function AuctionResultPane({
                         >
                           <input
                             type="checkbox"
-                            className="relative [cursor:inherit] accent-[#159447]"
+                            className="relative [cursor:inherit] accent-primary"
                             aria-label={`${row.auctionNumber} 선택`}
                             checked={checked}
                             disabled={!enabled}
@@ -244,7 +244,7 @@ export function AuctionResultPane({
                         <button
                           type="button"
                           aria-pressed={focused}
-                          className="text-left focus-visible:outline-2 focus-visible:outline-[#159447]"
+                          className="text-left focus-visible:outline-2 focus-visible:outline-primary"
                           onClick={(event) => {
                             event.stopPropagation();
                             onFocus(

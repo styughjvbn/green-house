@@ -143,8 +143,8 @@ export function WorkOperationDetails({
             aria-selected={activeTab === tab.id}
             className={`border-b-2 px-4 py-3 text-sm font-bold transition-colors ${
               activeTab === tab.id
-                ? "border-[#159447] text-[#10783a]"
-                : "border-transparent text-[#657168] hover:text-[#344138]"
+                ? "border-primary text-[#10783a]"
+                : "border-transparent text-[#657168] hover:text-foreground-subtle"
             }`}
             id={`work-detail-tab-${operation.id}-${tab.id}`}
             key={tab.id}
@@ -329,7 +329,7 @@ function ExecutionTab({
                 key={execution.id}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm font-bold text-[#344138]">
+                  <p className="text-sm font-bold text-foreground-subtle">
                     {index + 1}회차 · {resultTypeLabel(execution.resultType)}
                   </p>
                   <p className="text-xs text-[#6a766e]">
@@ -374,7 +374,7 @@ function TargetCompletionHistory({ operation }: { operation: WorkOperation }) {
   if (completedTargets.length === 0) {
     if (operation.actualEndAt) {
       return (
-        <p className="mt-3 rounded-md border border-[#e1e6df] bg-white p-3 text-sm text-[#344138]">
+        <p className="mt-3 rounded-md border border-[#e1e6df] bg-white p-3 text-sm text-foreground-subtle">
           전체 작업 완료 · {formatDateTime(operation.actualEndAt)}
         </p>
       );
@@ -464,7 +464,7 @@ function TargetsTab({
             const canComplete = target.availableActions.includes("COMPLETE");
             return (
               <div
-                className="flex flex-wrap items-center gap-2 border-b border-[#edf0ec] px-3 py-3 last:border-b-0"
+                className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-3 last:border-b-0"
                 key={targetKey(target)}
               >
                 <div className="min-w-0 flex-1">
@@ -565,7 +565,7 @@ function SummaryValue({ label, value }: { label: string; value: string }) {
 function ProgressSummary({ operation }: { operation: WorkOperation }) {
   return (
     <div className="mt-3 rounded-md bg-[#f1f5f0] p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#344138]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground-subtle">
         <span>
           완료 {operation.progress.completed} · 진행{" "}
           {operation.progress.inProgress}
@@ -584,7 +584,7 @@ function ProgressSummary({ operation }: { operation: WorkOperation }) {
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#dce5dc]">
         <div
-          className="h-full rounded-full bg-[#159447] transition-all"
+          className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${operation.progress.progressPercent}%` }}
         />
       </div>
@@ -631,8 +631,8 @@ function TargetAction({
     <button
       className={`rounded-md border px-2 py-1 text-xs font-semibold disabled:opacity-45 ${
         primary
-          ? "border-[#159447] bg-[#159447] text-white"
-          : "border-[#cfd8cc] bg-white text-[#34503b]"
+          ? "border-primary bg-primary text-white"
+          : "border-input bg-white text-[#34503b]"
       }`}
       disabled={disabled}
       onClick={onClick}
@@ -846,7 +846,7 @@ function ExecutionResultCard({
         ) : null}
       </div>
       {attributes.length > 0 ? (
-        <p className="mt-1.5 font-semibold text-[#344138]">
+        <p className="mt-1.5 font-semibold text-foreground-subtle">
           {attributes.join(" · ")}
         </p>
       ) : null}

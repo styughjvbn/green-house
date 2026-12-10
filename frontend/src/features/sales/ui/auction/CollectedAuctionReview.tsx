@@ -147,10 +147,10 @@ function ReviewForm({
 
   return (
     <section
-      className="border-border rounded-md border p-3"
+      className="rounded-md border border-border p-3"
       aria-label="선택한 결과 행"
     >
-      <header className="border-border mb-2.5 flex min-h-8 flex-wrap items-center justify-between gap-2 border-b pb-2">
+      <header className="mb-2.5 flex min-h-8 flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
         <h3 className="text-sm font-semibold">
           {label(row.auctionNumber)} 결과 상세
         </h3>
@@ -204,7 +204,7 @@ function ReviewForm({
                   ` · ${primaryCandidate.varietyName}`}
                 {recommended.length > 1 && ` 외 ${recommended.length - 1}건`}
                 {primaryCandidate && (
-                  <p className="text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 text-muted-foreground">
                     {primaryCandidate.shipmentDate &&
                       `${primaryCandidate.shipmentDate} 출하 · `}
                     연결 가능{" "}
@@ -216,7 +216,7 @@ function ReviewForm({
           )}
         </dl>
         {review.matchingReason && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {matchingReasonLabels[review.matchingReason]}
             {review.historicalLotId != null &&
               review.historicalLotId !== primaryLotId && (
@@ -228,17 +228,17 @@ function ReviewForm({
           </p>
         )}
         {loading && (
-          <p role="status" className="text-muted-foreground text-xs">
+          <p role="status" className="text-xs text-muted-foreground">
             출하 품목 연결 정보를 불러오는 중입니다.
           </p>
         )}
         {review.correctable && !loading && !lotRows.length && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             연결할 출하 품목 후보가 없습니다.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-xs text-destructive">
             {error}
           </p>
         )}
@@ -261,7 +261,7 @@ function ReviewForm({
       {correcting && (
         <form
           onSubmit={submitCorrection}
-          className="border-border mt-3 grid gap-2 border-t pt-3 sm:grid-cols-2"
+          className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-2"
         >
           <label className="grid gap-1 text-sm">
             품명

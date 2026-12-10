@@ -175,7 +175,7 @@ export function SalesSlipCreateForm({
       {!embedded ? (
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#dbe8dc] bg-white px-5 py-3">
           <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-            <DialogTitle className="text-xl font-semibold text-[#17251b]">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               {mode === "edit" ? "전표 수정" : "전표 작성"}
             </DialogTitle>
             <p className="text-sm text-[#5c6a60]">
@@ -358,7 +358,7 @@ export function SalesSlipCreateForm({
             <legend className="sr-only">판매 품목 입력</legend>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#17251b]">판매 품목</h3>
+                <h3 className="text-lg font-bold text-foreground">판매 품목</h3>
                 <p className="mt-1 text-sm text-[#66736a]">
                   {form.recordOnly
                     ? "품종을 선택하고 수량과 품목 정보를 입력하세요."
@@ -490,7 +490,7 @@ export function SalesSlipCreateForm({
                                 : -1
                             }
                             aria-describedby={`${reviewId}-variety-${group.rows[0].index}`}
-                            className="text-base font-bold text-[#17251b]"
+                            className="text-base font-bold text-foreground"
                           >
                             {group.itemName || "난 묶음을 선택하세요"}
                             {group.genus ? ` / ${group.genus}` : ""}
@@ -510,7 +510,7 @@ export function SalesSlipCreateForm({
                         {!form.recordOnly && onConnectGroups ? (
                           <SalesOrchidGroupSearchSelect
                             label="난 묶음 연결"
-                            buttonClassName="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-[#159447] bg-[#159447] px-3 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#10783a] disabled:opacity-50"
+                            buttonClassName="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#10783a] disabled:opacity-50"
                             initialKeyword={group.itemName}
                             disabled={inputsDisabled}
                             selectedIds={selectedGroups.map(
@@ -528,7 +528,7 @@ export function SalesSlipCreateForm({
                           <button
                             type="button"
                             disabled={inputsDisabled}
-                            className="h-7 rounded-md border border-[#cfd8cc] px-3 text-xs font-semibold text-[#29422e] disabled:opacity-50"
+                            className="h-7 rounded-md border border-input px-3 text-xs font-semibold text-[#29422e] disabled:opacity-50"
                             onClick={() => onAddItem(group.rows.at(-1)!.index)}
                           >
                             품목 분리
@@ -567,7 +567,7 @@ export function SalesSlipCreateForm({
                 <button
                   type="button"
                   disabled={inputsDisabled}
-                  className="flex h-8 w-full items-center justify-center rounded-md border border-dashed border-[#cfd8cc] text-sm font-semibold text-[#29422e] disabled:opacity-50"
+                  className="flex h-8 w-full items-center justify-center rounded-md border border-dashed border-input text-sm font-semibold text-[#29422e] disabled:opacity-50"
                   onClick={() => onAddItem(-1)}
                 >
                   + 품종 추가
@@ -594,7 +594,7 @@ export function SalesSlipCreateForm({
                 {form.salesType === "DIRECT" ? (
                   <p className="mt-1 text-sm text-[#435047]">
                     합계{" "}
-                    <strong className="ml-1 text-lg text-[#16713a]">
+                    <strong className="ml-1 text-lg text-primary-strong">
                       {totalAmount.toLocaleString()}원
                     </strong>
                   </p>
@@ -610,7 +610,7 @@ export function SalesSlipCreateForm({
                   취소
                 </button>
                 <button
-                  className="h-10 rounded-md bg-[#159447] px-5 text-sm font-semibold text-white disabled:opacity-60"
+                  className="h-10 rounded-md bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
                   disabled={
                     busy ||
                     !form.partnerId ||
@@ -689,7 +689,7 @@ function TypeButton({
   return (
     <button
       aria-pressed={active}
-      className={`rounded-md border px-3 py-2 text-sm font-semibold ${active ? "border-[#159447] bg-[#159447] text-white" : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-60`}
+      className={`rounded-md border px-3 py-2 text-sm font-semibold ${active ? "border-primary bg-primary text-white" : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60`}
       disabled={disabled}
       type="button"
       onClick={onClick}
@@ -718,7 +718,7 @@ function MethodButton({
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-md border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-45 ${selected ? "border-[#159447] bg-[#e8f6eb] text-[#10783a]" : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"}`}
+      className={`rounded-md border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-45 ${selected ? "border-primary bg-[#e8f6eb] text-[#10783a]" : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"}`}
     >
       <span className="block text-sm font-bold">{title}</span>
       <span className="mt-1 block text-xs font-medium text-[#6a766e]">

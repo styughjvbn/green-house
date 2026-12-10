@@ -150,7 +150,7 @@ export function WorkOperationPlanForm({
           <div className="flex flex-wrap gap-2">
             {!targetLocked && !isDedicatedWorkflow ? (
               <button
-                className="rounded-md border border-[#159447] bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onSelectFarmTarget}
@@ -160,7 +160,7 @@ export function WorkOperationPlanForm({
             ) : null}
             {!targetLocked ? (
               <button
-                className="rounded-md border border-[#159447] bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
+                className="rounded-md border border-primary bg-white px-4 py-2 text-sm font-semibold text-[#10783a] hover:bg-[#f1faf3] disabled:opacity-50"
                 disabled={optionsLoading}
                 type="button"
                 onClick={onOpenTargetSelector}
@@ -170,7 +170,7 @@ export function WorkOperationPlanForm({
             ) : null}
             {!isInboundPotting ? (
               <button
-                className="rounded-md border border-[#cfd8cc] bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-50"
+                className="rounded-md border border-input bg-white px-4 py-2 text-sm font-semibold text-[#435047] disabled:opacity-50"
                 disabled={loading || optionsLoading || !canPreview}
                 type="button"
                 onClick={onLoadPreview}
@@ -182,7 +182,7 @@ export function WorkOperationPlanForm({
         </div>
         {!isInboundPotting && preview ? (
           <>
-            <p className="mt-3 text-sm font-semibold text-[#344138]">
+            <p className="mt-3 text-sm font-semibold text-foreground-subtle">
               포함 {includedTargetCount}묶음 ·{" "}
               {includedQuantity.toLocaleString()}분
             </p>
@@ -283,7 +283,7 @@ export function WorkOperationPlanForm({
         <label className="mt-3 block text-sm font-semibold text-[#435047]">
           메모
           <textarea
-            className="mt-1 min-h-20 w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 font-normal"
+            className="mt-1 min-h-20 w-full rounded-md border border-input bg-white px-3 py-2 font-normal"
             value={form.memo}
             onChange={(event) => onUpdateForm("memo", event.target.value)}
           />
@@ -316,21 +316,21 @@ export function WorkOperationPlanForm({
 
       <div className="rounded-md border border-[#cfe0d2] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-[#344138]">
+          <p className="text-sm font-semibold text-foreground-subtle">
             대상 난 묶음 {targetCount}개 ·{" "}
             {isDedicatedWorkflow ? "구조 변경 작업" : "일반 작업"} ·{" "}
             {recordMode ? "작업 기록으로 저장" : "작업 계획으로 저장"}
           </p>
           <div className="flex gap-2">
             <button
-              className="rounded-md border border-[#cfd8cc] bg-white px-4 py-2 text-sm font-semibold text-[#435047]"
+              className="rounded-md border border-input bg-white px-4 py-2 text-sm font-semibold text-[#435047]"
               type="button"
               onClick={onCancel}
             >
               취소
             </button>
             <button
-              className="rounded-md bg-[#159447] px-5 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
+              className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-white disabled:bg-[#9bb7a2]"
               disabled={saveUnavailableReason != null}
               type="button"
               onClick={onSave}
@@ -380,8 +380,8 @@ function WorkTypeGroup({
             <button
               className={`rounded-md border px-3 py-2 text-sm font-semibold ${
                 selected
-                  ? "border-[#159447] bg-[#159447] text-white"
-                  : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"
+                  ? "border-primary bg-primary text-white"
+                  : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"
               }`}
               key={workType.id}
               type="button"
@@ -413,8 +413,8 @@ function MethodButton({
     <button
       className={`rounded-md border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-45 ${
         selected
-          ? "border-[#159447] bg-[#e8f6eb] text-[#10783a]"
-          : "border-[#d5ddd6] bg-white text-[#344138] hover:border-[#159447]"
+          ? "border-primary bg-[#e8f6eb] text-[#10783a]"
+          : "border-[#d5ddd6] bg-white text-foreground-subtle hover:border-primary"
       }`}
       disabled={disabled}
       type="button"

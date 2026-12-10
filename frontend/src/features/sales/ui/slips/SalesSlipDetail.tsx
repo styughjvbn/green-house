@@ -77,11 +77,8 @@ const salesSlipItemColumns: ColumnDef<SalesSlipItem, unknown>[] = [
     cell: ({ row }) => (
       <div className="space-y-2">
         {row.original.allocations.map((allocation) => (
-          <div
-            key={allocation.id}
-            className="rounded-md bg-[#f6f8f5] px-2 py-2"
-          >
-            <p className="font-semibold text-[#17251b]">
+          <div key={allocation.id} className="rounded-md bg-muted px-2 py-2">
+            <p className="font-semibold text-foreground">
               {allocation.varietyName} {allocation.allocatedQuantity}분
             </p>
             <p className="text-xs text-[#6a766e]">
@@ -150,7 +147,7 @@ function directItemColumns(
                   className="flex h-7 items-center justify-end gap-1 whitespace-nowrap"
                 >
                   {key === "unitPrice" ? (
-                    <span className="text-[10px] font-normal text-[#68756c]">
+                    <span className="text-[10px] font-normal text-muted-foreground">
                       {portion.sourceChangeId == null ? "원가격" : "조정"}
                     </span>
                   ) : null}
@@ -169,13 +166,13 @@ function directItemColumns(
                 </div>
               ))}
               {current.length === 0 && returned.length === 0 ? (
-                <div className="flex h-7 items-center justify-end text-[#68756c]">
+                <div className="flex h-7 items-center justify-end text-muted-foreground">
                   —
                 </div>
               ) : null}
             </div>
             {key !== "quantity" ? (
-              <p className="mt-2 text-[10px] font-normal whitespace-nowrap text-[#68756c]">
+              <p className="mt-2 text-[10px] font-normal whitespace-nowrap text-muted-foreground">
                 {originalLabel} {item[key].toLocaleString()}
               </p>
             ) : null}
@@ -392,8 +389,10 @@ function SalesSlipLoadedDetail({
         />
 
         <dl className="border-b border-[#e7ebe5] bg-[#fbfcfa] px-4 py-3">
-          <dt className="text-xs font-semibold text-[#68756c]">전표 메모</dt>
-          <dd className="mt-1 text-sm break-words whitespace-pre-wrap text-[#344138]">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            전표 메모
+          </dt>
+          <dd className="mt-1 text-sm break-words whitespace-pre-wrap text-foreground-subtle">
             {salesSlip.memo?.trim() ? salesSlip.memo : "-"}
           </dd>
         </dl>
@@ -403,7 +402,7 @@ function SalesSlipLoadedDetail({
           <div className="mt-4">
             {salesSlip.salesType === "DIRECT" &&
             changes.priceQuery.isPending ? (
-              <p className="mb-2 text-xs text-[#68756c]">
+              <p className="mb-2 text-xs text-muted-foreground">
                 현재 가격 구성을 불러오는 중입니다. 원판매 내용을 표시합니다.
               </p>
             ) : null}
@@ -444,14 +443,16 @@ function SalesSlipLoadedDetail({
             />
           </div>
 
-          <div className="mt-3 flex justify-end rounded-md border border-[#dfe5dc] bg-white p-4 text-sm">
+          <div className="mt-3 flex justify-end rounded-md border border-border bg-white p-4 text-sm">
             <div className="text-right">
-              <p className="font-semibold text-[#344138]">{"총 금액"}</p>
-              <p className="mt-1 text-3xl font-bold text-[#159447]">
+              <p className="font-semibold text-foreground-subtle">
+                {"총 금액"}
+              </p>
+              <p className="mt-1 text-3xl font-bold text-primary">
                 {
                   <>
                     {salesSlip.totalAmount.toLocaleString()}
-                    <span className="ml-1 text-sm text-[#17251b]">원</span>
+                    <span className="ml-1 text-sm text-foreground">원</span>
                   </>
                 }
               </p>
@@ -487,7 +488,7 @@ function InfoBox({
   onToggle: () => void;
 }) {
   return (
-    <div className="rounded-md border border-[#dfe5dc]">
+    <div className="rounded-md border border-border">
       <button
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
         type="button"
@@ -495,21 +496,21 @@ function InfoBox({
         onClick={onToggle}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0 font-bold text-[#17251b]">{title}</span>
+          <span className="shrink-0 font-bold text-foreground">{title}</span>
           {preview ? (
-            <span className="truncate text-sm font-semibold text-[#344138]">
+            <span className="truncate text-sm font-semibold text-foreground-subtle">
               {preview}
             </span>
           ) : null}
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#68756c] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
           strokeWidth={1.8}
           aria-hidden="true"
         />
       </button>
       {open ? (
-        <dl className="space-y-2 border-t border-[#edf0ec] px-4 py-3 text-sm">
+        <dl className="space-y-2 border-t border-border-subtle px-4 py-3 text-sm">
           {children}
         </dl>
       ) : null}
@@ -526,7 +527,9 @@ function Description({
   return (
     <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
       <dt className="text-[#6a766e]">{label}</dt>
-      <dd className="truncate font-medium text-[#344138]">{value ?? "-"}</dd>
+      <dd className="truncate font-medium text-foreground-subtle">
+        {value ?? "-"}
+      </dd>
     </div>
   );
 }

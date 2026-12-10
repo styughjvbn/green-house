@@ -127,7 +127,7 @@ export function WorkTypeSettingsSection() {
       <div className="mt-5 grid gap-2 lg:grid-cols-[minmax(0,1fr)_180px_auto]">
         <input
           aria-label="새 작업 유형 이름"
-          className="rounded-md border border-[#cfd8cc] px-3 py-2 text-sm"
+          className="rounded-md border border-input px-3 py-2 text-sm"
           placeholder="새 작업 유형 이름"
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
@@ -139,7 +139,7 @@ export function WorkTypeSettingsSection() {
           onChange={setNewTemplate}
         />
         <button
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-[#159447] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           type="button"
           disabled={saving || !newName.trim()}
           onClick={createWorkType}
@@ -162,12 +162,12 @@ export function WorkTypeSettingsSection() {
           return (
             <div
               key={getWorkTypeKey(workType, index)}
-              className="grid gap-2 rounded-md border border-[#edf0ec] bg-[#fbfcfa] p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
+              className="grid gap-2 rounded-md border border-border-subtle bg-[#fbfcfa] p-3 lg:grid-cols-[minmax(0,1fr)_180px_110px_100px]"
             >
               <div>
                 <input
                   aria-label={`${workType.name} 작업 유형 이름`}
-                  className="w-full rounded-md border border-[#cfd8cc] bg-white px-3 py-2 text-sm font-semibold disabled:bg-[#f0f2ef] disabled:text-[#6a766e]"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm font-semibold disabled:bg-[#f0f2ef] disabled:text-[#6a766e]"
                   disabled={saving || !editable}
                   value={workType.name}
                   onChange={(event) =>
@@ -268,7 +268,7 @@ function TemplateSelect({
   return (
     <select
       aria-label={label}
-      className="rounded-md border border-[#cfd8cc] bg-white px-3 py-2 text-sm disabled:bg-[#f0f2ef]"
+      className="rounded-md border border-input bg-white px-3 py-2 text-sm disabled:bg-[#f0f2ef]"
       disabled={disabled}
       value={value}
       onChange={(event) => onChange(event.target.value as WorkTypeTemplate)}

@@ -106,7 +106,7 @@ export function FarmMapOverlay({
         {legendItems.map((item) => (
           <LegendItem key={item.label} color={item.color} label={item.label} />
         ))}
-        <span className="h-4 w-px bg-[#dfe5dc]" />
+        <span className="h-4 w-px bg-border" />
         <LegendItem color="#1976f3" label="선택" outline />
       </div>
     </>

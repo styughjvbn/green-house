@@ -30,7 +30,7 @@ export function WorkOperationEndRemainingDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md rounded-lg p-0">
         <header className="border-b border-[#e4e9e3] p-5 pr-14">
-          <DialogTitle className="text-lg font-bold text-[#17251b]">
+          <DialogTitle className="text-lg font-bold text-foreground">
             남은 작업 종료
           </DialogTitle>
           <DialogDescription className="mt-1 text-sm text-[#657168]">

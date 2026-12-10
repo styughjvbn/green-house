@@ -226,9 +226,9 @@ export function DataTable<TData>({
   );
   const heading = (
     <div className="flex h-8 min-w-0 items-center gap-2">
-      <h2 className="min-w-0 text-base font-bold text-[#17251b]">{title}</h2>
+      <h2 className="min-w-0 text-base font-bold text-foreground">{title}</h2>
       {totalLabel ? (
-        <span className="text-xs font-semibold whitespace-nowrap text-[#159447]">
+        <span className="text-xs font-semibold whitespace-nowrap text-primary">
           {totalLabel}
         </span>
       ) : null}
@@ -236,8 +236,8 @@ export function DataTable<TData>({
   );
 
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-[#dfe5dc] bg-white shadow-sm">
-      <div className={`shrink-0 border-b border-[#e7ebe5] px-3 py-2`}>
+    <section className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-border bg-white shadow-sm">
+      <div className={`shrink-0 border-b border-border-subtle px-3 py-2`}>
         {headerToolbar ? (
           headerToolbar(columnSettings, heading)
         ) : (
@@ -277,7 +277,7 @@ export function DataTable<TData>({
             ))}
             <col />
           </colgroup>
-          <thead className="sticky top-0 bg-[#f7f9f6] text-[#4b584f]">
+          <thead className="sticky top-0 bg-muted text-[#4b584f]">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -322,7 +322,7 @@ export function DataTable<TData>({
                       {header.column.getCanResize() ? (
                         <button
                           className={`group absolute top-0 right-0 h-full w-2 cursor-col-resize touch-none ${
-                            resizing ? "bg-[#159447]/10" : ""
+                            resizing ? "bg-primary/10" : ""
                           }`}
                           type="button"
                           aria-label="컬럼 너비 조절"
@@ -343,8 +343,8 @@ export function DataTable<TData>({
                           <span
                             className={`absolute top-1/2 left-1/2 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full transition ${
                               resizing
-                                ? "w-1 bg-[#159447]"
-                                : "w-[2px] bg-[#aebbac] group-hover:w-1 group-hover:bg-[#159447]"
+                                ? "w-1 bg-primary"
+                                : "w-[2px] bg-[#aebbac] group-hover:w-1 group-hover:bg-primary"
                             }`}
                           />
                         </button>
@@ -352,7 +352,7 @@ export function DataTable<TData>({
                     </th>
                   );
                 })}
-                <th className="border-b border-[#e6ebe3] bg-[#f7f9f6]" />
+                <th className="border-b border-[#e6ebe3] bg-muted" />
               </tr>
             ))}
           </thead>
@@ -391,7 +391,7 @@ export function DataTable<TData>({
       </div>
 
       {hasPagination ? (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#e7ebe5] px-3 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-3 py-2.5">
           <PaginationControls
             nextLabel="다음"
             pageCount={totalPages}
@@ -419,7 +419,7 @@ function DataTableRow<TData>({
 }) {
   return (
     <tr
-      className={`border-b border-[#edf0ec] hover:bg-[#f0f8ef] ${
+      className={`border-b border-border-subtle hover:bg-[#f0f8ef] ${
         selected ? "bg-[#eaf7eb]" : ""
       } ${onClick ? "cursor-pointer" : ""}`}
       onClick={() => onClick?.(row.original)}
@@ -453,7 +453,7 @@ function DataTableRow<TData>({
           </td>
         );
       })}
-      <td className="border-b border-[#edf0ec]" />
+      <td className="border-b border-border-subtle" />
     </tr>
   );
 }
@@ -468,7 +468,7 @@ function StateRow({
   return (
     <tr>
       <td
-        className="py-14 text-center text-sm text-[#6c786f]"
+        className="py-14 text-center text-sm text-muted-foreground"
         colSpan={colSpan}
       >
         {children}
@@ -561,7 +561,7 @@ function DataTableColumnMenu<TData>({
       }}
     >
       <button
-        className={`flex h-8 items-center justify-center rounded-md border border-[#dfe5dc] text-[#435047] hover:bg-[#f6f8f5] ${label && !iconOnly ? "gap-1.5 px-3 text-xs font-medium" : "w-8"}`}
+        className={`flex h-8 items-center justify-center rounded-md border border-border text-foreground-subtle hover:bg-muted ${label && !iconOnly ? "gap-1.5 px-3 text-xs font-medium" : "w-8"}`}
         type="button"
         aria-label={label ?? "컬럼 설정"}
         aria-expanded={open}
@@ -581,19 +581,19 @@ function DataTableColumnMenu<TData>({
         <Settings2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
       </button>
       {open ? (
-        <div className="absolute top-10 right-0 z-30 w-72 rounded-md border border-[#dfe5dc] bg-white p-3 shadow-xl">
+        <div className="absolute top-10 right-0 z-30 w-72 rounded-md border border-border bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-sm font-bold text-[#17251b]">컬럼 설정</p>
+            <p className="text-sm font-bold text-foreground">컬럼 설정</p>
             <div className="flex gap-1">
               <button
-                className="inline-flex h-7 items-center rounded border border-[#dfe5dc] px-2 text-xs font-semibold"
+                className="inline-flex h-7 items-center rounded border border-border px-2 text-xs font-semibold"
                 type="button"
                 onClick={() => table.resetColumnSizing()}
               >
                 너비 초기화
               </button>
               <button
-                className="inline-flex h-7 items-center gap-1 rounded border border-[#dfe5dc] px-2 text-xs font-semibold"
+                className="inline-flex h-7 items-center gap-1 rounded border border-border px-2 text-xs font-semibold"
                 type="button"
                 onClick={() => {
                   table.resetColumnVisibility();
@@ -618,9 +618,9 @@ function DataTableColumnMenu<TData>({
               return (
                 <div
                   key={column.id}
-                  className={`relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded border border-[#edf0ec] px-2 py-1.5 transition ${
+                  className={`relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded border border-border-subtle px-2 py-1.5 transition ${
                     isDragging ? "bg-[#eef7ec] opacity-70" : ""
-                  } ${showDropPreview ? "border-[#159447] bg-[#f4fbf3]" : ""}`}
+                  } ${showDropPreview ? "border-primary bg-[#f4fbf3]" : ""}`}
                   draggable={reorderable}
                   onDragStart={() => setDraggingColumnId(column.id)}
                   onDragEnd={() => {
@@ -641,7 +641,7 @@ function DataTableColumnMenu<TData>({
                   }}
                 >
                   {showDropPreview ? (
-                    <span className="absolute -top-1.5 right-2 left-2 h-1 rounded-full bg-[#159447]" />
+                    <span className="absolute -top-1.5 right-2 left-2 h-1 rounded-full bg-primary" />
                   ) : null}
                   {reorderable ? (
                     <GripVertical className="h-4 w-4 text-[#8a968d]" />
@@ -650,7 +650,7 @@ function DataTableColumnMenu<TData>({
                   )}
                   <label className="flex min-w-0 items-center gap-2 text-sm">
                     <input
-                      className="h-4 w-4 accent-[#159447]"
+                      className="h-4 w-4 accent-primary"
                       type="checkbox"
                       checked={column.getIsVisible()}
                       disabled={!column.getCanHide()}
@@ -661,7 +661,7 @@ function DataTableColumnMenu<TData>({
                   {reorderable ? (
                     <div className="flex gap-1">
                       <button
-                        className="h-6 w-6 rounded border border-[#dfe5dc] text-xs"
+                        className="h-6 w-6 rounded border border-border text-xs"
                         type="button"
                         aria-label="위로 이동"
                         onClick={() => moveColumn(column.id, -1)}
@@ -669,7 +669,7 @@ function DataTableColumnMenu<TData>({
                         ↑
                       </button>
                       <button
-                        className="h-6 w-6 rounded border border-[#dfe5dc] text-xs"
+                        className="h-6 w-6 rounded border border-border text-xs"
                         type="button"
                         aria-label="아래로 이동"
                         onClick={() => moveColumn(column.id, 1)}

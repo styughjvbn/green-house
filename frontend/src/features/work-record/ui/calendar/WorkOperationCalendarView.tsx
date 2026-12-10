@@ -65,7 +65,7 @@ export function WorkOperationCalendarView({
       <TabSplit columns="grid-rows-[minmax(32rem,1fr)_minmax(20rem,auto)] lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)] lg:grid-rows-1">
         <section
           aria-busy={loading}
-          className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-[#dfe5dc] bg-white shadow-sm"
+          className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-border bg-white shadow-sm"
         >
           <div className="shrink-0 border-b border-[#e7ebe5] px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -82,7 +82,7 @@ export function WorkOperationCalendarView({
                     aria-hidden="true"
                   />
                 </button>
-                <h2 className="min-w-32 text-center text-base font-bold text-[#17251b]">
+                <h2 className="min-w-32 text-center text-base font-bold text-foreground">
                   {month}
                 </h2>
                 <button
@@ -99,7 +99,7 @@ export function WorkOperationCalendarView({
                 </button>
               </div>
               <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
-                <span className="text-xs font-semibold whitespace-nowrap text-[#159447]">
+                <span className="text-xs font-semibold whitespace-nowrap text-primary">
                   {loading
                     ? "확인 중"
                     : `총 ${operations.length.toLocaleString()}건`}
@@ -174,7 +174,7 @@ export function WorkOperationCalendarView({
                   : [];
                 return (
                   <div
-                    className="min-h-24 border-r border-b border-[#edf0ec] p-1.5 last:border-r-0"
+                    className="min-h-24 border-r border-b border-border-subtle p-1.5 last:border-r-0"
                     key={date ?? `blank-${index}`}
                   >
                     {date ? (
@@ -185,7 +185,7 @@ export function WorkOperationCalendarView({
                     <div className="mt-1 space-y-1">
                       {dayOperations.slice(0, 3).map((operation) => (
                         <button
-                          className={`block w-full truncate rounded px-1.5 py-1 text-left text-[11px] font-semibold ${actions.selectedId === operation.id ? "bg-[#16713a] text-white" : statusClass(operation.status)}`}
+                          className={`block w-full truncate rounded px-1.5 py-1 text-left text-[11px] font-semibold ${actions.selectedId === operation.id ? "bg-primary-strong text-white" : statusClass(operation.status)}`}
                           key={operation.id}
                           title={operation.title}
                           type="button"

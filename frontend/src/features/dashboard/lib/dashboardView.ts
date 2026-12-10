@@ -70,7 +70,7 @@ export function getRecentWorkLabel(record: WorkAnalyticsItem) {
 
 export function toneText(tone: DashboardTone) {
   return {
-    green: "text-[#159447]",
+    green: "text-primary",
     orange: "text-[#f59e0b]",
     red: "text-[#e52d2d]",
   }[tone];
@@ -78,7 +78,7 @@ export function toneText(tone: DashboardTone) {
 
 export function dotClass(tone: DashboardTone) {
   return {
-    green: "bg-[#159447]",
+    green: "bg-primary",
     orange: "bg-[#f59e0b]",
     red: "bg-[#e52d2d]",
   }[tone];

@@ -88,7 +88,7 @@ export function OperationResult({
               <input
                 aria-label="작업명"
                 autoFocus
-                className="h-9 w-full rounded-md border border-[#159447] bg-white pr-24 pl-3 text-sm font-bold text-[#17251b] ring-2 ring-[#159447]/15 outline-none"
+                className="h-9 w-full rounded-md border border-primary bg-white pr-24 pl-3 text-sm font-bold text-foreground ring-2 ring-primary/15 outline-none"
                 maxLength={150}
                 value={titleDraft}
                 onChange={(event) => setTitleDraft(event.target.value)}
@@ -123,7 +123,7 @@ export function OperationResult({
           ) : (
             <button
               aria-label={`작업명 수정: ${operation.title}`}
-              className="max-w-full cursor-text rounded text-left font-bold text-[#17251b] hover:bg-[#f1f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:cursor-default disabled:opacity-60"
+              className="max-w-full cursor-text rounded text-left font-bold text-foreground hover:bg-[#f1f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60"
               disabled={loading}
               type="button"
               onClick={() => {
@@ -312,10 +312,10 @@ function StatusAction({
   onClick: () => void;
 }) {
   const color = primary
-    ? "border-[#159447] bg-[#159447] text-white"
+    ? "border-primary bg-primary text-white"
     : danger
       ? "border-[#e2b5aa] bg-white text-[#a33a24]"
-      : "border-[#cfd8cc] bg-white text-[#34503b]";
+      : "border-input bg-white text-[#34503b]";
 
   return (
     <button

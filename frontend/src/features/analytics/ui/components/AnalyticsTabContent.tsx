@@ -255,7 +255,7 @@ function SpaceTab({ props }: { props: AnalyticsPageProps }) {
           {houseSpaceStats.map((house) => {
             return (
               <Link
-                className="rounded-md border border-[#dce2dc] p-3 hover:border-[#159447]"
+                className="rounded-md border border-[#dce2dc] p-3 hover:border-primary"
                 href={`/farm-status?houseId=${house.houseId}`}
                 key={house.houseId}
               >
@@ -301,7 +301,7 @@ function SpaceTab({ props }: { props: AnalyticsPageProps }) {
             }
           />
           <Link
-            className="flex h-9 items-center justify-center rounded-md bg-[#159447] text-xs font-semibold text-white"
+            className="flex h-9 items-center justify-center rounded-md bg-primary text-xs font-semibold text-white"
             href="/orchid-groups"
           >
             난 묶음 관리 보기

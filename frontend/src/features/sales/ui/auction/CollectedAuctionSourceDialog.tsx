@@ -37,7 +37,7 @@ export function CollectedAuctionSourceDialog({
           원본 결과지
         </Button>
       </DialogTrigger>
-      <DialogContent className="border-border bg-card flex max-h-[92dvh] max-w-3xl flex-col gap-3 rounded-lg border p-4">
+      <DialogContent className="flex max-h-[92dvh] max-w-3xl flex-col gap-3 rounded-lg border border-border bg-card p-4">
         <DialogTitle className="pr-10 font-semibold">원본 결과지</DialogTitle>
         <DialogDescription className="sr-only">
           팩스 원본 사진을 보고 페이지를 이동할 수 있습니다.
@@ -95,7 +95,7 @@ function SourceViewer({
           결과지
           <select
             value={currentDocument}
-            className="border-input min-w-0 rounded-md border px-2 py-1"
+            className="min-w-0 rounded-md border border-input px-2 py-1"
             onChange={(event) => {
               setDocumentId(event.target.value);
               setSelectedPage(undefined);
@@ -110,7 +110,7 @@ function SourceViewer({
         </label>
       )}
       {sourceRows[0] && (
-        <p className="text-muted-foreground text-xs break-all">
+        <p className="text-xs break-all text-muted-foreground">
           {sourceRows[0].originalPath ?? currentDocument}
         </p>
       )}
@@ -142,15 +142,15 @@ function SourceViewer({
       )}
       <div className="min-h-0 space-y-3 overflow-auto">
         {!reference ? (
-          <p className="text-muted-foreground py-2 text-sm">
+          <p className="py-2 text-sm text-muted-foreground">
             이 결과지에 연결된 팩스 사진이 없습니다.
           </p>
         ) : image.isPending ? (
-          <p role="status" className="text-muted-foreground py-2 text-sm">
+          <p role="status" className="py-2 text-sm text-muted-foreground">
             원본 사진을 불러오는 중입니다.
           </p>
         ) : image.isError ? (
-          <p role="alert" className="text-destructive py-2 text-sm">
+          <p role="alert" className="py-2 text-sm text-destructive">
             {image.error.message}
           </p>
         ) : (

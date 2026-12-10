@@ -10,7 +10,7 @@ export function IssueTable({ houses }: { houses: HouseStatusSummary[] }) {
       title="상태 이상 / 주의 목록"
       action={
         <Link
-          className="rounded-md border border-[#dfe5dc] px-3 py-1.5 text-xs font-semibold"
+          className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold"
           href="/farm-status"
         >
           전체 보기
@@ -18,7 +18,7 @@ export function IssueTable({ houses }: { houses: HouseStatusSummary[] }) {
       }
     >
       <table className="w-full text-sm">
-        <thead className="border-y border-[#edf0ec] text-left text-[#6a766e]">
+        <thead className="border-y border-border-subtle text-left text-[#6a766e]">
           <tr>
             <th className="py-2 font-semibold">위치</th>
             <th className="py-2 font-semibold">내용</th>
@@ -27,7 +27,7 @@ export function IssueTable({ houses }: { houses: HouseStatusSummary[] }) {
         </thead>
         <tbody>
           {rows.map((house) => (
-            <tr key={house.houseId} className="border-b border-[#edf0ec]">
+            <tr key={house.houseId} className="border-b border-border-subtle">
               <td className="py-2 font-semibold text-[#246df2]">
                 {house.houseNumber}동
               </td>

@@ -24,7 +24,7 @@ export default function ActionButton({
   const className = danger
     ? "border border-[#e0b3aa] bg-white text-[#b43b24]"
     : active || primary
-      ? "border border-[#159447] bg-[#159447] text-white"
+      ? "border border-primary bg-primary text-white"
       : "border border-[#d7ddd4] bg-white text-[#435047]";
 
   return (

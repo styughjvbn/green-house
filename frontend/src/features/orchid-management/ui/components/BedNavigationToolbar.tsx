@@ -55,7 +55,7 @@ export default function BedNavigationToolbar({
     <section className="flex flex-wrap items-center gap-2 rounded-md border border-[#e2e7df] bg-white px-3 py-2 shadow-sm">
       <button
         aria-label="이전 동"
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dfe5dc] disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:cursor-not-allowed disabled:opacity-40"
         disabled={!hasPreviousHouse}
         type="button"
         onClick={onPrevious}
@@ -64,7 +64,7 @@ export default function BedNavigationToolbar({
       </button>
       <select
         aria-label="동 이동"
-        className="h-8 rounded-md border border-[#dfe5dc] bg-white px-3 text-sm font-semibold text-[#17251b]"
+        className="h-8 rounded-md border border-border bg-white px-3 text-sm font-semibold text-foreground"
         value={startHouseId ?? ""}
         onChange={(event) => onGoToHouse(Number(event.target.value))}
       >
@@ -76,7 +76,7 @@ export default function BedNavigationToolbar({
       </select>
       <button
         aria-label="다음 동"
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-[#dfe5dc] disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:cursor-not-allowed disabled:opacity-40"
         disabled={!hasNextHouse}
         type="button"
         onClick={onNext}
@@ -89,8 +89,10 @@ export default function BedNavigationToolbar({
       />
 
       <button
-        className={`inline-flex h-8 items-center gap-2 rounded-md border border-[#dfe5dc] px-3 text-sm font-semibold ${
-          createActive ? "bg-[#159447] text-white" : "bg-white text-[#344138]"
+        className={`inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold ${
+          createActive
+            ? "bg-primary text-white"
+            : "bg-white text-foreground-subtle"
         }`}
         onClick={onOpenCreate}
         type="button"
@@ -100,10 +102,10 @@ export default function BedNavigationToolbar({
       <div className="min-w-2 flex-1" />
       <button
         aria-pressed={distinguishVarietyColors}
-        className={`inline-flex h-8 items-center gap-2 rounded-md border border-[#dfe5dc] px-3 text-sm font-semibold ${
+        className={`inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold ${
           distinguishVarietyColors
             ? "bg-[#2f7f77] text-white"
-            : "bg-white text-[#344138]"
+            : "bg-white text-foreground-subtle"
         }`}
         onClick={onToggleVarietyColors}
         type="button"
@@ -113,10 +115,10 @@ export default function BedNavigationToolbar({
       </button>
       <button
         aria-pressed={actualPlacement}
-        className={`inline-flex h-8 items-center gap-2 rounded-md border border-[#dfe5dc] px-3 text-sm font-semibold ${
+        className={`inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold ${
           actualPlacement
-            ? "bg-[#159447] text-white"
-            : "bg-white text-[#344138]"
+            ? "bg-primary text-white"
+            : "bg-white text-foreground-subtle"
         }`}
         onClick={onToggleActualPlacement}
         type="button"
@@ -126,8 +128,10 @@ export default function BedNavigationToolbar({
       </button>
       <button
         aria-pressed={showScale}
-        className={`inline-flex h-8 items-center gap-2 rounded-md border border-[#dfe5dc] px-3 text-sm font-semibold ${
-          showScale ? "bg-[#159447] text-white" : "bg-white text-[#344138]"
+        className={`inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold ${
+          showScale
+            ? "bg-primary text-white"
+            : "bg-white text-foreground-subtle"
         }`}
         onClick={onToggleScale}
         type="button"

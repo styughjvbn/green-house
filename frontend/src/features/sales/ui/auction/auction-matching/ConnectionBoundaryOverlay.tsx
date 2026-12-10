@@ -46,7 +46,7 @@ export function ConnectionBoundaryOverlay({
               key={boundary.source}
               type="button"
               title={label}
-              className={`flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden border-y px-2 text-left text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset ${selected ? "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 focus-visible:ring-blue-600" : "border-[#bbd9bf] bg-[#eaf7eb] text-[#246b38] hover:bg-[#d9efdb] focus-visible:ring-[#159447]"}`}
+              className={`flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden border-y px-2 text-left text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset ${selected ? "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 focus-visible:ring-blue-600" : "border-[#bbd9bf] bg-[#eaf7eb] text-[#246b38] hover:bg-[#d9efdb] focus-visible:ring-primary"}`}
               onClick={() => onJump(boundary)}
             >
               <span className="flex min-w-0 items-center gap-1.5">

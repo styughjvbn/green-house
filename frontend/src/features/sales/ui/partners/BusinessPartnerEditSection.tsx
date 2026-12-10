@@ -147,7 +147,7 @@ export function BusinessPartnerEditSection({
             />
             <div className="flex justify-end">
               <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#159447] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-white disabled:opacity-50"
                 type="submit"
                 disabled={saving}
               >
@@ -181,7 +181,7 @@ export function BusinessPartnerEditSection({
               />
             </div>
             {children ? (
-              <div className="mt-5 border-t border-[#edf0ec] pt-5">
+              <div className="mt-5 border-t border-border-subtle pt-5">
                 {children}
               </div>
             ) : null}
@@ -210,8 +210,8 @@ function ReadField({
 }) {
   return (
     <div className={className}>
-      <p className="text-[11px] font-semibold text-[#68756c]">{label}</p>
-      <p className="mt-1 min-h-[20px] text-sm font-semibold text-[#17251b]">
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 min-h-[20px] text-sm font-semibold text-foreground">
         {displayValue(value)}
       </p>
     </div>

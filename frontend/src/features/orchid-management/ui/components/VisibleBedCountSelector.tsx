@@ -10,7 +10,7 @@ export default function VisibleBedCountSelector({
   return (
     <div
       aria-label="화면에 표시할 다이 수"
-      className="flex h-8 overflow-hidden rounded-md border border-[#dfe5dc]"
+      className="flex h-8 overflow-hidden rounded-md border border-border"
       role="group"
     >
       {([2, 3, 4] as const).map((count) => (

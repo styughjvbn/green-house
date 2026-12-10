@@ -344,10 +344,12 @@ function GroupNode({ data }: NodeProps<FlowNode>) {
             ? "수량 정보 없음"
             : `${group.state.quantity}분`}
         </p>
-        <p className="mt-1 text-[#68756c]">
+        <p className="mt-1 text-muted-foreground">
           {group.state?.status ?? "종료된 상태"}
         </p>
-        <p className="mt-1 truncate text-[#68756c]">{locationLabel(group)}</p>
+        <p className="mt-1 truncate text-muted-foreground">
+          {locationLabel(group)}
+        </p>
         {group.changes.length ? (
           <div className="mt-3 space-y-1 border-t border-[#ebe5ef] pt-2">
             {group.changes.slice(0, 3).map((change) => (

@@ -37,7 +37,7 @@ export default function SelectedOrchidGroupsInfo({
     >
       <div className="flex shrink-0 items-center gap-2">
         <div>
-          <p className="text-sm font-bold whitespace-nowrap text-[#17251b]">
+          <p className="text-sm font-bold whitespace-nowrap text-foreground">
             선택한 난 묶음 {orchidGroups.length}개
           </p>
           <span className="text-xs font-semibold text-[#526057]">
@@ -82,7 +82,7 @@ export default function SelectedOrchidGroupsInfo({
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           aria-label="작업 추가"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#cfd8cc] bg-white text-[#435047] hover:bg-[#f5f7f3] disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-[#f5f7f3] disabled:cursor-not-allowed disabled:opacity-45"
           disabled={orchidGroups.length === 0}
           onClick={onCreateWork}
           title="작업 추가"
@@ -102,7 +102,7 @@ export default function SelectedOrchidGroupsInfo({
             aria-label="더보기"
             aria-expanded={moreMenuOpen}
             aria-haspopup="menu"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#cfd8cc] bg-white text-[#435047] hover:bg-[#f5f7f3]"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input bg-white text-[#435047] hover:bg-[#f5f7f3]"
             onClick={() => setMoreMenuOpen((current) => !current)}
             title="더보기"
             type="button"
@@ -165,7 +165,7 @@ function BulkActionMenuItem({
   return (
     <button
       className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
-        destructive ? "text-[#b42318]" : "text-[#344138]"
+        destructive ? "text-[#b42318]" : "text-foreground-subtle"
       } ${disabled ? "" : "cursor-pointer hover:bg-[#f5f7f3]"}`}
       disabled={disabled}
       onClick={onClick}

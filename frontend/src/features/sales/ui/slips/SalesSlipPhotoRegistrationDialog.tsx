@@ -179,9 +179,9 @@ export function SalesSlipPhotoRegistrationDialog({
         (regionEditor ? [regionEditor.ownerId] : []))
       : [];
   const buttonBaseClass =
-    "inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-60";
-  const buttonClass = `${buttonBaseClass} border-[#cfd8cc] bg-white text-[#29422e] hover:bg-[#f7faf6]`;
-  const primaryButtonClass = `${buttonBaseClass} border-[#159447] bg-[#159447] text-white hover:bg-[#10783a]`;
+    "inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+  const buttonClass = `${buttonBaseClass} border-input bg-white text-[#29422e] hover:bg-[#f7faf6]`;
+  const primaryButtonClass = `${buttonBaseClass} border-primary bg-primary text-white hover:bg-[#10783a]`;
 
   function requestClose() {
     if (blocking) return;
@@ -236,7 +236,7 @@ export function SalesSlipPhotoRegistrationDialog({
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#dbe8dc] bg-white px-5 py-3">
           <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-            <DialogTitle className="text-xl font-semibold text-[#17251b]">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               사진으로 등록
             </DialogTitle>
             <p className="text-sm text-[#5c6a60]">
@@ -441,12 +441,12 @@ export function SalesSlipPhotoRegistrationDialog({
                     type="button"
                     aria-current={entry.id === selected.id ? "true" : undefined}
                     disabled={blocking}
-                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-[#159447] bg-[#e8f6eb]" : "border-[#d9e3db] bg-white"} disabled:opacity-60`}
+                    className={`w-48 min-w-40 shrink-0 rounded-md border p-3 text-left ${entry.parentId ? "ml-4 lg:w-[calc(100%-1rem)]" : "lg:w-full"} ${entry.id === selected.id ? "border-primary bg-[#e8f6eb]" : "border-[#d9e3db] bg-white"} disabled:opacity-60`}
                     onClick={() => photos.setSelectedId(entry.id)}
                   >
                     <span
                       title={entry.photo.fileName}
-                      className="block truncate text-sm font-semibold text-[#17251b]"
+                      className="block truncate text-sm font-semibold text-foreground"
                     >
                       {entry.parentId
                         ? "└ "
@@ -501,7 +501,7 @@ export function SalesSlipPhotoRegistrationDialog({
                                 [selected.id]: Number(event.target.value),
                               }))
                             }
-                            className="h-8 rounded-md border border-[#cfd8cc] bg-white px-2"
+                            className="h-8 rounded-md border border-input bg-white px-2"
                           >
                             <option value={-1}>자동</option>
                             {[0, 90, 180, 270].map((degrees) => (
@@ -761,7 +761,7 @@ export function SalesSlipPhotoRegistrationDialog({
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-5 text-center text-[#5c6a60]">
-            <Camera className="h-10 w-10 text-[#159447]" aria-hidden="true" />
+            <Camera className="h-10 w-10 text-primary" aria-hidden="true" />
             <p className="text-base font-semibold">전표 사진을 추가하세요.</p>
             <p className="text-sm">
               촬영하거나 여러 사진을 선택할 수 있습니다. JPEG·PNG, 사진당 최대

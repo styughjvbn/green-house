@@ -39,5 +39,5 @@ export function mutationTypeColor(type: string) {
     return "bg-[#dc5b4d]";
   }
   if (["CREATE", "BASELINE_IMPORT"].includes(type)) return "bg-[#3182ce]";
-  return "bg-[#159447]";
+  return "bg-primary";
 }

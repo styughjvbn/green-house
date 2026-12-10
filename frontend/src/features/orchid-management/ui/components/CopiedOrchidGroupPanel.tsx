@@ -18,7 +18,7 @@ export default function CopiedOrchidGroupPanel({
       </span>
       <div className="flex shrink-0 items-center gap-1.5">
         <button
-          className="rounded-md bg-[#159447] px-2.5 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-primary px-2.5 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!resolvedZone}
           onClick={onPaste}
           type="button"
@@ -26,7 +26,7 @@ export default function CopiedOrchidGroupPanel({
           붙여넣기
         </button>
         <button
-          className="rounded-md border border-[#cfd8cc] bg-white px-2.5 py-1.5 font-semibold text-[#435047]"
+          className="rounded-md border border-input bg-white px-2.5 py-1.5 font-semibold text-[#435047]"
           onClick={onClear}
           type="button"
         >

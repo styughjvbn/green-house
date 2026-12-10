@@ -54,7 +54,7 @@ export function AnalyticsFilters({
           초기화
         </button>
         <button
-          className="flex h-9 items-center justify-center gap-2 rounded-md bg-[#159447] px-5 text-xs font-semibold text-white"
+          className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-5 text-xs font-semibold text-white"
           type="button"
           onClick={onApply}
           disabled={invalidRange || pending}

@@ -77,7 +77,7 @@ export function MutationLabPage() {
             </p>
           </div>
           <button
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-[#cfd8cc] px-3 text-sm font-semibold text-[#35533e] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-semibold text-[#35533e] disabled:opacity-50"
             type="button"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -144,13 +144,13 @@ export function MutationLabPage() {
             </select>
           </FilterField>
           <button
-            className="h-10 rounded-md bg-[#159447] px-4 text-sm font-bold text-white"
+            className="h-10 rounded-md bg-primary px-4 text-sm font-bold text-white"
             type="submit"
           >
             조회
           </button>
           <button
-            className="h-10 rounded-md border border-[#cfd8cc] px-4 text-sm font-semibold text-[#526158]"
+            className="h-10 rounded-md border border-input px-4 text-sm font-semibold text-[#526158]"
             type="button"
             onClick={() => router.push(pathname as Route)}
           >
@@ -199,7 +199,7 @@ export function MutationLabPage() {
         </div>
       )}
 
-      <section className="rounded-md border border-[#dfe5dc] bg-white p-3">
+      <section className="rounded-md border border-border bg-white p-3">
         <PaginationControls
           pageCount={page?.totalPages ?? 0}
           pageIndex={filters.page}
@@ -233,7 +233,7 @@ function MutationCard({
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-base text-[#17251b]">
+                <strong className="text-base text-foreground">
                   #{mutation.id} {TYPE_LABELS[mutation.mutationType]}
                 </strong>
                 <Badge>{DOMAIN_LABELS[mutation.sourceDomain]}</Badge>
@@ -503,7 +503,7 @@ function MessagePanel({
       className={`rounded-md border px-4 py-12 text-center text-sm font-semibold ${
         tone === "error"
           ? "border-[#efc6c2] bg-[#fff5f3] text-[#a33b32]"
-          : "border-[#dfe5dc] bg-white text-[#69756c]"
+          : "border-border bg-white text-[#69756c]"
       }`}
     >
       {children}
@@ -553,4 +553,4 @@ function formatDateTime(value: string) {
 }
 
 const fieldClass =
-  "h-10 w-full rounded-md border border-[#cfd8cc] bg-white px-3 text-sm outline-none focus:border-[#159447] focus:ring-1 focus:ring-[#159447]";
+  "h-10 w-full rounded-md border border-input bg-white px-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary";

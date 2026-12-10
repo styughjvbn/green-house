@@ -93,7 +93,7 @@ export function StructureChangeResultFields({
           <label className="block text-sm font-semibold text-[#435047]">
             전체 결과 화분 크기
             <select
-              className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+              className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
               value={commonPotSize}
               onChange={(event) => onSetAllPotSizes(event.target.value)}
             >
@@ -227,7 +227,7 @@ function ResultRowFields({
             <label className="block text-sm font-semibold text-[#435047]">
               화분 크기
               <select
-                className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+                className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
                 value={row.potSize}
                 onChange={(event) => onChange({ potSize: event.target.value })}
               >
@@ -247,7 +247,7 @@ function ResultRowFields({
             <label className="block text-sm font-semibold text-[#435047]">
               결과 구분
               <select
-                className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-2 font-normal"
+                className="mt-1 w-full rounded-md border border-input bg-white px-2 py-2 font-normal"
                 value={row.purpose}
                 onChange={(event) =>
                   onChange({ purpose: event.target.value as ResultPurpose })

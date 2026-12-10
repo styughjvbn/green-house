@@ -75,7 +75,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
         className="max-w-md space-y-4 rounded-lg p-5"
         showCloseButton={false}
       >
-        <DialogTitle className="text-lg font-bold text-[#17251b]">
+        <DialogTitle className="text-lg font-bold text-foreground">
           경매 결과 자동 매칭
         </DialogTitle>
         <DialogDescription className="text-sm text-[#435047]">
@@ -137,7 +137,7 @@ export function CollectedAuctionAutoMatch({ enabled }: { enabled: boolean }) {
           {!match.data && (
             <button
               type="button"
-              className="rounded-md bg-[#159447] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
               disabled={
                 match.isPending ||
                 preview.isFetching ||

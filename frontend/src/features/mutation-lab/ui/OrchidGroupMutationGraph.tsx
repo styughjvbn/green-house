@@ -137,7 +137,7 @@ function StateNode({ data }: NodeProps<MutationFlowNode>) {
     >
       <Handle type="target" position={Position.Left} />
       <Handle type="source" position={Position.Right} />
-      <div className={`h-1.5 ${root ? "bg-[#159447]" : "bg-[#4b83b6]"}`} />
+      <div className={`h-1.5 ${root ? "bg-primary" : "bg-[#4b83b6]"}`} />
       <div className="p-3">
         <div className="flex items-start justify-between gap-2">
           <strong className="text-sm text-[#213429]">

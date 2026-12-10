@@ -57,7 +57,7 @@ export function StructureChangeSourceFields({
             key={group.id}
           >
             <input
-              className="h-4 w-4 accent-[#159447]"
+              className="h-4 w-4 accent-primary"
               checked={selectedSourceIds.has(group.id)}
               disabled={sourceLocked}
               type="checkbox"

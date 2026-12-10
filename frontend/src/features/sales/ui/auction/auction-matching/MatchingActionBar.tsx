@@ -64,7 +64,7 @@ export function MatchingActionBar({
   return (
     <footer
       aria-label="연결할 항목"
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1 rounded-lg border border-[#dfe5dc] bg-[#f7f9f6] px-3 py-1.5 min-[721px]:grid-cols-[minmax(0,1.65fr)_auto_minmax(0,0.75fr)_clamp(14rem,31%,22rem)] min-[721px]:gap-x-4"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1 rounded-lg border border-border bg-[#f7f9f6] px-3 py-1.5 min-[721px]:grid-cols-[minmax(0,1.65fr)_auto_minmax(0,0.75fr)_clamp(14rem,31%,22rem)] min-[721px]:gap-x-4"
     >
       <section aria-label="연결할 출하 품목" className="min-w-0">
         <h3 className="text-xs font-medium text-[#5c6960]">연결할 출하 품목</h3>
@@ -87,7 +87,7 @@ export function MatchingActionBar({
             </p>
           </>
         ) : (
-          <p className="mt-0.5 text-sm text-[#68756c]">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             출하 품목을 선택하세요
           </p>
         )}
@@ -111,7 +111,7 @@ export function MatchingActionBar({
             </p>
           </>
         ) : (
-          <p className="mt-0.5 text-sm text-[#68756c]">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             경매 결과를 선택하세요
           </p>
         )}

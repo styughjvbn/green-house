@@ -296,7 +296,7 @@ function Card({ children, tone }: { children: React.ReactNode; tone: string }) {
   const selected = tone === "selected";
   return (
     <article
-      className={`w-[240px] rounded-lg border bg-white p-3 text-xs shadow-md ${selected ? "border-[#159447] ring-2 ring-[#cde8d3]" : tone === "mutation" ? "border-[#d7c9a6]" : "border-[#cad8c9]"}`}
+      className={`w-[240px] rounded-lg border bg-white p-3 text-xs shadow-md ${selected ? "border-primary ring-2 ring-[#cde8d3]" : tone === "mutation" ? "border-[#d7c9a6]" : "border-[#cad8c9]"}`}
     >
       {children}
     </article>

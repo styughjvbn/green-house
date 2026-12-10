@@ -274,7 +274,7 @@ export default function BulkOrchidGroupCorrectionPanel({
           <label className="block">
             <span className="text-sm font-semibold text-[#435047]">메모</span>
             <textarea
-              className="mt-1 min-h-16 w-full rounded-md border border-[#cfd8cc] px-2 py-1.5 text-sm"
+              className="mt-1 min-h-16 w-full rounded-md border border-input px-2 py-1.5 text-sm"
               disabled={keepFields.has("memo")}
               value={values.memo}
               onChange={(event) => updateValue("memo", event.target.value)}
@@ -292,7 +292,7 @@ export default function BulkOrchidGroupCorrectionPanel({
           </p>
         ) : null}
         <button
-          className="w-full rounded-md bg-[#159447] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           disabled={
             saving || (!keepFields.has("varietyId") && !selectedVariety)
           }
@@ -366,7 +366,7 @@ function KeepableSelect({
         </span>
       </span>
       <select
-        className="mt-1 w-full rounded-md border border-[#cfd8cc] bg-white px-2 py-1.5 text-sm disabled:bg-[#f2f4f1] disabled:text-[#879087]"
+        className="mt-1 w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm disabled:bg-[#f2f4f1] disabled:text-[#879087]"
         disabled={keeping}
         value={selectValue ?? value}
         onChange={(event) => onChange(event.target.value)}

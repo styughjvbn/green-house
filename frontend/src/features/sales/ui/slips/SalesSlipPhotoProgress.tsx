@@ -123,7 +123,7 @@ export function SalesSlipPhotoProgress({
                     type="button"
                     onClick={() => onSelectPhoto(photo.id)}
                     title={photo.fileName}
-                    className="block max-w-full truncate rounded border border-[#bedfc7] bg-white px-2 py-1 text-xs hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447]"
+                    className="block max-w-full truncate rounded border border-[#bedfc7] bg-white px-2 py-1 text-xs hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     {photo.fileName}
                   </button>

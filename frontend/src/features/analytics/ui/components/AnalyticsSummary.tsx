@@ -140,12 +140,12 @@ export function formatWon(value: number | null | undefined) {
 function toneClass(tone: string) {
   return (
     {
-      green: "border-[#d7e8da] bg-[#f8fcf8] text-[#159447]",
+      green: "border-[#d7e8da] bg-[#f8fcf8] text-primary",
       blue: "border-[#d7e5ee] bg-[#f7fbfd] text-[#1680bd]",
       orange: "border-[#ebdfcb] bg-[#fdfaf5] text-[#b87513]",
       purple: "border-[#e5daeb] bg-[#fbf8fc] text-[#7c4ba2]",
       red: "border-[#efdadd] bg-[#fff9f9] text-[#d63c50]",
       mint: "border-[#d9e7e3] bg-[#f8fcfa] text-[#218c58]",
-    }[tone] ?? "border-[#dce2dc] bg-white text-[#159447]"
+    }[tone] ?? "border-[#dce2dc] bg-white text-primary"
   );
 }

@@ -11,7 +11,7 @@ export function DataTableCreateButton({
     <button
       {...props}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-md bg-[#159447] px-3 text-xs font-semibold whitespace-nowrap text-white shadow-sm",
+        "inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-xs font-semibold whitespace-nowrap text-white shadow-sm",
         className,
       )}
       type="button"

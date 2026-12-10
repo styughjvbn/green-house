@@ -61,7 +61,7 @@ export function SalesSlipItemEditor({
   const quantity = Number(item.quantity || 0);
   const allocationMatched = quantity > 0 && quantity === allocatedQuantity;
   const actionClass =
-    "h-7 rounded-md border border-[#cfd8cc] bg-white px-3 text-xs font-semibold text-[#29422e] hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-60";
+    "h-7 rounded-md border border-input bg-white px-3 text-xs font-semibold text-[#29422e] hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
   return (
     <div
@@ -156,7 +156,7 @@ export function SalesSlipItemEditor({
                 disabled={disabled}
                 aria-expanded={showAllocationDetails}
                 aria-controls={allocationId}
-                className="inline-flex min-h-9 items-center gap-2 text-left text-sm font-semibold text-[#26352b] focus-visible:outline-2 focus-visible:outline-[#159447] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-2 text-left text-sm font-semibold text-[#26352b] focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
                 onClick={() => setShowAllocationDetails((current) => !current)}
               >
                 <ChevronDown
@@ -231,7 +231,7 @@ export function SalesSlipItemEditor({
                           >
                             <th
                               scope="row"
-                              className="px-3 py-3 font-medium text-[#17251b]"
+                              className="px-3 py-3 font-medium text-foreground"
                             >
                               {allocation.varietyName}
                               {allocation.genus ? ` / ${allocation.genus}` : ""}
@@ -253,7 +253,7 @@ export function SalesSlipItemEditor({
                                   min={0}
                                   disabled={disabled}
                                   value={allocation.quantity}
-                                  className="min-h-10 w-full rounded-md border border-[#cfd8cc] bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-[#159447] disabled:bg-[#f5f7f3]"
+                                  className="min-h-10 w-full rounded-md border border-input bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:bg-[#f5f7f3]"
                                   onChange={(event) =>
                                     onAllocationChange(
                                       index,
@@ -291,7 +291,7 @@ export function SalesSlipItemEditor({
           disabled={disabled}
           aria-label="제거"
           title="품목 제거"
-          className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-r-md border-l border-[#e5ebe6] bg-[#fafcf9] text-[#6a766e] hover:bg-[#fff1ec] hover:text-[#b43b24] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#159447] disabled:opacity-60"
+          className="flex w-11 shrink-0 items-center justify-center self-stretch rounded-r-md border-l border-[#e5ebe6] bg-[#fafcf9] text-[#6a766e] hover:bg-[#fff1ec] hover:text-[#b43b24] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
           onClick={() => onRemove(index)}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />

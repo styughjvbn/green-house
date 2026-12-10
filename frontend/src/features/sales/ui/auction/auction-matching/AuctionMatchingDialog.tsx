@@ -88,7 +88,7 @@ export function AuctionMatchingDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="grid h-[min(870px,calc(100dvh-1.25rem))] max-w-[1140px] grid-rows-[auto_minmax(0,1fr)_auto] gap-2.5 rounded-xl border border-[#dfe5dc] bg-white p-3.5 text-[#17251b]"
+        className="grid h-[min(870px,calc(100dvh-1.25rem))] max-w-[1140px] grid-rows-[auto_minmax(0,1fr)_auto] gap-2.5 rounded-xl border border-border bg-white p-3.5 text-foreground"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestoreFocus();
@@ -113,7 +113,7 @@ export function AuctionMatchingDialog({
               <span className="flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className="w-5 border-t-2 border-[#159447]"
+                  className="w-5 border-t-2 border-primary"
                 />
                 기존 연결
               </span>
@@ -160,7 +160,7 @@ export function AuctionMatchingDialog({
             onSavingChange={setSaving}
           />
         ) : (
-          <div className="rounded-md border border-[#dfe5dc] p-4 text-sm">
+          <div className="rounded-md border border-border p-4 text-sm">
             {error ? (
               <p role="alert">{error.message}</p>
             ) : (

@@ -39,7 +39,7 @@ export function SalesSlipPhotoPreview({
       <button
         type="button"
         aria-expanded={open}
-        className="min-h-10 rounded-md border border-[#cfd8cc] px-3 text-sm font-semibold"
+        className="min-h-10 rounded-md border border-input px-3 text-sm font-semibold"
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "첨부 사진 접기" : "첨부 사진 보기"}

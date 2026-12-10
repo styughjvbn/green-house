@@ -27,7 +27,7 @@ export function AuctionQuantityAdjustDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col rounded-md">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#edf0ec] p-5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle p-5">
           <div>
             <p className="text-sm font-semibold text-[#3d6f91]">
               출하 품목 #{lot.id}
@@ -42,7 +42,7 @@ export function AuctionQuantityAdjustDialog({
         </div>
 
         <form className="space-y-3 p-5" onSubmit={submitAdjustment}>
-          <p className="text-xs text-[#68756c]">
+          <p className="text-xs text-muted-foreground">
             낙찰 + 대기 + 반환 = 출하 수량
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -77,7 +77,7 @@ export function AuctionQuantityAdjustDialog({
               className="mt-1 min-h-16 w-full rounded border border-[#d9e0d8] p-2 text-sm"
             />
           </label>
-          <p className="text-xs text-[#68756c]">
+          <p className="text-xs text-muted-foreground">
             검수 {auctionInspectionLabel(lot.inspectionStatus)} · 매출{" "}
             {lot.totalAmount.toLocaleString()}원
           </p>
@@ -90,7 +90,7 @@ export function AuctionQuantityAdjustDialog({
               취소
             </button>
             <button
-              className="h-9 rounded-md bg-[#159447] px-4 text-sm font-bold text-white disabled:opacity-50"
+              className="h-9 rounded-md bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
               type="submit"
               disabled={loading}
             >

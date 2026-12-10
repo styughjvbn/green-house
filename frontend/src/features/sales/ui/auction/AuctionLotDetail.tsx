@@ -237,7 +237,7 @@ export function AuctionLotDetail({
                           <span className="inline-flex items-center gap-2">
                             <span>{attemptTitle}</span>
                             {attemptSoldQuantity > 0 ? (
-                              <span className="text-[11px] font-medium text-[#159447]">
+                              <span className="text-[11px] font-medium text-primary">
                                 {attemptSoldQuantity.toLocaleString()}분 낙찰
                               </span>
                             ) : null}
@@ -455,7 +455,7 @@ export function AuctionLotDetail({
 function Money({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-24 text-right">
-      <p className="text-xs text-[#68756c]">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-base font-bold">{value.toLocaleString()}원</p>
     </div>
   );
@@ -476,11 +476,13 @@ function TimelineItem({
 }) {
   return (
     <li
-      className={`relative rounded-md border border-[#e5e9e3] px-3 py-2 before:absolute before:top-4 before:-left-[23px] before:h-2.5 before:w-2.5 before:rounded-full ${alert ? "before:bg-[#dc2626]" : "before:bg-[#159447]"}`}
+      className={`relative rounded-md border border-[#e5e9e3] px-3 py-2 before:absolute before:top-4 before:-left-[23px] before:h-2.5 before:w-2.5 before:rounded-full ${alert ? "before:bg-[#dc2626]" : "before:bg-primary"}`}
     >
       <div className="flex flex-wrap justify-between gap-2">
         <strong className="text-sm">{title}</strong>
-        <time className="text-xs text-[#68756c]">{formatShortDate(date)}</time>
+        <time className="text-xs text-muted-foreground">
+          {formatShortDate(date)}
+        </time>
       </div>
       <div className="mt-1 text-xs text-[#5c6960]">{description}</div>
       {actions ? (
