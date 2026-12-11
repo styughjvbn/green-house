@@ -109,9 +109,10 @@ class SearchScalabilityBenchmarkTest extends WorkE2ETestBase {
       long salesParameters = QueryShapeCapture.maxParameters(capture.stop());
       assertThat(page.totalElements()).isEqualTo(count);
       assertThat(page.content()).hasSize(1);
-      // Partner search batches + document/count/partner lookup + Direct prices,
+      // Partner search batches + document/partner lookup + Direct prices,
       // confirmed payment allocations and reconciliation evidence for this one-row page.
-      assertThat(salesQueries).isEqualTo(count / 500 + 7);
+      // The last page already shows the total, so no count query runs.
+      assertThat(salesQueries).isEqualTo(count / 500 + 6);
       assertThat(salesParameters).isLessThanOrEqualTo(500);
       for (int spaces : List.of(1, 20)) {
         String words = "word ".repeat(spaces - 1);
@@ -153,7 +154,8 @@ class SearchScalabilityBenchmarkTest extends WorkE2ETestBase {
         long auctionParameters = QueryShapeCapture.maxParameters(capture.stop());
         assertThat(lots.totalElements()).isEqualTo(count);
         assertThat(lots.content()).hasSize(1);
-        assertThat(auctionQueries).isEqualTo(count / 500 + 6);
+        // Last page: the total comes from the page itself, without a count query.
+        assertThat(auctionQueries).isEqualTo(count / 500 + 5);
         assertThat(auctionParameters).isLessThanOrEqualTo(500);
         var sample = new LinkedHashMap<String, Object>();
         sample.put("matchingPartners", count);
