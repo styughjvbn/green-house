@@ -17,6 +17,13 @@ spring:
       connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT:30000}
       data-source-properties:
         reWriteBatchedInserts: ${POSTGRES_REWRITE_BATCHED_INSERTS:true}
+        # PostgreSQL session limits: lock waits fail fast (409 CONCURRENT_MODIFICATION) instead of
+        # holding pool connections; runaway statements and idle transactions are cut off.
+        # Long one-off jobs (ledger reconciliation CLI, large backfills) can raise them via env.
+        options: >-
+          -c lock_timeout=${DB_LOCK_TIMEOUT:5s}
+          -c statement_timeout=${DB_STATEMENT_TIMEOUT:120s}
+          -c idle_in_transaction_session_timeout=${DB_IDLE_IN_TRANSACTION_TIMEOUT:5min}
 
   jpa:
     hibernate:
@@ -28,6 +35,8 @@ spring:
         jdbc:
           time_zone: UTC
           batch_size: ${HIBERNATE_JDBC_BATCH_SIZE:50}
+        # Safety net for lazy associations touched in loops; explicit fetch/IN queries stay primary.
+        default_batch_fetch_size: ${HIBERNATE_DEFAULT_BATCH_FETCH_SIZE:100}
         order_inserts: true
         order_updates: true
 
