@@ -1,0 +1,202 @@
+{
+ "measuredOn": "2026-12-11",
+ "source": "latest operational backup 2026-12-09 restored into an isolated PostgreSQL 14.24 container, migrated V47-V54; scaled copies duplicate rows with dates shifted back 6 weeks per copy. Operational DB untouched.",
+ "method": "EXPLAIN (ANALYZE, BUFFERS) median of 5 runs after ANALYZE; SQL text extracted from CollectedAuctionResultRepository; work keyword SQL mirrors WorkOperationRepositoryImpl keyword predicate.",
+ "runs": {
+  "baseline": {
+   "rows(results|observations|work)": "69|69|79",
+   "cases": {
+    "groups_all": {
+     "medianMs": 1.76,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_review": {
+     "medianMs": 2.15,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_month": {
+     "medianMs": 1.29,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "rows_one_group": {
+     "medianMs": 0.78,
+     "scans": [
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "work_keyword": {
+     "medianMs": 0.44,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    },
+    "work_keyword_count": {
+     "medianMs": 0.41,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    }
+   }
+  },
+  "x20": {
+   "rows(results|observations|work)": "1380|1380|1523",
+   "cases": {
+    "groups_all": {
+     "medianMs": 25.73,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_review": {
+     "medianMs": 31.77,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_month": {
+     "medianMs": 1.37,
+     "scans": [
+      "Bitmap Heap Scan on auction_collected_results",
+      "Bitmap Index Scan (ix_collected_result_group)",
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (auction_collected_observations_pkey)",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "rows_one_group": {
+     "medianMs": 0.96,
+     "scans": [
+      "Index Scan on auction_collected_observations (auction_collected_observations_pkey)",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "work_keyword": {
+     "medianMs": 3.9,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    },
+    "work_keyword_count": {
+     "medianMs": 3.66,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    }
+   }
+  },
+  "x150": {
+   "rows(results|observations|work)": "10350|10350|11403",
+   "cases": {
+    "groups_all": {
+     "medianMs": 255.77,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_review": {
+     "medianMs": 316.09,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_observations",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "groups_month": {
+     "medianMs": 1.31,
+     "scans": [
+      "CTE Scan",
+      "Index Scan on auction_collected_observations (auction_collected_observations_pkey)",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Index Scan on auction_collected_results (ix_collected_result_group)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "rows_one_group": {
+     "medianMs": 2.71,
+     "scans": [
+      "Index Scan on auction_collected_observations (auction_collected_observations_pkey)",
+      "Index Scan on auction_collected_observations (ix_collected_observation_result)",
+      "Seq Scan on auction_collected_corrections",
+      "Seq Scan on auction_collected_results",
+      "Seq Scan on auction_matching_rules"
+     ]
+    },
+    "work_keyword": {
+     "medianMs": 28.16,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    },
+    "work_keyword_count": {
+     "medianMs": 26.48,
+     "scans": [
+      "Seq Scan on work_operations",
+      "Seq Scan on work_types"
+     ]
+    }
+   }
+  }
+ },
+ "genericPlan": {
+  "db": "x150",
+  "query": "groups with 2026-11 date range",
+  "customPlanMs": 1.44,
+  "customUsesDateIndex": true,
+  "genericPlanMs": 14.83,
+  "genericUsesDateIndex": false
+ }
+}
