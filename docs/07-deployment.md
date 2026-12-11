@@ -65,6 +65,17 @@ Deployment는 ConfigMap·Secret과 볼륨을 연결한다. 사진 저장 경로�
 품종의 사용하지 않는 판매 사용 컬럼은 V43에서 제거한다. 품종 ID·활성 상태·난 묶음 연결과 과거 감사 기록은 유지하며, 구버전 서버와 함께 운영하지 않고 백엔드·프론트를 함께 갱신한다. V44는 전표 품목 단위 컬럼을 보존용 컬럼 추가 없이 정수로 직접 전환한다. 숫자로 변환할 수 없는 값·정수 범위 초과·0 이하 값이 있으면 데이터를 변경하지 않고 마이그레이션이 실패하므로 배포 전에 확인한다. 생성 receipt와 감사 원문은 다시 쓰지 않는다.
 
 `HIBERNATE_JDBC_BATCH_SIZE`의 기본값은 `50`이며 PostgreSQL JDBC batch 재작성은 기본 활성화한다.
+지연 로딩 연관의 일괄 로딩 크기 `HIBERNATE_DEFAULT_BATCH_FETCH_SIZE`의 기본값은 `100`이다. 명시적 fetch join·`IN` 조회를 대체하지 않는 안전망이다.
+
+애플리케이션 DB 연결에는 PostgreSQL 세션 제한을 적용한다. Flyway의 별도 연결에는 적용되지 않는다.
+
+| 환경변수 | 기본값 | 의미 |
+|---|---|---|
+| `DB_LOCK_TIMEOUT` | `5s` | 행·테이블 잠금 대기 상한. 초과하면 `409 / CONCURRENT_MODIFICATION` |
+| `DB_STATEMENT_TIMEOUT` | `120s` | SQL 한 문장의 실행 상한. 초과하면 `500 / INTERNAL_ERROR` |
+| `DB_IDLE_IN_TRANSACTION_TIMEOUT` | `5min` | 트랜잭션을 연 채 유휴 상태인 세션 종료 |
+
+원장 대사 CLI나 대량 backfill처럼 한 문장이 오래 걸리는 일회성 작업은 해당 실행에만 `DB_STATEMENT_TIMEOUT`을 늘리거나 `0`(무제한)으로 지정한다.
 난 묶음 ledger가 `ACTIVE`인 DB에는 coverage의
 최소 버전 이상인 `ORCHID_LEDGER_WRITER_VERSION`을 설정한다. 조건을 만족하지 못한
 인스턴스는 startup guard에서 기동이 거부된다. guard 비활성화는 읽기 전용 대사 명령 내부에서만 사용한다. Legacy 모드는 제거됐으며 기본 writer version은 `2.0.0`이다. 원장 없는 기존 난 묶음이나 PREPARING coverage가 있으면 현재 release로 업무 서버를 시작하지 않고 ACTIVE 원장이 포함된 백업과 복원 절차를 확인한다.
