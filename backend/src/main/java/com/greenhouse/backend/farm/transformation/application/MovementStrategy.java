@@ -3,7 +3,7 @@ package com.greenhouse.backend.farm.transformation.application;
 import com.greenhouse.backend.farm.transformation.domain.OrchidGroupLineageRelationType;
 import com.greenhouse.backend.work.api.effect.MovementQuantityAllocator;
 import com.greenhouse.backend.work.api.effect.StructureChangeCommand;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -12,7 +12,7 @@ public class MovementStrategy implements StructureChangeStrategy {
 
   @Override
   public String supports() {
-    return WorkTypeDefinition.MOVEMENT.name();
+    return SystemWorkTypeCode.MOVEMENT.code();
   }
 
   @Override

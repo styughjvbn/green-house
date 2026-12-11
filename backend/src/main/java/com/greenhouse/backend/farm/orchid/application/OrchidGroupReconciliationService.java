@@ -5,8 +5,8 @@ import com.greenhouse.backend.farm.orchid.repository.OrchidGroupRepository;
 import com.greenhouse.backend.farm.orchid.web.dto.OrchidGroupReconciliationRequest;
 import com.greenhouse.backend.work.api.effect.WorkReconciliationCommand;
 import com.greenhouse.backend.work.api.operation.ImmediateWorkExecutionApi;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import com.greenhouse.backend.work.api.operation.WorkOperationView;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,7 +28,7 @@ public class OrchidGroupReconciliationService {
             .orElseThrow(() -> new NotFoundException("난 묶음을 찾을 수 없습니다."));
     return immediateWorkExecutionService.executeVarietyHistoryForTarget(
         request.idempotencyKey(),
-        WorkTypeDefinition.RECONCILIATION.name(),
+        SystemWorkTypeCode.RECONCILIATION.code(),
         orchidGroup.getVarietyName(),
         request.workDate(),
         request.worker(),

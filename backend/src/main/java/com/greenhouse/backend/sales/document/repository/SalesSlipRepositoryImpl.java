@@ -14,8 +14,8 @@ import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 
 @RequiredArgsConstructor
 public class SalesSlipRepositoryImpl implements SalesSlipRepositoryCustom {
@@ -72,10 +72,15 @@ public class SalesSlipRepositoryImpl implements SalesSlipRepositoryCustom {
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();
-    Long total =
-        queryFactory.select(salesSlip.count()).from(salesSlip).where(conditions).fetchOne();
-
-    return new PageImpl<>(content, pageable, total == null ? 0 : total);
+    // Skips the count query when the page itself shows the total (first or last page).
+    return PageableExecutionUtils.getPage(
+        content,
+        pageable,
+        () -> {
+          Long total =
+              queryFactory.select(salesSlip.count()).from(salesSlip).where(conditions).fetchOne();
+          return total == null ? 0 : total;
+        });
   }
 
   private JPAQuery<SalesSlip> baseQuery() {

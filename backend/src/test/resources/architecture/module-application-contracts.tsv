@@ -344,12 +344,14 @@ METHOD	com.greenhouse.backend.work.api.operation.InboundWorkOperationLifecycleAp
 METHOD	com.greenhouse.backend.work.api.operation.InboundWorkOperationLifecycleApi.voidInboundRegistrationForCancellation(java.lang.Long, java.lang.String, java.lang.String)
 METHOD	com.greenhouse.backend.work.api.operation.InboundWorkOperationLifecycleApi.voidPottingForInboundRecord(java.lang.Long, java.lang.String, java.lang.String)
 METHOD	com.greenhouse.backend.work.api.operation.InboundWorkOperationRecordingApi.record(com.greenhouse.backend.work.api.operation.RecordInboundWorkCommand, com.greenhouse.backend.work.api.effect.WorkMutationLink)
+METHOD	com.greenhouse.backend.work.api.operation.SystemWorkTypeCode.code()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi$WorkOperationMetadata.id()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi$WorkOperationMetadata.title()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi$WorkOperationMetadata.workType()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi$WorkOperationMetadata.workTypeCode()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi.findByIds(java.util.Collection)
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi.findOriginalsByCorrectionMutationIds(java.util.Collection)
+METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi.structureExecutionWorkTypeCodes()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetricsApi$RecentRecord.id()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetricsApi$RecentRecord.memo()
 METHOD	com.greenhouse.backend.work.api.operation.WorkOperationMetricsApi$RecentRecord.sourceScopeType()
@@ -505,6 +507,7 @@ TYPE	com.greenhouse.backend.work.api.operation.InboundPottingOperationApi
 TYPE	com.greenhouse.backend.work.api.operation.InboundWorkOperationLifecycleApi
 TYPE	com.greenhouse.backend.work.api.operation.InboundWorkOperationRecordingApi
 TYPE	com.greenhouse.backend.work.api.operation.RecordInboundWorkCommand
+TYPE	com.greenhouse.backend.work.api.operation.SystemWorkTypeCode
 TYPE	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi
 TYPE	com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi$WorkOperationMetadata
 TYPE	com.greenhouse.backend.work.api.operation.WorkOperationMetricsApi

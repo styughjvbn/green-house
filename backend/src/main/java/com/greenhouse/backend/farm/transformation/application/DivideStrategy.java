@@ -2,7 +2,7 @@ package com.greenhouse.backend.farm.transformation.application;
 
 import com.greenhouse.backend.farm.transformation.domain.OrchidGroupLineageRelationType;
 import com.greenhouse.backend.work.api.effect.StructureChangeCommand;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -10,7 +10,7 @@ public class DivideStrategy implements StructureChangeStrategy {
 
   @Override
   public String supports() {
-    return WorkTypeDefinition.DIVIDE.name();
+    return SystemWorkTypeCode.DIVIDE.code();
   }
 
   @Override

@@ -23,8 +23,6 @@ import com.greenhouse.backend.sales.auction.repository.AuctionShipmentLotReposit
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository;
 import com.greenhouse.backend.sales.auction.repository.CollectedAuctionResultRepository.Current;
 import com.greenhouse.backend.sales.document.api.AuctionDocumentAmountApi;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -64,7 +62,6 @@ public class CollectedAuctionReviewService {
   private final Clock clock;
   private final CollectedAuctionMatchingService matching;
   private final AuctionMatchingRulesService rules;
-  private final EntityManager entityManager;
 
   public record CollectedAuctionCandidate(
       long lotId,
@@ -573,8 +570,8 @@ public class CollectedAuctionReviewService {
     var targets = documents.lockForLots(lotIds);
     var lockedLots = new LinkedHashMap<Long, AuctionShipmentLot>();
     for (var lotId : lotIds) {
-      var lot = lots.findForUpdateById(lotId).orElseThrow(CollectedAuctionReviewService::stale);
-      entityManager.refresh(lot, LockModeType.PESSIMISTIC_WRITE);
+      var lot =
+          lots.findRefreshedForUpdateById(lotId).orElseThrow(CollectedAuctionReviewService::stale);
       if (!lot.getShipment().getAuctionHouseId().equals(market)) throw stale();
       lockedLots.put(lotId, lot);
     }

@@ -19,7 +19,7 @@ import com.greenhouse.backend.work.api.effect.StructureChangeSourceInput;
 import com.greenhouse.backend.work.api.effect.WorkEffectResults;
 import com.greenhouse.backend.work.api.effect.WorkExecutionResult;
 import com.greenhouse.backend.work.api.effect.WorkMutationLink;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -103,7 +103,7 @@ public class BatchStructureTransformationExecutor {
     // Capture inherited attributes before transforming the source groups.
     List<ResultPlan> plannedResults = planResults(request, strategy, sources, first);
     Set<Long> effectivePlacementExclusions = new HashSet<>(placementExclusionOrchidGroupIds);
-    if (WorkTypeDefinition.MOVEMENT.name().equals(strategy.supports())) {
+    if (SystemWorkTypeCode.MOVEMENT.code().equals(strategy.supports())) {
       request.sources().stream()
           .filter(
               source ->
@@ -171,7 +171,7 @@ public class BatchStructureTransformationExecutor {
       StructureChangeStrategy strategy,
       Map<Long, OrchidGroup> sources,
       Map<Long, StructureChangeSourceInput> sourceRequests) {
-    if (!WorkTypeDefinition.MOVEMENT.name().equals(strategy.supports())
+    if (!SystemWorkTypeCode.MOVEMENT.code().equals(strategy.supports())
         || request.results().size() != sourceRequests.size()) {
       return false;
     }
@@ -238,7 +238,7 @@ public class BatchStructureTransformationExecutor {
         new WorkEffectResults.Transformation(
             request.idempotencyKey(), inputBySourceId, 0, 0, resultRows, remainingQuantity, true);
     return new WorkExecutionResult(
-        WorkTypeDefinition.MOVEMENT.name(),
+        SystemWorkTypeCode.MOVEMENT.code(),
         details,
         resultIds,
         new WorkMutationLink(mutation.mutationId(), mutation.correlationId()));

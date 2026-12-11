@@ -16,17 +16,35 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 
 @RequiredArgsConstructor
 public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepositoryCustom {
 
   private final JPAQueryFactory queryFactory;
+  private final EntityManager entityManager;
+
+  @Override
+  public Optional<AuctionShipmentLot> findRefreshedForUpdateById(Long id) {
+    // Lock only the lot root; a shipment fetch graph would also introduce parent row locks.
+    var lot =
+        queryFactory
+            .selectFrom(auctionShipmentLot)
+            .where(auctionShipmentLot.id.eq(id))
+            .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+            .fetchOne();
+    if (lot == null) return Optional.empty();
+    entityManager.refresh(lot, LockModeType.PESSIMISTIC_WRITE);
+    return Optional.of(lot);
+  }
 
   @Override
   public List<AuctionShipmentLot> findMatchingLots(
@@ -63,15 +81,20 @@ public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepos
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();
-    Long total =
-        queryFactory
-            .select(auctionShipmentLot.id.count())
-            .from(auctionShipmentLot)
-            .join(auctionShipmentLot.shipment, auctionShipment)
-            .where(conditions)
-            .fetchOne();
-
-    return new PageImpl<>(content, pageable, total == null ? 0 : total);
+    // Skips the count query when the page itself shows the total (first or last page).
+    return PageableExecutionUtils.getPage(
+        content,
+        pageable,
+        () -> {
+          Long total =
+              queryFactory
+                  .select(auctionShipmentLot.id.count())
+                  .from(auctionShipmentLot)
+                  .join(auctionShipmentLot.shipment, auctionShipment)
+                  .where(conditions)
+                  .fetchOne();
+          return total == null ? 0 : total;
+        });
   }
 
   @Override

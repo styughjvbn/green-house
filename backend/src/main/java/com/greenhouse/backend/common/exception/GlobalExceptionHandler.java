@@ -2,6 +2,8 @@ package com.greenhouse.backend.common.exception;
 
 import com.greenhouse.backend.common.api.ErrorResponse;
 import java.util.List;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -13,8 +15,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+/** Runs before {@link FallbackExceptionHandler}, which only handles what no advice matched. */
 @RestControllerAdvice
+@Order(GlobalExceptionHandler.ORDER)
 public class GlobalExceptionHandler {
+
+  public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 1;
 
   @ExceptionHandler(QueryLimitExceededException.class)
   ResponseEntity<ErrorResponse> handleQueryLimit(QueryLimitExceededException exception) {

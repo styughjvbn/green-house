@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 
 @RequiredArgsConstructor
 public class BusinessPartnerRepositoryImpl implements BusinessPartnerRepositoryCustom {
@@ -179,14 +179,19 @@ public class BusinessPartnerRepositoryImpl implements BusinessPartnerRepositoryC
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();
-    Long total =
-        queryFactory
-            .select(businessPartner.id.count())
-            .from(businessPartner)
-            .where(conditions)
-            .fetchOne();
-
-    return new PageImpl<>(content, pageable, total == null ? 0 : total);
+    // Skips the count query when the page itself shows the total (first or last page).
+    return PageableExecutionUtils.getPage(
+        content,
+        pageable,
+        () -> {
+          Long total =
+              queryFactory
+                  .select(businessPartner.id.count())
+                  .from(businessPartner)
+                  .where(conditions)
+                  .fetchOne();
+          return total == null ? 0 : total;
+        });
   }
 
   private BooleanBuilder conditions(String keyword, PartnerType partnerType, Boolean active) {

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.greenhouse.backend.farm.transformation.domain.OrchidGroupLineageRelationType;
+import com.greenhouse.backend.work.api.operation.WorkOperationMetadataApi;
+import com.greenhouse.backend.work.operation.application.WorkOperationMetadataReader;
 import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
 import java.util.List;
 import java.util.Map;
@@ -14,12 +16,16 @@ import org.junit.jupiter.api.Test;
 
 class StructureChangeStrategyRegistryTest {
 
+  /** Real work metadata: the structure-execution codes come from the work-owned definitions. */
+  private static final WorkOperationMetadataApi WORK_METADATA =
+      new WorkOperationMetadataReader(null, null);
+
   @Test
   void allDeclaredStructureWorkflowsHaveStrategies() {
     var strategies =
         List.<StructureChangeStrategy>of(
             new MovementStrategy(), new RepotStrategy(), new DivideStrategy(), new MergeStrategy());
-    var registry = new StructureChangeStrategyRegistry(strategies);
+    var registry = new StructureChangeStrategyRegistry(strategies, WORK_METADATA);
     assertThatCode(registry::validateDefinitions).doesNotThrowAnyException();
     strategies.forEach(
         strategy -> assertThat(registry.get(strategy.supports())).isSameAs(strategy));
@@ -29,14 +35,15 @@ class StructureChangeStrategyRegistryTest {
   void missingAndDuplicateStrategiesFailBeforeExecution() {
     var incomplete =
         new StructureChangeStrategyRegistry(
-            List.of(new MovementStrategy(), new RepotStrategy(), new DivideStrategy()));
+            List.of(new MovementStrategy(), new RepotStrategy(), new DivideStrategy()),
+            WORK_METADATA);
     assertThatThrownBy(incomplete::validateDefinitions)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("MERGE");
     assertThatThrownBy(
             () ->
                 new StructureChangeStrategyRegistry(
-                    List.of(new RepotStrategy(), new RepotStrategy())))
+                    List.of(new RepotStrategy(), new RepotStrategy()), WORK_METADATA))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("중복");
     assertThatThrownBy(() -> incomplete.get("UNKNOWN"))
@@ -52,7 +59,8 @@ class StructureChangeStrategyRegistryTest {
                 new MovementStrategy(),
                 new RepotStrategy(),
                 new DivideStrategy(),
-                new MergeStrategy()));
+                new MergeStrategy()),
+            WORK_METADATA);
     var relations =
         Map.of(
             "MOVEMENT",
@@ -84,10 +92,8 @@ class StructureChangeStrategyRegistryTest {
     var registry =
         new StructureChangeStrategyRegistry(
             List.of(
-                new MovementStrategy(),
-                missingRelation,
-                new DivideStrategy(),
-                new MergeStrategy()));
+                new MovementStrategy(), missingRelation, new DivideStrategy(), new MergeStrategy()),
+            WORK_METADATA);
     assertThatThrownBy(registry::validateDefinitions)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("계보 관계")

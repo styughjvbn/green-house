@@ -1,7 +1,7 @@
 package com.greenhouse.backend.farm.transformation.application;
 
 import com.greenhouse.backend.farm.transformation.domain.OrchidGroupLineageRelationType;
-import com.greenhouse.backend.work.operation.domain.WorkTypeDefinition;
+import com.greenhouse.backend.work.api.operation.SystemWorkTypeCode;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -9,7 +9,7 @@ public class MergeStrategy implements StructureChangeStrategy {
 
   @Override
   public String supports() {
-    return WorkTypeDefinition.MERGE.name();
+    return SystemWorkTypeCode.MERGE.code();
   }
 
   @Override

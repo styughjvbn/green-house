@@ -346,7 +346,8 @@ class CoreQueryRegressionTest {
     // One scalar Partner search and bulk financial/partner reads, without migration review
     // evidence.
     // One bulk Direct change-ledger read, independent of page size.
-    assertThat(queries).isEqualTo(7);
+    // A first page smaller than the page size already shows the total, so no count query runs.
+    assertThat(queries).isEqualTo(6);
     assertThat(
             salesQueryService
                 .getSalesSlipPage(null, date, date, null, null, "7890", 0, 1)

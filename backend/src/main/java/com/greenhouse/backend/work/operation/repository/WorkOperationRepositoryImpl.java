@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 
 @RequiredArgsConstructor
 public class WorkOperationRepositoryImpl implements WorkOperationRepositoryCustom {
@@ -152,14 +152,19 @@ public class WorkOperationRepositoryImpl implements WorkOperationRepositoryCusto
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();
-    Long total =
-        queryFactory
-            .select(workOperation.count())
-            .from(workOperation)
-            .join(workOperation.workType, workType)
-            .where(conditions)
-            .fetchOne();
-    return new PageImpl<>(content, pageable, total == null ? 0 : total);
+    // Skips the count query when the page itself shows the total (first or last page).
+    return PageableExecutionUtils.getPage(
+        content,
+        pageable,
+        () -> {
+          var count = queryFactory.select(workOperation.count()).from(workOperation);
+          // work_type_id is NOT NULL with an FK, so the join only matters for keyword matching.
+          if (keyword != null && !keyword.isBlank()) {
+            count.join(workOperation.workType, workType);
+          }
+          Long total = count.where(conditions).fetchOne();
+          return total == null ? 0 : total;
+        });
   }
 
   private BooleanBuilder searchConditions(

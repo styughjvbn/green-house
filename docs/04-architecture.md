@@ -84,6 +84,8 @@ demo
 
 - 공통 응답
 - MVC 예외 응답과 인증·데모 filter의 실패는 같은 `ErrorResponse`를 사용한다. filter는 공통 JSON writer로 직렬화한다.
+- 예외 advice는 `GlobalExceptionHandler`와 모듈 범위 advice가 먼저 처리하고, `FallbackExceptionHandler`가 가장 낮은 순서로 남은 예외만 `500 / INTERNAL_ERROR`로 변환한다. 인증·인가와 Spring MVC 표준 예외는 다시 던져 기존 resolver의 status를 유지한다. 새 advice는 `GlobalExceptionHandler.ORDER` 이하의 순서를 명시한다.
+- 다른 모듈이 참조하는 시스템 작업 유형 code는 `work.api.operation.SystemWorkTypeCode` 값으로 사용한다. 작업 유형의 내부 동작 정의(`WorkTypeDefinition`)는 Work 모듈 밖에 노출하지 않는다.
 - 페이지 목록 응답은 `PageResponse<T>`로 통일한다. 입력 처리는 `PageRequests`를 사용하되 기존 API의 엄격한 검증(잘못된 값은 400)과 범위 보정(페이지 0 이상·크기 1~100)을 유지한다. 둘을 임의로 같은 정책으로 바꾸지 않는다.
 - 예외 처리
 - 공통 유틸
@@ -277,8 +279,15 @@ Persistence 조회 규칙:
 - 동적 검색·정렬·집계 조건은 QueryDSL을 사용한다.
 - 고정된 관계 일괄 로딩과 projection은 JPQL을 사용할 수 있다.
 - Native SQL은 PostgreSQL 원자 연산이나 DB 고유 분석 기능처럼 이유가 명확한 경우에만 저장소 내부에서 사용한다.
+- raw SQL 접근 방식은 대상 테이블의 JPA 매핑 여부로 고른다.
+  - JPA Entity가 매핑된 테이블: `@Query(nativeQuery = true)`, SQL을 동적으로 조립해야 하면 `EntityManager.createNativeQuery`. Hibernate auto flush로 같은 트랜잭션의 미반영 변경을 읽어야 하므로 JDBC로 바꾸지 않는다.
+  - Entity가 없는 JDBC 전용 테이블(경매 수집 결과·관측처럼 JSONB·CTE 중심 원장): `JdbcClient`. batch 쓰기와 connection 단위 설정만 `JdbcTemplate`·`NamedParameterJdbcTemplate`을 사용한다. 같은 테이블을 JPA Entity로 다시 매핑하지 않는다.
+- `EntityManager`·JDBC 접근은 소유 모듈의 `repository`, 외부 DB 연동은 `integration` 패키지에만 둔다. 잠금 후 재적재처럼 영속성 컨텍스트 조작이 필요하면 Repository 메서드로 노출한다. `PersistenceAccessArchitectureTest`가 검사한다.
 - 페이지 조회에 collection fetch join을 적용하지 않는다. 먼저 root를 페이지 조회한 뒤 연관 collection을 ID `IN` 조회로 조립한다.
 - 목록 응답 조립 중 반복문 안에서 Repository를 호출하지 않고 필요한 ID를 모아 일괄 조회한다.
+- QueryDSL 페이지 조회는 `PageableExecutionUtils.getPage`로 반환해 첫/마지막 페이지에서 결과 건수로 전체 수를 알 수 있으면 count 쿼리를 생략한다. count 쿼리에는 조건에 필요한 join만 둔다.
+- `hibernate.default_batch_fetch_size`(기본 100)는 반복문에서 지연 연관을 건드렸을 때의 안전망이다. 이를 근거로 명시적 fetch join·`IN` 조회와 query count 회귀 테스트를 생략하지 않는다.
+- 애플리케이션 DB 세션은 `lock_timeout`·`statement_timeout`·`idle_in_transaction_session_timeout`을 가진다. 잠금 대기 초과는 `PessimisticLockingFailureException`으로 번역돼 `409 / CONCURRENT_MODIFICATION`이 된다. 오래 걸리는 정상 작업은 timeout에 의존하지 말고 cursor·분할 처리로 문장 단위 시간을 제한한다.
 - 그래프의 출력 노드 상한과 내부 참조 상한은 별도로 적용한다. Work는 자식 작업과 대상·효과·정정 참조를 DB에서 제한하고, 그래프 출처에는 receipt/관계 집계 대신 필요한 입고 scalar 참조만 읽는다. Farm은 표시할 Mutation/Entry를 정한 뒤 위치·Work 참조를 조립하며, 양 끝이 표시되는 Mutation 관계만 제한 조회한다. 결과 계보 라벨은 표시되는 Entry의 Mutation/결과 쌍마다 최초 계보 타입 하나만 scalar로 읽는다. 내부 참조·관계 생략도 `truncated`에 전파하며 부분 그래프를 전체 이력으로 취급하지 않는다. DB 반환 행/Entity 상한은 scan·sort·JSON byte 크기나 단일 DB snapshot 보장과 구분한다.
 - Work 목록 요약의 입고 출처는 대상 행의 최초 ID 순서로 중복 제거한 scalar 참조를 읽고, parent/child 연관 수는 DB에서 집계한다. 제외된 대상의 출처와 receipt의 생성 batch 의미를 유지하며 대상 snapshot·페이지 밖 child Entity를 로딩하지 않는다. 상세와 실제 실행의 대상 로딩은 별도 계약이다. SQL 상한과 함께 target/operation Entity 적재 상한을 검사한다.
 - 품종의 양수 묶음 개수/수량/판매 가능량은 Farm DB에서 집계한다. 현재 묶음 ID/품종 참조는 scalar cursor로 읽고 Work 날짜 조회에는 500개씩 전달해 품종별 최신일만 보관한다. 자동 그룹 요약은 연령 계산에 필요한 scalar 행을 순차 처리하며 member DTO 목록을 만들지 않는다. member 조회도 연령 필터를 통과한 행만 DTO로 조립한다. cursor는 호출자 트랜잭션 안에서 fetch size 500으로 사용하고 닫는다. 현재 연령은 기존 입고일 우선·UTC 생성 시각의 농장 날짜·요청 업무일 계산을 공통 사용하며, 저장 age_year만으로 대체하지 않는다.
@@ -482,6 +491,7 @@ Farm 원장 대사는 Work 공개 조회 API와 결과 값을 직접 사용한�
 | 동적 조건·정렬·일반 집계 | QueryDSL |
 | 고정 projection·연관 일괄 조회 | JPQL |
 | CTE·Window Function·PostgreSQL 원자 연산 | 근거를 남긴 Native SQL |
+| Entity가 없는 JDBC 전용 테이블 | `JdbcClient` (batch 쓰기만 `NamedParameterJdbcTemplate`) |
 
 - root 목록과 collection을 한 쿼리에 억지로 합치지 않는다. 페이지 또는 제한된 root ID를 먼저 조회하고 연관 데이터를 `IN` 쿼리로 읽어 application 계층에서 조립한다.
 - index 변경은 실제 Repository SQL과 다른 건수·선택도의 PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)`로 근거를 남긴다. query count·Entity 적재 상한과 DB scan·상관 subquery의 반복 횟수는 별도로 검증한다. 작은 fixture의 순차 scan을 실패로 취급하거나 planner의 특정 node·index 이름·실행 시간을 정답으로 고정하지 않는다. 조회 개선과 함께 쓰기/WAL·저장 공간·migration 잠금 비용을 확인한다.
