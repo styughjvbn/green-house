@@ -571,8 +571,7 @@ public class CollectedAuctionReviewService {
     var lockedLots = new LinkedHashMap<Long, AuctionShipmentLot>();
     for (var lotId : lotIds) {
       var lot =
-          lots.findRefreshedForUpdateById(lotId)
-              .orElseThrow(CollectedAuctionReviewService::stale);
+          lots.findRefreshedForUpdateById(lotId).orElseThrow(CollectedAuctionReviewService::stale);
       if (!lot.getShipment().getAuctionHouseId().equals(market)) throw stale();
       lockedLots.put(lotId, lot);
     }

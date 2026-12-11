@@ -35,7 +35,8 @@ class StructureChangeStrategyRegistryTest {
   void missingAndDuplicateStrategiesFailBeforeExecution() {
     var incomplete =
         new StructureChangeStrategyRegistry(
-            List.of(new MovementStrategy(), new RepotStrategy(), new DivideStrategy()), WORK_METADATA);
+            List.of(new MovementStrategy(), new RepotStrategy(), new DivideStrategy()),
+            WORK_METADATA);
     assertThatThrownBy(incomplete::validateDefinitions)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("MERGE");
@@ -58,7 +59,8 @@ class StructureChangeStrategyRegistryTest {
                 new MovementStrategy(),
                 new RepotStrategy(),
                 new DivideStrategy(),
-                new MergeStrategy()), WORK_METADATA);
+                new MergeStrategy()),
+            WORK_METADATA);
     var relations =
         Map.of(
             "MOVEMENT",
@@ -90,10 +92,8 @@ class StructureChangeStrategyRegistryTest {
     var registry =
         new StructureChangeStrategyRegistry(
             List.of(
-                new MovementStrategy(),
-                missingRelation,
-                new DivideStrategy(),
-                new MergeStrategy()), WORK_METADATA);
+                new MovementStrategy(), missingRelation, new DivideStrategy(), new MergeStrategy()),
+            WORK_METADATA);
     assertThatThrownBy(registry::validateDefinitions)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("계보 관계")

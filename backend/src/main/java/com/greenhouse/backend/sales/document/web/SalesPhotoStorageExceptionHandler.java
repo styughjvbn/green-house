@@ -1,13 +1,13 @@
 package com.greenhouse.backend.sales.document.web;
 
 import com.greenhouse.backend.common.api.ErrorResponse;
+import com.greenhouse.backend.common.exception.GlobalExceptionHandler;
 import com.greenhouse.backend.sales.document.application.PhotoStorageException;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@org.springframework.core.annotation.Order(
-    com.greenhouse.backend.common.exception.GlobalExceptionHandler.ORDER)
+@org.springframework.core.annotation.Order(GlobalExceptionHandler.ORDER)
 @RestControllerAdvice(assignableTypes = {SalesController.class, SalesSlipPhotoController.class})
 public class SalesPhotoStorageExceptionHandler {
   @ExceptionHandler(PhotoStorageException.class)

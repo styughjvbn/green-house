@@ -32,9 +32,7 @@ public class FallbackExceptionHandler {
     }
     log.error("Unhandled request failure", exception);
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .body(
-            ErrorResponse.of(
-                "INTERNAL_ERROR", "요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.", List.of()));
+        .body(ErrorResponse.of("INTERNAL_ERROR", "요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.", List.of()));
   }
 
   private static boolean isHandledElsewhere(Exception exception) {

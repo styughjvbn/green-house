@@ -45,7 +45,8 @@ class DatabaseSessionLimitsPostgresE2ETest extends WorkE2ETestBase {
       try {
         assertThatThrownBy(() -> varieties.count())
             .isInstanceOf(PessimisticLockingFailureException.class);
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(10));
+        assertThat(Duration.ofNanos(System.nanoTime() - started))
+            .isLessThan(Duration.ofSeconds(10));
       } finally {
         holder.rollback();
       }

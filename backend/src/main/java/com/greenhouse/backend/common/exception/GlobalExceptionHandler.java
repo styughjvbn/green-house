@@ -22,7 +22,6 @@ public class GlobalExceptionHandler {
 
   public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 1;
 
-
   @ExceptionHandler(QueryLimitExceededException.class)
   ResponseEntity<ErrorResponse> handleQueryLimit(QueryLimitExceededException exception) {
     return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)

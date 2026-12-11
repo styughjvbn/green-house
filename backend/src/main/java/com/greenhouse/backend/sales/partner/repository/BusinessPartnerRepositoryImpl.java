@@ -186,9 +186,10 @@ public class BusinessPartnerRepositoryImpl implements BusinessPartnerRepositoryC
         () -> {
           Long total =
               queryFactory
-            .select(businessPartner.id.count())
-            .from(businessPartner)
-            .where(conditions).fetchOne();
+                  .select(businessPartner.id.count())
+                  .from(businessPartner)
+                  .where(conditions)
+                  .fetchOne();
           return total == null ? 0 : total;
         });
   }

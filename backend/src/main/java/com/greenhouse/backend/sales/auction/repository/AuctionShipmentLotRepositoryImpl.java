@@ -88,10 +88,11 @@ public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepos
         () -> {
           Long total =
               queryFactory
-            .select(auctionShipmentLot.id.count())
-            .from(auctionShipmentLot)
-            .join(auctionShipmentLot.shipment, auctionShipment)
-            .where(conditions).fetchOne();
+                  .select(auctionShipmentLot.id.count())
+                  .from(auctionShipmentLot)
+                  .join(auctionShipmentLot.shipment, auctionShipment)
+                  .where(conditions)
+                  .fetchOne();
           return total == null ? 0 : total;
         });
   }
