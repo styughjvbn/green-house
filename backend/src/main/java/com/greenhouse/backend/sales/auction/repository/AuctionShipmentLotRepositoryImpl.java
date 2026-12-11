@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 
 @RequiredArgsConstructor
 public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepositoryCustom {
@@ -81,15 +81,19 @@ public class AuctionShipmentLotRepositoryImpl implements AuctionShipmentLotRepos
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();
-    Long total =
-        queryFactory
+    // Skips the count query when the page itself shows the total (first or last page).
+    return PageableExecutionUtils.getPage(
+        content,
+        pageable,
+        () -> {
+          Long total =
+              queryFactory
             .select(auctionShipmentLot.id.count())
             .from(auctionShipmentLot)
             .join(auctionShipmentLot.shipment, auctionShipment)
-            .where(conditions)
-            .fetchOne();
-
-    return new PageImpl<>(content, pageable, total == null ? 0 : total);
+            .where(conditions).fetchOne();
+          return total == null ? 0 : total;
+        });
   }
 
   @Override
