@@ -285,6 +285,7 @@ Persistence 조회 규칙:
 - `EntityManager`·JDBC 접근은 소유 모듈의 `repository`, 외부 DB 연동은 `integration` 패키지에만 둔다. 잠금 후 재적재처럼 영속성 컨텍스트 조작이 필요하면 Repository 메서드로 노출한다. `PersistenceAccessArchitectureTest`가 검사한다.
 - 페이지 조회에 collection fetch join을 적용하지 않는다. 먼저 root를 페이지 조회한 뒤 연관 collection을 ID `IN` 조회로 조립한다.
 - 목록 응답 조립 중 반복문 안에서 Repository를 호출하지 않고 필요한 ID를 모아 일괄 조회한다.
+- QueryDSL 페이지 조회는 `PageableExecutionUtils.getPage`로 반환해 첫/마지막 페이지에서 결과 건수로 전체 수를 알 수 있으면 count 쿼리를 생략한다. count 쿼리에는 조건에 필요한 join만 둔다.
 - `hibernate.default_batch_fetch_size`(기본 100)는 반복문에서 지연 연관을 건드렸을 때의 안전망이다. 이를 근거로 명시적 fetch join·`IN` 조회와 query count 회귀 테스트를 생략하지 않는다.
 - 애플리케이션 DB 세션은 `lock_timeout`·`statement_timeout`·`idle_in_transaction_session_timeout`을 가진다. 잠금 대기 초과는 `PessimisticLockingFailureException`으로 번역돼 `409 / CONCURRENT_MODIFICATION`이 된다. 오래 걸리는 정상 작업은 timeout에 의존하지 말고 cursor·분할 처리로 문장 단위 시간을 제한한다.
 - 그래프의 출력 노드 상한과 내부 참조 상한은 별도로 적용한다. Work는 자식 작업과 대상·효과·정정 참조를 DB에서 제한하고, 그래프 출처에는 receipt/관계 집계 대신 필요한 입고 scalar 참조만 읽는다. Farm은 표시할 Mutation/Entry를 정한 뒤 위치·Work 참조를 조립하며, 양 끝이 표시되는 Mutation 관계만 제한 조회한다. 결과 계보 라벨은 표시되는 Entry의 Mutation/결과 쌍마다 최초 계보 타입 하나만 scalar로 읽는다. 내부 참조·관계 생략도 `truncated`에 전파하며 부분 그래프를 전체 이력으로 취급하지 않는다. DB 반환 행/Entity 상한은 scan·sort·JSON byte 크기나 단일 DB snapshot 보장과 구분한다.
